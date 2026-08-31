@@ -653,7 +653,7 @@ describe('ConfirmDialog', () => {
                 expect(() => confirmDialogInstance.ngAfterContentInit()).not.toThrow();
 
                 // Test that headerTemplate property exists (ContentChild)
-                expect(confirmDialogInstance.headerTemplate).toBeDefined();
+                expect(confirmDialogInstance.headerTemplate()).toBeDefined();
             });
 
             it("should process headerTemplate from @ContentChild('header')", async () => {
@@ -665,8 +665,8 @@ describe('ConfirmDialog', () => {
                 const confirmDialogInstance = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
 
                 // @ContentChild('header') should set headerTemplate
-                expect(confirmDialogInstance.headerTemplate).toBeDefined();
-                expect(confirmDialogInstance.headerTemplate?.constructor.name).toBe('TemplateRef');
+                expect(confirmDialogInstance.headerTemplate()).toBeDefined();
+                expect(confirmDialogInstance.headerTemplate()?.constructor.name).toBe('TemplateRef');
             });
 
             it("should process messageTemplate from @ContentChild('message')", async () => {
@@ -678,8 +678,8 @@ describe('ConfirmDialog', () => {
                 const confirmDialogInstance = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
 
                 // @ContentChild('message') should set messageTemplate
-                expect(confirmDialogInstance.messageTemplate).toBeDefined();
-                expect(confirmDialogInstance.messageTemplate?.constructor.name).toBe('TemplateRef');
+                expect(confirmDialogInstance.messageTemplate()).toBeDefined();
+                expect(confirmDialogInstance.messageTemplate()?.constructor.name).toBe('TemplateRef');
             });
 
             it("should process iconTemplate from @ContentChild('icon')", async () => {
@@ -691,8 +691,8 @@ describe('ConfirmDialog', () => {
                 const confirmDialogInstance = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
 
                 // @ContentChild('icon') should set iconTemplate
-                expect(confirmDialogInstance.iconTemplate).toBeDefined();
-                expect(confirmDialogInstance.iconTemplate?.constructor.name).toBe('TemplateRef');
+                expect(confirmDialogInstance.iconTemplate()).toBeDefined();
+                expect(confirmDialogInstance.iconTemplate()?.constructor.name).toBe('TemplateRef');
             });
 
             it("should process footerTemplate from @ContentChild('footer')", async () => {
@@ -704,8 +704,8 @@ describe('ConfirmDialog', () => {
                 const confirmDialogInstance = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
 
                 // @ContentChild('footer') should set footerTemplate
-                expect(confirmDialogInstance.footerTemplate).toBeDefined();
-                expect(confirmDialogInstance.footerTemplate?.constructor.name).toBe('TemplateRef');
+                expect(confirmDialogInstance.footerTemplate()).toBeDefined();
+                expect(confirmDialogInstance.footerTemplate()?.constructor.name).toBe('TemplateRef');
             });
 
             it("should process rejectIconTemplate from @ContentChild('rejecticon')", async () => {
@@ -717,8 +717,8 @@ describe('ConfirmDialog', () => {
                 const confirmDialogInstance = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
 
                 // @ContentChild('rejecticon') should set rejectIconTemplate
-                expect(confirmDialogInstance.rejectIconTemplate).toBeDefined();
-                expect(confirmDialogInstance.rejectIconTemplate?.constructor.name).toBe('TemplateRef');
+                expect(confirmDialogInstance.rejectIconTemplate()).toBeDefined();
+                expect(confirmDialogInstance.rejectIconTemplate()?.constructor.name).toBe('TemplateRef');
             });
 
             it("should process acceptIconTemplate from @ContentChild('accepticon')", async () => {
@@ -730,8 +730,8 @@ describe('ConfirmDialog', () => {
                 const confirmDialogInstance = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
 
                 // @ContentChild('accepticon') should set acceptIconTemplate
-                expect(confirmDialogInstance.acceptIconTemplate).toBeDefined();
-                expect(confirmDialogInstance.acceptIconTemplate?.constructor.name).toBe('TemplateRef');
+                expect(confirmDialogInstance.acceptIconTemplate()).toBeDefined();
+                expect(confirmDialogInstance.acceptIconTemplate()?.constructor.name).toBe('TemplateRef');
             });
 
             it("should process headlessTemplate from @ContentChild('headless')", async () => {
@@ -743,8 +743,8 @@ describe('ConfirmDialog', () => {
                 const confirmDialogInstance = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
 
                 // @ContentChild('headless') should set headlessTemplate
-                expect(confirmDialogInstance.headlessTemplate).toBeDefined();
-                expect(confirmDialogInstance.headlessTemplate?.constructor.name).toBe('TemplateRef');
+                expect(confirmDialogInstance.headlessTemplate()).toBeDefined();
+                expect(confirmDialogInstance.headlessTemplate()?.constructor.name).toBe('TemplateRef');
             });
         });
 
@@ -769,7 +769,7 @@ describe('ConfirmDialog', () => {
                 await new Promise((resolve) => setTimeout(resolve, 100));
 
                 const contentTemplateConfirmDialog = contentTemplateFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
-                expect(contentTemplateConfirmDialog.headerTemplate).toBeDefined();
+                expect(contentTemplateConfirmDialog.headerTemplate()).toBeDefined();
             });
 
             it('should use default templates when custom ones are not provided', () => {

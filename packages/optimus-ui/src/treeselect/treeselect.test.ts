@@ -1394,7 +1394,7 @@ describe('TreeSelect', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
             await testFixture.whenStable();
 
-            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild?.filterViewChild?.nativeElement;
+            const filterInput: HTMLInputElement = treeSelectInstance.treeViewChild()?.filterViewChild()?.nativeElement;
             expect(filterInput).toBeTruthy();
 
             // start from a known focus state, independent of what happened while rendering

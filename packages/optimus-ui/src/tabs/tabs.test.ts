@@ -1071,7 +1071,7 @@ describe('Tabs', () => {
         it('should update the ink bar once per animation frame for any number of mutations of the active tab', async () => {
             const scheduleSpy = vi.spyOn(tabList, 'scheduleInkBarUpdate');
             const updateSpy = vi.spyOn(tabList, 'updateInkBar');
-            const inkbar = tabList.inkbar.nativeElement;
+            const inkbar = tabList.inkbar().nativeElement;
             const widthBefore = inkbar.style.width;
 
             const words = [' with', ' a', ' longer'].map((word) => document.createTextNode(word));
@@ -1088,7 +1088,7 @@ describe('Tabs', () => {
             expect(updateSpy).toHaveBeenCalledTimes(1);
             expect(inkbar.style.width).not.toBe(widthBefore);
             expect(inkbar.style.width).toBe(`${activeTab.offsetWidth}px`);
-            expect(parseFloat(inkbar.style.left)).toBeCloseTo(activeTab.getBoundingClientRect().left - tabList.tabs.nativeElement.getBoundingClientRect().left);
+            expect(parseFloat(inkbar.style.left)).toBeCloseTo(activeTab.getBoundingClientRect().left - tabList.tabs().nativeElement.getBoundingClientRect().left);
         });
 
         it('should not update the ink bar for mutations of an inactive tab', async () => {

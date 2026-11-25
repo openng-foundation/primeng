@@ -788,6 +788,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-dock class="mb-8 my-dock" [model]="items"></p-dock>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-blockui', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-blockui styleClass="my-blockui"></p-blockui>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-blockui class="my-blockui"></p-blockui>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-blockui', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-blockui [styleClass]="myClass"></p-blockui>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-blockui [class]="myClass"></p-blockui>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-blockui', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-blockui class="mb-8" styleClass="my-blockui"></p-blockui>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-blockui class="mb-8 my-blockui"></p-blockui>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

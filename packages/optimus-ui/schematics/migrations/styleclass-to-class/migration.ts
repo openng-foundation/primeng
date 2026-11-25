@@ -32,7 +32,12 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-input-group',
     'p-togglebutton',
     'p-toggleButton',
-    'p-toggle-button'
+    'p-toggle-button',
+    'p-iconfield',
+    'p-iconField',
+    'p-icon-field',
+    'p-inputicon',
+    'p-inputIcon'
 ];
 
 /**

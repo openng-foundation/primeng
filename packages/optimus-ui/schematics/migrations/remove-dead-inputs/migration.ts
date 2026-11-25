@@ -13,8 +13,9 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * `showTransitionOptions`/`hideTransitionOptions` on Overlay were stored but never read: its
  * show/hide animation is driven by `motionOptions` too. `autofocus`/`inputId` on ToggleButton were
  * declared but never read: the host element is never focused on load and never gets an `id` from
- * them. Both names are inputs on many other components, so their programmatic usages are not
- * reported as leftovers.
+ * them. `transitionOptions` on Fieldset was dead because its toggle animation is driven by
+ * `motionOptions` too. These names are inputs on many other components (e.g. `transitionOptions` on
+ * Dialog), so their programmatic usages are not reported as leftovers.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
@@ -23,7 +24,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-overlay', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-togglebutton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggleButton', names: ['autofocus', 'inputId'], reportLeftovers: false },
-    { selector: 'p-toggle-button', names: ['autofocus', 'inputId'], reportLeftovers: false }
+    { selector: 'p-toggle-button', names: ['autofocus', 'inputId'], reportLeftovers: false },
+    { selector: 'p-fieldset', names: ['transitionOptions'], reportLeftovers: false }
 ];
 
 /**
@@ -32,10 +34,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * showTransitionOptions and hideTransitionOptions, dead since the show/hide animation moved to the
  * shared Motion directive (which has no equivalent transform/transition-options input); and
  * Message's showTransitionOptions/hideTransitionOptions, dead for the same reason; Overlay's
- * showTransitionOptions/hideTransitionOptions, stored but never read; and ToggleButton's autofocus
- * and inputId, declared but never read.
+ * showTransitionOptions/hideTransitionOptions, stored but never read; ToggleButton's autofocus
+ * and inputId, declared but never read; and Fieldset's transitionOptions.
  *
- * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton` are removed
+ * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.

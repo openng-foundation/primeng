@@ -29,7 +29,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-splitter',
     'p-inputgroup',
     'p-inputGroup',
-    'p-input-group'
+    'p-input-group',
+    'p-togglebutton',
+    'p-toggleButton',
+    'p-toggle-button'
 ];
 
 /**

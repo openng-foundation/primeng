@@ -850,11 +850,19 @@ describe('ConfirmDialog', () => {
             await showConfirmation({ message: 'First', draggable: false });
 
             expect(confirmDialogInstance.option('draggable')).toBe(false);
+            expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.draggable).toBe(false);
 
             await closeConfirmation();
             await showConfirmation({ message: 'Second' });
 
             expect(confirmDialogInstance.option('draggable')).toBe(true);
+            expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.draggable).toBe(true);
+        });
+
+        it('should fall back to the draggable input when the confirmation sets it to undefined', async () => {
+            await showConfirmation({ message: 'First', draggable: undefined });
+
+            expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.draggable).toBe(true);
         });
 
         it('should restore the position input default after a confirmation that changed it', async () => {

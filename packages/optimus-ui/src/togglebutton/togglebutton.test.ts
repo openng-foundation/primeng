@@ -772,6 +772,24 @@ describe('ToggleButton', () => {
             expect(labelElement.nativeElement.textContent.trim()).toBe('' as any);
         });
 
+        it('should render a non-breaking space for empty labels in both states', async () => {
+            component.onLabel = '';
+            component.offLabel = '';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            const labelElement = fixture.debugElement.query(By.css('[data-pc-section="label"]'));
+            expect(labelElement.nativeElement.textContent).toBe('\u00a0');
+
+            toggleButtonElement.nativeElement.click();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(toggleButtonInstance.checked()).toBe(true);
+            expect(labelElement.nativeElement.textContent).toBe('\u00a0');
+        });
+
         it('should handle allowEmpty false with initial true state', async () => {
             component.checked = true;
             component.allowEmpty = false;

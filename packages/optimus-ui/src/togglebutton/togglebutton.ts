@@ -46,7 +46,7 @@ export const TOGGLEBUTTON_VALUE_ACCESSOR: any = {
             } @else {
                 <ng-container *ngTemplateOutlet="iconTemplate() || _iconTemplate(); context: { $implicit: checked() }"></ng-container>
             }
-            <span [class]="cx('label')" [pBind]="ptm('label')">{{ checked() ? (hasOnLabel() ? onLabel() : ' ') : hasOffLabel() ? offLabel() : ' ' }}</span>
+            <span [class]="cx('label')" [pBind]="ptm('label')">{{ checked() ? (hasOnLabel() ? onLabel() : ' ') : hasOffLabel() ? offLabel() : ' ' }}</span>
         }
     </span>`,
     providers: [TOGGLEBUTTON_VALUE_ACCESSOR, ToggleButtonStyle, { provide: PARENT_INSTANCE, useExisting: ToggleButton }],

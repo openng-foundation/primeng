@@ -345,6 +345,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
      */
     @Input() mode: string | any = 'decimal';
     /**
+     * Allow either the comma or period key on the keyboard to act as a decimal
+     * @group Props
+     */
+    @Input({ transform: booleanAttribute }) anyDecimal: boolean = true;
+    /**
      * The currency to use in currency formatting. Possible values are the ISO 4217 currency codes, such as "USD" for the US dollar, "EUR" for the euro, or "CNY" for the Chinese RMB. There is no default value; if the style is "currency", the currency property must be provided.
      * @group Props
      */
@@ -480,6 +485,8 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
 
     _decimal: any;
 
+    _anyDecimal: RegExp;
+
     _decimalChar: string = '';
 
     _group: any;
@@ -573,6 +580,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         this._currency = this.getCurrencyExpression();
         this._decimal = this.getDecimalExpression();
         this._decimalChar = this.getDecimalChar();
+        this._anyDecimal = /[.,]/g;
         this._suffix = this.getSuffixExpression();
         this._prefix = this.getPrefixExpression();
         this._index = (d: any) => index.get(d);
@@ -1018,7 +1026,8 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         let isDecimalSign = this.isDecimalSign(char);
         const isMinusSign = this.isMinusSign(char);
 
-        if (!isDecimalSign && event.code === 'NumpadDecimal') {
+        // If the key is any decimal, and if anyDecimal is enabled, set it to the correct decimal for the locale
+        if (!isDecimalSign && this.anyDecimal && this.isDecimalSign(char, true)) {
             isDecimalSign = true;
             char = this._decimalChar;
             code = char.charCodeAt(0);
@@ -1081,7 +1090,11 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
         return false;
     }
 
-    isDecimalSign(char: string) {
+    isDecimalSign(char: string, any = false) {
+        if (any && this.anyDecimal && this._anyDecimal.test(char)) {
+            this._anyDecimal.lastIndex = 0;
+            return true;
+        }
         if (this._decimal.test(char)) {
             this._decimal.lastIndex = 0;
             return true;
@@ -1277,6 +1290,7 @@ export class InputNumber extends BaseInput<InputNumberPassThrough> {
     resetRegex() {
         this._numeral.lastIndex = 0;
         this._decimal.lastIndex = 0;
+        this._anyDecimal.lastIndex = 0;
         this._group.lastIndex = 0;
         this._minusSign.lastIndex = 0;
     }

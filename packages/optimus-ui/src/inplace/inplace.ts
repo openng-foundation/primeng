@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { AfterContentInit, booleanAttribute, ChangeDetectionStrategy, Component, inject, InjectionToken, Input, NgModule, TemplateRef, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
+import { afterEveryRender, booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, NgModule, TemplateRef, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
@@ -9,12 +9,9 @@ import { Ripple } from '@openng/optimus-ui/ripple';
 import { InplaceContentTemplateContext, InplacePassThrough } from '@openng/optimus-ui/types/inplace';
 import { InplaceStyle } from './style/inplacestyle';
 
-const INPLACE_INSTANCE = new InjectionToken<Inplace>('INPLACE_INSTANCE');
-
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-inplacedisplay, p-inplaceDisplay',
-    standalone: true,
     imports: [],
     template: '<ng-content></ng-content>'
 })
@@ -23,7 +20,6 @@ export class InplaceDisplay extends BaseComponent {}
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-inplacecontent, p-inplaceContent',
-    standalone: true,
     imports: [],
     template: '<ng-content></ng-content>'
 })
@@ -34,31 +30,30 @@ export class InplaceContent extends BaseComponent {}
  */
 @Component({
     selector: 'p-inplace',
-    standalone: true,
     imports: [CommonModule, ButtonModule, TimesIcon, SharedModule, Ripple, Bind],
     template: `
-        @if (!active) {
-            <div [class]="cx('display')" [pBind]="ptm('display')" (click)="onActivateClick($event)" tabindex="0" role="button" (keydown)="onKeydown($event)" [attr.data-p-disabled]="disabled">
+        @if (!_active()) {
+            <div [class]="cx('display')" [pBind]="ptm('display')" (click)="onActivateClick($event)" tabindex="0" role="button" (keydown)="onKeydown($event)" [attr.data-p-disabled]="disabled()">
                 <ng-content select="[pInplaceDisplay]"></ng-content>
-                <ng-container *ngTemplateOutlet="displayTemplate() || _displayTemplate"></ng-container>
+                <ng-container *ngTemplateOutlet="displayTemplate() || _displayTemplate()"></ng-container>
             </div>
         }
-        @if (active) {
+        @if (_active()) {
             <div [class]="cx('content')" [pBind]="ptm('content')">
                 <ng-content select="[pInplaceContent]"></ng-content>
-                <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate; context: { closeCallback: onDeactivateClick.bind(this) }"></ng-container>
-                @if (closable) {
-                    @if (closeIcon) {
-                        <p-button [pt]="ptm('pcButton')" type="button" [icon]="closeIcon" pRipple (click)="onDeactivateClick($event)" [attr.aria-label]="closeAriaLabel"></p-button>
+                <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate(); context: { closeCallback: onDeactivateClick.bind(this) }"></ng-container>
+                @if (closable()) {
+                    @if (closeIcon()) {
+                        <p-button [pt]="ptm('pcButton')" type="button" [icon]="closeIcon()" pRipple (click)="onDeactivateClick($event)" [attr.aria-label]="closeAriaLabel()"></p-button>
                     }
-                    @if (!closeIcon) {
-                        <p-button [pt]="ptm('pcButton')" type="button" pRipple (click)="onDeactivateClick($event)" [attr.aria-label]="closeAriaLabel">
+                    @if (!closeIcon()) {
+                        <p-button [pt]="ptm('pcButton')" type="button" pRipple (click)="onDeactivateClick($event)" [attr.aria-label]="closeAriaLabel()">
                             <ng-template #icon>
-                                @if (!closeIconTemplate() && !_closeIconTemplate) {
+                                @if (!closeIconTemplate() && !_closeIconTemplate()) {
                                     <svg data-p-icon="times" />
                                 }
                             </ng-template>
-                            <ng-template *ngTemplateOutlet="closeIconTemplate() || _closeIconTemplate"></ng-template>
+                            <ng-template *ngTemplateOutlet="closeIconTemplate() || _closeIconTemplate()"></ng-template>
                         </p-button>
                     }
                 }
@@ -67,62 +62,57 @@ export class InplaceContent extends BaseComponent {}
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [InplaceStyle, { provide: INPLACE_INSTANCE, useExisting: Inplace }, { provide: PARENT_INSTANCE, useExisting: Inplace }],
+    providers: [InplaceStyle, { provide: PARENT_INSTANCE, useExisting: Inplace }],
     host: {
         '[attr.aria-live]': "'polite'",
-        '[class]': "cn(cx('root'), styleClass)"
+        '[class]': "cx('root')"
     },
     hostDirectives: [Bind]
 })
 export class Inplace extends BaseComponent<InplacePassThrough> {
     componentName = 'Inplace';
 
-    $pcInplace: Inplace | undefined = inject(INPLACE_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+        afterEveryRender(() => this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root'])));
     }
 
     /**
      * Whether the content is displayed or not.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) active: boolean | undefined = false;
+    readonly active = input<boolean | undefined, unknown>(false, { transform: booleanAttribute });
+
+    readonly _active = linkedSignal<boolean | undefined>(() => this.active());
     /**
      * Displays a button to switch back to display mode.
      * @deprecated since v20.0.0, use `closeCallback` within content template.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) closable: boolean | undefined = false;
+    readonly closable = input<boolean | undefined, unknown>(false, { transform: booleanAttribute });
     /**
      * When present, it specifies that the element should be disabled.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) disabled: boolean | undefined = false;
+    readonly disabled = input<boolean | undefined, unknown>(false, { transform: booleanAttribute });
     /**
      * Allows to prevent clicking.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) preventClick: boolean | undefined;
-    /**
-     * Class of the element.
-     * @deprecated since v20.0.0, use `class` instead.
-     * @group Props
-     */
-    @Input() styleClass: string | undefined;
+    readonly preventClick = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Icon to display in the close button.
      * @deprecated since v20.0.0, use `class` instead.
      * @group Props
      */
-    @Input() closeIcon: string | undefined;
+    readonly closeIcon = input<string | undefined>();
     /**
      * Establishes a string value that labels the close button.
      * @group Props
      */
-    @Input() closeAriaLabel: string | undefined;
+    readonly closeAriaLabel = input<string | undefined>();
     /**
      * Callback to invoke when inplace is opened.
      * @param {Event} event - Browser event.
@@ -136,7 +126,6 @@ export class Inplace extends BaseComponent<InplacePassThrough> {
      */
     readonly onDeactivate = output<Event | undefined>();
 
-    hover!: boolean;
     /**
      * Custom display template.
      * @group Templates
@@ -156,11 +145,11 @@ export class Inplace extends BaseComponent<InplacePassThrough> {
     _componentStyle = inject(InplaceStyle);
 
     onActivateClick(event: MouseEvent) {
-        if (!this.preventClick) this.activate(event);
+        if (!this.preventClick()) this.activate(event);
     }
 
     onDeactivateClick(event: MouseEvent) {
-        if (!this.preventClick) this.deactivate(event);
+        if (!this.preventClick()) this.deactivate(event);
     }
     /**
      * Activates the content.
@@ -168,10 +157,9 @@ export class Inplace extends BaseComponent<InplacePassThrough> {
      * @group Method
      */
     activate(event?: Event) {
-        if (!this.disabled) {
-            this.active = true;
+        if (!this.disabled()) {
+            this._active.set(true);
             this.onActivate.emit(event);
-            this.cd.markForCheck();
         }
     }
     /**
@@ -180,11 +168,9 @@ export class Inplace extends BaseComponent<InplacePassThrough> {
      * @group Method
      */
     deactivate(event?: Event) {
-        if (!this.disabled) {
-            this.active = false;
-            this.hover = false;
+        if (!this.disabled()) {
+            this._active.set(false);
             this.onDeactivate.emit(event);
-            this.cd.markForCheck();
         }
     }
 
@@ -197,29 +183,26 @@ export class Inplace extends BaseComponent<InplacePassThrough> {
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    _displayTemplate: TemplateRef<void> | undefined;
+    readonly _displayTemplate = computed<TemplateRef<void> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'display')
+                .at(-1)?.template
+    );
 
-    _closeIconTemplate: TemplateRef<void> | undefined;
+    readonly _closeIconTemplate = computed<TemplateRef<void> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'closeicon')
+                .at(-1)?.template
+    );
 
-    _contentTemplate: TemplateRef<InplaceContentTemplateContext> | undefined;
-
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'display':
-                    this._displayTemplate = item.template;
-                    break;
-
-                case 'closeicon':
-                    this._closeIconTemplate = item.template;
-                    break;
-
-                case 'content':
-                    this._contentTemplate = item.template;
-                    break;
-            }
-        });
-    }
+    readonly _contentTemplate = computed<TemplateRef<InplaceContentTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'content')
+                .at(-1)?.template
+    );
 }
 
 @NgModule({

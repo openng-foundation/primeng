@@ -51,7 +51,8 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-inputNumber',
     'p-input-number',
     'p-slider',
-    'p-image'
+    'p-image',
+    'p-inplace'
 ];
 
 /**

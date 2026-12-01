@@ -270,6 +270,25 @@ describe('Drawer', () => {
         }
     });
 
+    it('keeps the mask and scroll lock when Escape dismissal is disabled on an unstyled drawer', async () => {
+        fixture.componentRef.setInput('unstyled', true);
+        fixture.componentRef.setInput('blockScroll', true);
+        fixture.componentRef.setInput('closeOnEscape', false);
+        fixture.componentRef.setInput('motionOptions', { duration: 0 });
+        fixture.componentRef.setInput('visible', true);
+        await fixture.whenStable();
+        await expect.poll(() => document.body.contains(component.mask ?? null)).toBe(true);
+
+        const mask = component.mask ?? null;
+        const closeButton = fixture.debugElement.query(By.css('[role="complementary"] button')).nativeElement as HTMLButtonElement;
+        closeButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+        await fixture.whenStable();
+
+        expect(component.visible).toBe(true);
+        expect.soft(document.body.contains(mask)).toBe(true);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+    });
+
     it('should have default values', () => {
         expect(component.appendTo()).toBe(undefined);
         expect(component.blockScroll).toBe(false);

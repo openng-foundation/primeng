@@ -365,7 +365,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     onKeyDown(event: KeyboardEvent) {
-        if (event.code === 'Escape') {
+        if (event.code === 'Escape' && this.closeOnEscape) {
             this.hide(false);
         }
     }

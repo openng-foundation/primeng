@@ -856,4 +856,22 @@ describe('styleclass-to-class', () => {
         const result = await runner.runSchematic('styleclass-to-class', {}, tree);
         expect(result.readContent('/src/app/app.html')).toBe(`<!-- don't touch this --><p-toast class="real"></p-toast>\n`);
     });
+
+    it('does not let a comparison operator in an interpolation swallow a later real tag', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<div>{{ count < 10 }} don't hide this</div>\n<p-toast styleClass="real"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<div>{{ count < 10 }} don't hide this</div>\n<p-toast class="real"></p-toast>\n`);
+    });
+
+    it('still ignores a tag name inside a quoted attribute value that follows a closing tag', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<span>a</span><div [innerHTML]="'<p-toast styleClass=foo></p-toast>'"></div>\n<p-toast styleClass="real"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<span>a</span><div [innerHTML]="'<p-toast styleClass=foo></p-toast>'"></div>\n<p-toast class="real"></p-toast>\n`);
+    });
 });

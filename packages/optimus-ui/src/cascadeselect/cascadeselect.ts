@@ -510,10 +510,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     @Input() placeholder: string | undefined;
     /**
-     * Selected value of the component.
+     * The selected option or its configured option value.
      * @group Props
      */
-    @Input() value: string | undefined | null;
+    @Input() value: unknown;
     /**
      * A property to uniquely identify an option.
      * @group Props
@@ -1352,7 +1352,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         if (optionIndex !== -1) {
-            this.changeFocusedOptionIndex(event, optionIndex);
+            this.changeFocusedOptionIndex(event, optionIndex, !this.selectOnFocus);
         }
 
         if (this.searchTimeout) {

@@ -1993,3 +1993,88 @@ describe('DatePicker', () => {
         });
     });
 });
+
+describe('DatePicker overlay alignment when its size changes', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [DatePicker, FormsModule],
+        template: `
+            <div style="position: fixed; bottom: 0; left: 0">
+                <p-datepicker [(ngModel)]="date" [defaultDate]="defaultDate" />
+            </div>
+        `
+    })
+    class TestBottomDatePickerComponent {
+        date: Date | null = null;
+        // October 2025 takes five weeks, November 2025 six.
+        defaultDate = new Date(2025, 9, 15);
+    }
+
+    let fixture: ComponentFixture<TestBottomDatePickerComponent>;
+    let datePicker: DatePicker;
+
+    const settle = async () => {
+        datePicker.cd.markForCheck();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+    };
+
+    const overlay = () => datePicker.overlay as HTMLElement;
+
+    // Distance between the bottom of the overlay and the top of the input, the overlay being above the input.
+    const gap = () => datePicker.inputfieldViewChild!.nativeElement.getBoundingClientRect().top - overlay().getBoundingClientRect().bottom;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestBottomDatePickerComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestBottomDatePickerComponent);
+        datePicker = fixture.debugElement.query(By.directive(DatePicker)).componentInstance;
+        await settle();
+
+        datePicker.showOverlay();
+        await settle();
+    });
+
+    it('should open the overlay above an input at the bottom of the viewport', () => {
+        expect(gap()).toBeGreaterThanOrEqual(0);
+    });
+
+    it('should keep the overlay next to the input when a month with more weeks is shown', async () => {
+        const initialGap = gap();
+        const initialHeight = overlay().offsetHeight;
+
+        datePicker.navForward(new Event('click'));
+        await settle();
+
+        expect(overlay().offsetHeight).toBeGreaterThan(initialHeight);
+        expect(gap()).toBeCloseTo(initialGap, 0);
+    });
+
+    it('should keep the overlay next to the input when a month with fewer weeks is shown', async () => {
+        datePicker.navForward(new Event('click'));
+        await settle();
+
+        const initialGap = gap();
+        const initialHeight = overlay().offsetHeight;
+
+        datePicker.navBackward(new Event('click'));
+        await settle();
+
+        expect(overlay().offsetHeight).toBeLessThan(initialHeight);
+        expect(gap()).toBeCloseTo(initialGap, 0);
+    });
+
+    it('should stop observing the overlay once it is hidden', async () => {
+        expect(datePicker.overlayResizeObserver).not.toBeNull();
+
+        datePicker.hideOverlay();
+        await settle();
+        // Wait for the leave motion to end.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+
+        expect(datePicker.overlayResizeObserver).toBeNull();
+    });
+});

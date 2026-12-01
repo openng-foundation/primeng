@@ -70,6 +70,9 @@ describe('Viewport and scrollbars', () => {
         // calculateScrollbarWidth() on top of getViewport() again would make the first and third tests fail.
         let item: HTMLElement;
 
+        // the positions below are viewport-relative: a page left scrolled by an earlier test must not leak in
+        beforeEach(() => window.scrollTo(0, 0));
+
         afterEach(() => item?.remove());
 
         // <li fixed at left> <a width=itemWidth/> <ul width=sublistWidth/> </li>
@@ -109,6 +112,44 @@ describe('Viewport and scrollbars', () => {
 
             // inset-inline-start is relative to the parent item (the containing block), not to the viewport
             expect(sublist.getBoundingClientRect().right).toBe(clientWidth);
+        });
+
+        describe('with the page scrolled horizontally', () => {
+            const SCROLL_X = 40;
+            let spacer: HTMLElement;
+
+            beforeEach(() => {
+                // make the document wider than the window so it can scroll horizontally
+                spacer = document.createElement('div');
+                Object.assign(spacer.style, { width: `${window.innerWidth * 3}px`, height: '1px' });
+                document.body.appendChild(spacer);
+                window.scrollTo(SCROLL_X, 0);
+            });
+
+            afterEach(() => {
+                spacer.remove();
+                window.scrollTo(0, 0);
+            });
+
+            it('should scroll the page for the setup', () => {
+                expect(window.scrollX).toBe(SCROLL_X);
+            });
+
+            it('should not flip a submenu that fits in the visible area', () => {
+                const sublist = createItem(clientWidth - 150 - 8, 50, 100);
+
+                nestedPosition(sublist, 1);
+
+                expect(sublist.style.insetInlineStart).toBe('100%');
+            });
+
+            it('should align a too wide submenu with the visible right edge', () => {
+                const sublist = createItem(50, 100, clientWidth - 20);
+
+                nestedPosition(sublist, 2);
+
+                expect(sublist.getBoundingClientRect().right).toBe(clientWidth);
+            });
         });
     });
 });

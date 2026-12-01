@@ -62,7 +62,6 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
                 [class]="cn(cx('root'), styleClass)"
                 [style]="style"
                 role="complementary"
-                (keydown)="onKeyDown($event)"
                 pFocusTrap
                 [attr.data-p]="dataP"
                 [attr.data-p-open]="visible"
@@ -364,12 +363,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         });
     }
 
-    onKeyDown(event: KeyboardEvent) {
-        if (event.code === 'Escape') {
-            this.hide(false);
-        }
-    }
-
     show() {
         this.container?.setAttribute(this.$attrSelector, '');
 
@@ -495,8 +488,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
         this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
-            if (event.which == 27) {
-                if (parseInt((this.container as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container)) {
+            if (event.key === 'Escape' && this.container) {
+                // Leave the key to an overlay opened on top of the drawer, such as a menu or a select panel.
+                if (!this.autoZIndex || ZIndexUtils.get(this.container) === ZIndexUtils.getCurrent()) {
                     this.close(event);
                 }
             }

@@ -36,6 +36,7 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { DrawerStyle } from './style/drawerstyle';
 
 const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
+const drawerScrollLocks = new WeakMap<Document, Set<Drawer>>();
 
 /**
  * Sidebar is a panel component displayed as an overlay at the edges of the screen.
@@ -427,7 +428,13 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
             this.renderer.appendChild(this.document.body, this.mask);
             if (this.blockScroll) {
-                blockBodyScroll();
+                let scrollLocks = drawerScrollLocks.get(this.document);
+                if (!scrollLocks) {
+                    scrollLocks = new Set<Drawer>();
+                    drawerScrollLocks.set(this.document, scrollLocks);
+                    blockBodyScroll();
+                }
+                scrollLocks.add(this);
             }
         }
     }
@@ -460,7 +467,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.removeChild(this.document.body, this.mask);
         }
 
-        if (this.blockScroll) {
+        const scrollLocks = drawerScrollLocks.get(this.document);
+        if (scrollLocks?.delete(this) && scrollLocks.size === 0) {
+            drawerScrollLocks.delete(this.document);
             unblockBodyScroll();
         }
 
@@ -537,7 +546,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     onDestroy() {
         this.initialized = false;
 
-        if (this.visible && this.modal) {
+        if (this.mask) {
             this.destroyModal();
         }
 

@@ -289,6 +289,39 @@ describe('Drawer', () => {
         expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
     });
 
+    it('releases the body scroll lock only after the last unstyled modal drawer closes', async () => {
+        const secondFixture = TestBed.createComponent(Drawer);
+
+        for (const drawerFixture of [fixture, secondFixture]) {
+            drawerFixture.componentRef.setInput('appendTo', 'body');
+            drawerFixture.componentRef.setInput('unstyled', true);
+            drawerFixture.componentRef.setInput('blockScroll', true);
+            drawerFixture.componentRef.setInput('motionOptions', { duration: 0 });
+            drawerFixture.componentRef.setInput('visible', true);
+            await drawerFixture.whenStable();
+            await expect.poll(() => document.body.contains(drawerFixture.componentInstance.mask ?? null)).toBe(true);
+        }
+
+        const firstMask = component.mask ?? null;
+        const secondMask = secondFixture.componentInstance.mask ?? null;
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        secondFixture.componentRef.setInput('visible', false);
+        await secondFixture.whenStable();
+        await expect.poll(() => secondFixture.componentInstance.modalVisible).toBe(false);
+
+        expect(document.body.contains(secondMask)).toBe(false);
+        expect(document.body.contains(firstMask)).toBe(true);
+        expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
+
+        fixture.componentRef.setInput('visible', false);
+        await fixture.whenStable();
+        await expect.poll(() => component.modalVisible).toBe(false);
+
+        expect(document.body.contains(firstMask)).toBe(false);
+        expect(document.body.classList.contains('p-overflow-hidden')).toBe(false);
+    });
+
     it('should have default values', () => {
         expect(component.appendTo()).toBe(undefined);
         expect(component.blockScroll).toBe(false);

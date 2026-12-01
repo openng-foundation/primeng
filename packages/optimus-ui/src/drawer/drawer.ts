@@ -442,8 +442,13 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     disableModality() {
         if (this.mask) {
-            !this.$unstyled() && removeClass(this.mask, 'p-overlay-mask-enter-active');
-            !this.$unstyled() && addClass(this.mask, 'p-overlay-mask-leave-active');
+            if (this.$unstyled()) {
+                this.destroyModal();
+                return;
+            }
+
+            removeClass(this.mask, 'p-overlay-mask-enter-active');
+            addClass(this.mask, 'p-overlay-mask-leave-active');
             this.animationEndListener = this.renderer.listen(this.mask, 'animationend', this.destroyModal.bind(this));
         }
     }

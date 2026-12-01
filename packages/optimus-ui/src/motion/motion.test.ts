@@ -1,0 +1,104 @@
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Motion } from './motion.component';
+import { applyHiddenStyles, resetStyles } from './motion.utils';
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [Motion],
+    template: `
+        <p-motion [visible]="visible()" [appear]="appear()" [hideStrategy]="hideStrategy()">
+            <div class="content">Content</div>
+        </p-motion>
+    `
+})
+class TestMotionComponent {
+    visible = signal(false);
+    appear = signal(false);
+    hideStrategy = signal<'display' | 'visibility'>('visibility');
+}
+
+describe('Motion', () => {
+    function setup(options: { visible: boolean; appear?: boolean; platform?: 'browser' | 'server' }) {
+        TestBed.configureTestingModule({
+            imports: [TestMotionComponent],
+            providers: [provideZonelessChangeDetection(), ...(options.platform ? [{ provide: PLATFORM_ID, useValue: options.platform }] : [])]
+        });
+
+        const fixture = TestBed.createComponent(TestMotionComponent);
+
+        fixture.componentInstance.visible.set(options.visible);
+        fixture.componentInstance.appear.set(options.appear ?? false);
+        fixture.detectChanges();
+
+        return fixture.nativeElement.querySelector('p-motion') as HTMLElement;
+    }
+
+    describe('initial hidden styles', () => {
+        it('should not hide content that starts visible', () => {
+            const el = setup({ visible: true });
+
+            expect(el.style.visibility).toBe('');
+            expect(el.style.maxHeight).toBe('');
+            expect(el.style.overflow).toBe('');
+        });
+
+        it('should hide content that starts hidden', () => {
+            const el = setup({ visible: false });
+
+            expect(el.style.visibility).toBe('hidden');
+            expect(el.style.maxHeight).toBe('0px');
+            expect(el.style.overflow).toBe('hidden');
+        });
+
+        it('should hide visible content in the browser to prepare the appear animation', () => {
+            const el = setup({ visible: true, appear: true });
+
+            expect(el.style.visibility).toBe('hidden');
+        });
+
+        it('should not hide visible content on the server even when appear is enabled', () => {
+            const el = setup({ visible: true, appear: true, platform: 'server' });
+
+            expect(el.style.visibility).toBe('');
+            expect(el.style.maxHeight).toBe('');
+        });
+    });
+
+    describe('hidden styles utils', () => {
+        it('should restore the original inline styles', () => {
+            const el = document.createElement('div');
+            el.style.overflow = 'auto';
+            el.style.maxHeight = '10rem';
+
+            applyHiddenStyles(el, 'visibility');
+            resetStyles(el, 'visibility');
+
+            expect(el.style.visibility).toBe('');
+            expect(el.style.maxHeight).toBe('10rem');
+            expect(el.style.overflow).toBe('auto');
+        });
+
+        it('should not treat hidden styles rendered on the server as the original styles (visibility)', () => {
+            const el = document.createElement('div');
+            el.setAttribute('style', 'visibility: hidden; max-height: 0; overflow: hidden;');
+
+            applyHiddenStyles(el, 'visibility');
+            resetStyles(el, 'visibility');
+
+            expect(el.style.visibility).toBe('');
+            expect(el.style.maxHeight).toBe('');
+            expect(el.style.overflow).toBe('');
+        });
+
+        it('should not treat hidden styles rendered on the server as the original styles (display)', () => {
+            const el = document.createElement('div');
+            el.setAttribute('style', 'display: none;');
+
+            applyHiddenStyles(el, 'display');
+            resetStyles(el, 'display');
+
+            expect(el.style.display).toBe('');
+        });
+    });
+});

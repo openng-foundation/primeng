@@ -394,6 +394,28 @@ describe('TieredMenu', () => {
                 expect(document.activeElement).toBe(rootList);
             });
 
+            it('should open a nested submenu on mouse hover', async () => {
+                component.model = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Project' }] }] }];
+                component.style = { width: '14rem' };
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                await userEvent.hover(fileItem.querySelector('.p-tieredmenu-item-content')!);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                const newItem = fileItem.querySelector('li[aria-label="New"]')!;
+                expect(newItem.getAttribute('aria-expanded')).toBe('false');
+
+                await userEvent.hover(newItem.querySelector('.p-tieredmenu-item-content')!);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(newItem.getAttribute('aria-expanded')).toBe('true');
+                expect(newItem.querySelector('li[aria-label="Project"]')).not.toBeNull();
+            });
+
             it('should leave the submenu closed on mouse hover when autoDisplay is disabled', async () => {
                 component.autoDisplay = false;
                 fixture.changeDetectorRef.markForCheck();

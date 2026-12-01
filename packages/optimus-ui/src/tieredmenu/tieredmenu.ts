@@ -45,6 +45,11 @@ import { TieredMenuStyle } from './style/tieredmenustyle';
 const TIEREDMENU_INSTANCE = new InjectionToken<TieredMenu>('TIEREDMENU_INSTANCE');
 const TIEREDMENUSUB_INSTANCE = new InjectionToken<TieredMenuSub>('TIEREDMENUSUB_INSTANCE');
 
+interface TieredMenuItemHoverEvent {
+    originalEvent: PointerEvent;
+    processedItem: any;
+}
+
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-tieredMenuSub, p-tieredmenusub',
@@ -233,7 +238,7 @@ const TIEREDMENUSUB_INSTANCE = new InjectionToken<TieredMenuSub>('TIEREDMENUSUB_
                             [ariaLabelledBy]="getItemId(processedItem)"
                             [level]="level + 1"
                             (itemClick)="itemClick.emit($event)"
-                            (itemMouseEnter)="onItemMouseEnter($event)"
+                            (itemMouseEnter)="itemMouseEnter.emit($event)"
                             [pt]="pt()"
                             [motionOptions]="motionOptions"
                             [unstyled]="unstyled()"
@@ -296,7 +301,7 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
 
     @Output() itemClick: EventEmitter<any> = new EventEmitter();
 
-    @Output() itemMouseEnter: EventEmitter<any> = new EventEmitter();
+    @Output() itemMouseEnter: EventEmitter<TieredMenuItemHoverEvent> = new EventEmitter();
 
     @Output() menuFocus: EventEmitter<any> = new EventEmitter();
 
@@ -857,7 +862,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         }
     }
 
-    onItemMouseEnter(event: { originalEvent: PointerEvent; processedItem: any }) {
+    onItemMouseEnter(event: TieredMenuItemHoverEvent) {
         if (event.originalEvent.pointerType === 'mouse' && this.isValidItem(event.processedItem)) {
             this.onItemChange(event, 'hover');
         }

@@ -1301,7 +1301,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             if (!this.resizeListener) {
                 this.resizeListener = this.renderer.listen(this.document.defaultView, 'resize', (event) => {
                     if (!isTouchDevice()) {
-                        this.hide(event, true);
+                        const restoreFocus = this.popup || this.el.nativeElement.contains(this.document.activeElement);
+                        this.hide(event, restoreFocus);
                     }
                 });
             }

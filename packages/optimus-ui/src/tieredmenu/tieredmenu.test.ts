@@ -419,6 +419,26 @@ describe('TieredMenu', () => {
                 expect(fileItem.getAttribute('aria-expanded')).toBe('false');
             });
 
+            it('should preserve outside focus when resizing closes a hover-opened inline menu', async () => {
+                vi.spyOn(window.navigator, 'maxTouchPoints', 'get').mockReturnValue(0);
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                const outsideInput = document.createElement('input');
+                fixture.nativeElement.append(outsideInput);
+                outsideInput.focus();
+
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(document.activeElement).toBe(outsideInput);
+
+                window.dispatchEvent(new Event('resize'));
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+                expect(document.activeElement).toBe(outsideInput);
+            });
+
             it('should remove document and window listeners when an inline menu is destroyed after hover', async () => {
                 const listenForClick = vi.spyOn(document, 'addEventListener');
                 const stopListeningForClick = vi.spyOn(document, 'removeEventListener');

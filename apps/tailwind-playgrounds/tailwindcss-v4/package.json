@@ -12,6 +12,6 @@
         "@openng/optimus-ui-tailwindcss": "workspace:*",
         "@tailwindcss/vite": "^4.0.0",
         "tailwindcss": "^4.0.0",
-        "vite": "^8.2.2"
+        "vite": "^8.4.0"
     }
 }

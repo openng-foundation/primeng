@@ -105,7 +105,13 @@ const TIEREDMENUSUB_INSTANCE = new InjectionToken<TieredMenuSub>('TIEREDMENUSUB_
                         [tooltipOptions]="getItemProp(processedItem, 'tooltipOptions')"
                         [pTooltipUnstyled]="unstyled()"
                     >
-                        <div [class]="cx('itemContent')" [pBind]="getPTOptions(processedItem, index, 'itemContent')" (click)="onItemClick($event, processedItem)" (mouseenter)="onItemMouseEnter({ $event, processedItem })">
+                        <div
+                            [class]="cx('itemContent')"
+                            [pBind]="getPTOptions(processedItem, index, 'itemContent')"
+                            (click)="onItemClick($event, processedItem)"
+                            (pointerenter)="onItemPointerEnter($event)"
+                            (mouseenter)="onItemMouseEnter({ $event, processedItem })"
+                        >
                             <ng-container *ngIf="!itemTemplate">
                                 <a
                                     *ngIf="!getItemProp(processedItem, 'routerLink')"
@@ -410,10 +416,16 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
         });
     }
 
+    private pointerType: string | undefined;
+
+    onItemPointerEnter(event: PointerEvent) {
+        this.pointerType = event.pointerType;
+    }
+
     onItemMouseEnter(param: any) {
         if (this.autoDisplay) {
             const { event, processedItem } = param;
-            this.itemMouseEnter.emit({ originalEvent: event, processedItem });
+            this.itemMouseEnter.emit({ originalEvent: event, processedItem, pointerType: this.pointerType });
         }
     }
 
@@ -863,12 +875,11 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
     }
 
     onItemMouseEnter(event: any) {
-        if (!isTouchDevice()) {
-            if (this.dirty) {
-                this.onItemChange(event, 'hover');
-            }
-        } else {
-            this.onItemChange({ event, processedItem: event.processedItem, focus: this.autoDisplay }, 'hover');
+        // A tap also fires mouseenter, right before the click that toggles the submenu, so only a real hover may open it.
+        const isTouch = event.pointerType ? event.pointerType !== 'mouse' : isTouchDevice();
+
+        if (!isTouch && this.dirty) {
+            this.onItemChange(event, 'hover');
         }
     }
 

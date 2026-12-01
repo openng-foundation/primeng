@@ -1324,7 +1324,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
     unbindOutsideClickListener() {
         if (this.outsideClickListener) {
-            document.removeEventListener('click', this.outsideClickListener);
+            this.outsideClickListener();
             this.outsideClickListener = null;
         }
     }
@@ -1358,8 +1358,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
             }
 
             this.restoreOverlayAppend();
-            this.onOverlayHide();
         }
+        this.onOverlayHide();
         this.unbindMatchMediaListener();
     }
 }

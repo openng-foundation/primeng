@@ -419,6 +419,28 @@ describe('TieredMenu', () => {
                 expect(fileItem.getAttribute('aria-expanded')).toBe('false');
             });
 
+            it('should remove document and window listeners when an inline menu is destroyed after hover', async () => {
+                const listenForClick = vi.spyOn(document, 'addEventListener');
+                const stopListeningForClick = vi.spyOn(document, 'removeEventListener');
+                const listenForResize = vi.spyOn(window, 'addEventListener');
+                const stopListeningForResize = vi.spyOn(window, 'removeEventListener');
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                const clickListener = listenForClick.mock.calls.find(([type]) => type === 'click');
+                const resizeListener = listenForResize.mock.calls.find(([type]) => type === 'resize');
+                expect(clickListener).toBeDefined();
+                expect(resizeListener).toBeDefined();
+
+                fixture.destroy();
+
+                expect(stopListeningForClick.mock.calls).toContainEqual(clickListener);
+                expect(stopListeningForResize.mock.calls).toContainEqual(resizeListener);
+            });
+
             it('should open a submenu on the first tap on a desktop-width touch screen', async () => {
                 vi.spyOn(window.navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
                 const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;

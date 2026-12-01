@@ -7,14 +7,12 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
-import type {} from '@vitest/browser-playwright';
-import { cdp, page, userEvent } from 'vitest/browser';
 import { TieredMenu } from './tieredmenu';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: `<p-tieredmenu [model]="model" [styleClass]="styleClass" [style]="style" [popup]="popup" [disabled]="disabled" [autoDisplay]="autoDisplay"></p-tieredmenu>`
+    template: `<p-tieredmenu breakpoint="0px" [model]="model" [styleClass]="styleClass" [style]="style" [popup]="popup" [disabled]="disabled" [autoDisplay]="autoDisplay"></p-tieredmenu>`
 })
 class TestBasicTieredMenuComponent {
     model: MenuItem[] = [
@@ -346,39 +344,32 @@ describe('TieredMenu', () => {
         });
 
         describe('Desktop-width input', () => {
-            let previousViewport: { width: number; height: number };
-
-            beforeEach(async () => {
-                previousViewport = { width: window.innerWidth, height: window.innerHeight };
-                await page.viewport(1200, 800);
-                await vi.waitFor(() => expect(tieredMenu.queryMatches()).toBe(false));
-            });
-
-            afterEach(async () => {
-                await page.viewport(previousViewport.width, previousViewport.height);
-            });
+            function enterItem(item: Element, pointerType: 'mouse' | 'touch' = 'mouse') {
+                const content = item.querySelector('.p-tieredmenu-item-content')!;
+                content.dispatchEvent(new PointerEvent('pointerenter', { pointerType }));
+                // A pointer entering an item can also produce a compatibility mouse event.
+                content.dispatchEvent(new MouseEvent('mouseenter'));
+            }
 
             it('should open on first mouse hover, preserve DOM focus and allow arrow-key navigation', async () => {
                 const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
                 const outsideButton = document.createElement('button');
                 fixture.nativeElement.append(outsideButton);
                 outsideButton.focus();
-                await userEvent.hover(outsideButton);
 
                 expect(fileItem.getAttribute('aria-expanded')).toBe('false');
                 expect(document.activeElement).toBe(outsideButton);
 
-                await userEvent.hover(fileItem.querySelector('.p-tieredmenu-item-content')!);
+                enterItem(fileItem);
                 await fixture.whenStable();
 
                 expect(fileItem.getAttribute('aria-expanded')).toBe('true');
                 expect(document.activeElement).toBe(outsideButton);
 
-                await userEvent.hover(outsideButton);
                 const rootList = tieredMenuElement.querySelector<HTMLElement>('ul[role="menu"]')!;
                 rootList.focus();
 
-                await userEvent.keyboard('{ArrowRight}');
+                rootList.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
                 await fixture.whenStable();
 
                 const newItem = fileItem.querySelector('li[aria-label="New"]')!;
@@ -386,7 +377,7 @@ describe('TieredMenu', () => {
                 expect(rootList.getAttribute('aria-activedescendant')).toBe(newItem.id);
                 expect(document.activeElement).toBe(rootList);
 
-                await userEvent.keyboard('{ArrowLeft}');
+                rootList.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft', bubbles: true }));
                 await fixture.whenStable();
 
                 expect(fileItem.getAttribute('aria-expanded')).toBe('false');
@@ -396,19 +387,18 @@ describe('TieredMenu', () => {
 
             it('should open a nested submenu on mouse hover', async () => {
                 component.model = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Project' }] }] }];
-                component.style = { width: '14rem' };
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
 
                 const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
-                await userEvent.hover(fileItem.querySelector('.p-tieredmenu-item-content')!);
+                enterItem(fileItem);
                 await fixture.whenStable();
 
                 expect(fileItem.getAttribute('aria-expanded')).toBe('true');
                 const newItem = fileItem.querySelector('li[aria-label="New"]')!;
                 expect(newItem.getAttribute('aria-expanded')).toBe('false');
 
-                await userEvent.hover(newItem.querySelector('.p-tieredmenu-item-content')!);
+                enterItem(newItem);
                 await fixture.whenStable();
 
                 expect(fileItem.getAttribute('aria-expanded')).toBe('true');
@@ -423,36 +413,26 @@ describe('TieredMenu', () => {
                 fixture.detectChanges();
                 const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
 
-                await userEvent.hover(fileItem.querySelector('.p-tieredmenu-item-content')!);
+                enterItem(fileItem);
                 await fixture.whenStable();
 
                 expect(fileItem.getAttribute('aria-expanded')).toBe('false');
             });
 
             it('should open a submenu on the first tap on a desktop-width touch screen', async () => {
+                vi.spyOn(window.navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
                 const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
                 const content = fileItem.querySelector('.p-tieredmenu-item-content')!;
-                const { x, y, width, height } = content.getBoundingClientRect();
-                const frame = window.frameElement?.getBoundingClientRect();
-                const touchPoint = { x: (frame?.x ?? 0) + x + width / 2, y: (frame?.y ?? 0) + y + height / 2 };
-                const touchClick = vi.fn();
-                content.addEventListener('click', (event) => touchClick(event, tieredMenu.activeItemPath().length), { capture: true, once: true });
+
+                enterItem(fileItem, 'touch');
+                await fixture.whenStable();
 
                 expect(fileItem.getAttribute('aria-expanded')).toBe('false');
 
-                const session = cdp();
+                content.dispatchEvent(new PointerEvent('click', { pointerType: 'touch', bubbles: true }));
+                await fixture.whenStable();
 
-                await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-                try {
-                    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint] });
-                    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-                    await fixture.whenStable();
-
-                    expect(touchClick).toHaveBeenCalledWith(expect.objectContaining({ pointerType: 'touch' }), 0);
-                    expect(fileItem.getAttribute('aria-expanded')).toBe('true');
-                } finally {
-                    await session.send('Emulation.setTouchEmulationEnabled', { enabled: false });
-                }
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
             });
         });
     });

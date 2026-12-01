@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { PrimeTemplate } from '@openng/optimus-ui/api';
+import { unblockBodyScroll } from '@openng/optimus-ui/dom';
 import { Drawer } from './drawer';
 
 @Component({
@@ -289,7 +290,7 @@ describe('Drawer', () => {
         expect.soft(document.body.classList.contains('p-overflow-hidden')).toBe(true);
     });
 
-    it('releases the body scroll lock only after the last unstyled modal drawer closes', async () => {
+    it.each([false, true])('releases the body scroll lock only after the last unstyled modal drawer closes (shared lock reset: %s)', async (resetSharedLock) => {
         const secondFixture = TestBed.createComponent(Drawer);
 
         for (const drawerFixture of [fixture, secondFixture]) {
@@ -300,6 +301,10 @@ describe('Drawer', () => {
             drawerFixture.componentRef.setInput('visible', true);
             await drawerFixture.whenStable();
             await expect.poll(() => document.body.contains(drawerFixture.componentInstance.mask ?? null)).toBe(true);
+
+            if (resetSharedLock && drawerFixture === fixture) {
+                unblockBodyScroll();
+            }
         }
 
         const firstMask = component.mask ?? null;

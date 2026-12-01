@@ -432,9 +432,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
                 if (!scrollLocks) {
                     scrollLocks = new Set<Drawer>();
                     drawerScrollLocks.set(this.document, scrollLocks);
-                    blockBodyScroll();
                 }
                 scrollLocks.add(this);
+                blockBodyScroll();
             }
         }
     }

@@ -867,6 +867,34 @@ describe('CascadeSelect', () => {
             expect(option('Toronto')?.getAttribute('aria-selected')).toBe('false');
         });
 
+        it('should update the selected path when a mutated model object is written again', async () => {
+            const unstyledFixture = TestBed.createComponent(CascadeSelect);
+            unstyledFixture.componentRef.setInput('options', [
+                { code: 'A-SY', name: 'Sydney' },
+                { code: 'A-NE', name: 'Newcastle' }
+            ]);
+            unstyledFixture.componentRef.setInput('dataKey', 'code');
+            unstyledFixture.componentRef.setInput('optionLabel', 'name');
+            unstyledFixture.componentRef.setInput('unstyled', true);
+            unstyledFixture.componentRef.setInput('motionOptions', { duration: 0 });
+            await unstyledFixture.whenStable();
+
+            const selected = { code: 'A-SY' };
+            const cascadeSelect = unstyledFixture.componentInstance;
+            cascadeSelect.writeValue(selected);
+            await unstyledFixture.whenStable();
+
+            const input = unstyledFixture.debugElement.query(By.css('[role="combobox"]')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+
+            const selectedLabel = () => unstyledFixture.nativeElement.querySelector('[data-p-selected-path="true"]')?.getAttribute('aria-label');
+            await expect.poll(selectedLabel).toBe('Sydney');
+
+            selected.code = 'A-NE';
+            cascadeSelect.writeValue(selected);
+            await expect.poll(selectedLabel).toBe('Newcastle');
+        });
+
         beforeEach(async () => {
             await testFixture.whenStable();
         });

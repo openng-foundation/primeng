@@ -761,10 +761,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     processedOptions: string[] | string | undefined = [];
 
-    private readonly selectionOptionsRevision = signal(0);
+    private readonly selectedPathRevision = signal(0);
 
     private readonly selectedOptionKeys = computed(() => {
-        this.selectionOptionsRevision();
+        this.selectedPathRevision();
         return new Set<string>(this.findOptionPathByValue(this.modelValue())?.map((option) => option.key));
     });
 
@@ -899,8 +899,8 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             this.updateModel(null);
         }
 
-        if (changes.options || changes.optionValue || changes.dataKey) {
-            this.selectionOptionsRevision.update((revision) => revision + 1);
+        if (changes.optionValue || changes.dataKey) {
+            this.selectedPathRevision.update((revision) => revision + 1);
         }
     }
 
@@ -1584,6 +1584,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     onOverlayAfterLeave() {
         this.dirty = false;
+    }
+
+    override writeModelValue(value: unknown): void {
+        super.writeModelValue(value);
+        // A form can write the same option object again after mutating it.
+        this.selectedPathRevision.update((revision) => revision + 1);
     }
 
     /**

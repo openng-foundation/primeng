@@ -17,6 +17,7 @@ import { MegaMenu } from './megamenu';
             [orientation]="orientation"
             [styleClass]="styleClass"
             [breakpoint]="breakpoint"
+            [unstyled]="unstyled"
             [scrollHeight]="scrollHeight"
             [disabled]="disabled"
             [tabindex]="tabindex"
@@ -70,6 +71,7 @@ class TestBasicMegaMenuComponent {
     @Input() orientation: 'horizontal' | 'vertical' | string = 'horizontal';
     @Input() styleClass: string | undefined;
     @Input() breakpoint: string = '960px';
+    @Input() unstyled = false;
     @Input() scrollHeight: string = '20rem';
     @Input() disabled: boolean = false;
     @Input() tabindex: number = 0;
@@ -454,6 +456,19 @@ describe('MegaMenu', () => {
             expect(megaMenuInstance.styleClass).toBe('test-class');
             expect(megaMenuInstance.breakpoint).toBe('768px');
             expect(megaMenuInstance.scrollHeight).toBe('15rem');
+        });
+
+        it.each([
+            { unstyled: false, overflow: 'auto', maxHeight: '15rem' },
+            { unstyled: true, overflow: '', maxHeight: '' }
+        ])('should respect unstyled=$unstyled for root-list scrolling', async ({ unstyled, overflow, maxHeight }) => {
+            fixture.componentRef.setInput('unstyled', unstyled);
+            fixture.componentRef.setInput('scrollHeight', '15rem');
+            await fixture.whenStable();
+
+            const rootList: HTMLElement = megaMenuElement.query(By.css('ul[data-pc-section="rootlist"]')).nativeElement;
+            expect(rootList.style.overflow).toBe(overflow);
+            expect(rootList.style.maxHeight).toBe(maxHeight);
         });
 
         it('should update disabled and tabindex inputs', async () => {

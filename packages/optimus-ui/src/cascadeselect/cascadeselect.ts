@@ -73,6 +73,7 @@ export const CASCADESELECT_VALUE_ACCESSOR: any = {
                 [id]="getOptionId(processedOption)"
                 [attr.aria-label]="getOptionLabelToRender(processedOption)"
                 [attr.aria-selected]="isOptionGroup(processedOption) ? undefined : isOptionSelected(processedOption)"
+                [attr.data-p-selected-path]="isOnSelectedPath(processedOption)"
                 [attr.aria-posinset]="i + 1"
             >
                 <div
@@ -236,7 +237,11 @@ export class CascadeSelectSub extends BaseComponent {
     }
 
     isOptionSelected(processedOption) {
-        return equals(this.cascadeselect?.modelValue(), processedOption?.option);
+        return !this.isOptionGroup(processedOption) && this.isOnSelectedPath(processedOption);
+    }
+
+    isOnSelectedPath(processedOption) {
+        return this.cascadeselect.isOptionOnSelectedPath(processedOption.key);
     }
 
     isOptionActive(processedOption) {
@@ -756,6 +761,13 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     processedOptions: string[] | string | undefined = [];
 
+    private readonly selectionOptionsRevision = signal(0);
+
+    private readonly selectedOptionKeys = computed(() => {
+        this.selectionOptionsRevision();
+        return new Set<string>(this.findOptionPathByValue(this.modelValue())?.map((option) => option.key));
+    });
+
     _componentStyle = inject(CascadeSelectStyle);
 
     initialized: boolean = false;
@@ -885,6 +897,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         if (changes.options) {
             this.processedOptions = this.createProcessedOptions(changes.options.currentValue || []);
             this.updateModel(null);
+        }
+
+        if (changes.options || changes.optionValue || changes.dataKey) {
+            this.selectionOptionsRevision.update((revision) => revision + 1);
         }
     }
 
@@ -1251,6 +1267,11 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
 
     isSelected(processedOption) {
         return this.activeOptionPath().some((p) => p.key === processedOption.key);
+    }
+
+    /** @internal */
+    isOptionOnSelectedPath(key: string): boolean {
+        return this.selectedOptionKeys().has(key);
     }
 
     findOptionPathByValue(value, processedOptions?, level = 0) {

@@ -105,7 +105,7 @@ const TIEREDMENUSUB_INSTANCE = new InjectionToken<TieredMenuSub>('TIEREDMENUSUB_
                         [tooltipOptions]="getItemProp(processedItem, 'tooltipOptions')"
                         [pTooltipUnstyled]="unstyled()"
                     >
-                        <div [class]="cx('itemContent')" [pBind]="getPTOptions(processedItem, index, 'itemContent')" (click)="onItemClick($event, processedItem)" (mouseenter)="onItemMouseEnter({ $event, processedItem })">
+                        <div [class]="cx('itemContent')" [pBind]="getPTOptions(processedItem, index, 'itemContent')" (click)="onItemClick($event, processedItem)" (pointerenter)="onItemMouseEnter($event, processedItem)">
                             <ng-container *ngIf="!itemTemplate">
                                 <a
                                     *ngIf="!getItemProp(processedItem, 'routerLink')"
@@ -410,9 +410,8 @@ export class TieredMenuSub extends BaseComponent<TieredMenuPassThrough> {
         });
     }
 
-    onItemMouseEnter(param: any) {
+    onItemMouseEnter(event: PointerEvent, processedItem: any) {
         if (this.autoDisplay) {
-            const { event, processedItem } = param;
             this.itemMouseEnter.emit({ originalEvent: event, processedItem });
         }
     }
@@ -641,8 +640,6 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
     visible: boolean | undefined;
 
-    dirty: boolean = false;
-
     focused: boolean = false;
 
     activeItemPath = signal<any>([]);
@@ -846,8 +843,6 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
 
             this.activeItemPath.set(this.activeItemPath().filter((p) => key !== p.key && key.startsWith(p.key)));
             this.focusedItemInfo.set({ index, level, parentKey, item });
-
-            this.dirty = true;
             focus(this.rootmenu?.sublistViewChild?.nativeElement);
         } else {
             if (grouped) {
@@ -862,13 +857,9 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         }
     }
 
-    onItemMouseEnter(event: any) {
-        if (!isTouchDevice()) {
-            if (this.dirty) {
-                this.onItemChange(event, 'hover');
-            }
-        } else {
-            this.onItemChange({ event, processedItem: event.processedItem, focus: this.autoDisplay }, 'hover');
+    onItemMouseEnter(event: { originalEvent: PointerEvent; processedItem: any }) {
+        if (event.originalEvent.pointerType === 'mouse' && this.isValidItem(event.processedItem)) {
+            this.onItemChange(event, 'hover');
         }
     }
 
@@ -1057,7 +1048,6 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         grouped && activeItemPath.push(processedItem);
         this.focusedItemInfo.set({ index, level, parentKey, item });
 
-        grouped && (this.dirty = true);
         isFocus && focus(this.rootmenu?.sublistViewChild?.nativeElement);
 
         if (type === 'hover' && this.queryMatches()) {
@@ -1078,7 +1068,6 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         this.focused = false;
         this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '', item: null });
         this.searchValue = '';
-        this.dirty = false;
     }
 
     onOverlayBeforeEnter(event: MotionEvent) {
@@ -1161,7 +1150,6 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '' });
 
         isFocus && focus(this.relatedTarget || this.target || this.rootmenu?.sublistViewChild?.nativeElement);
-        this.dirty = false;
     }
 
     /**

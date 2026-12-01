@@ -7,6 +7,8 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
+import type {} from '@vitest/browser-playwright';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { TieredMenu } from './tieredmenu';
 
 @Component({
@@ -331,7 +333,7 @@ describe('TieredMenu', () => {
         });
 
         it('should show separators', async () => {
-            // Click on the Edit menu item to expand submenu (sets dirty=true and opens submenu)
+            // Click on the Edit menu item to expand its submenu
             const menuItems = fixture.debugElement.queryAll(By.css('li[role="menuitem"] .p-tieredmenu-item-content'));
             const editMenuItem = menuItems[1]; // Edit is the second root item
             editMenuItem.triggerEventHandler('click', { preventDefault: () => {} });
@@ -343,15 +345,93 @@ describe('TieredMenu', () => {
             expect(separators.length).toBeGreaterThan(0);
         });
 
-        it('should handle mouse enter on menu item', async () => {
-            const mouseEnterSpy = vi.spyOn(tieredMenu, 'onItemMouseEnter');
-            const menuItem = fixture.debugElement.query(By.css('li[role="menuitem"] .p-tieredmenu-item-content'));
+        describe('Desktop-width input', () => {
+            let previousViewport: { width: number; height: number };
 
-            menuItem.triggerEventHandler('mouseenter', { target: menuItem.nativeElement });
-            await new Promise((resolve) => setTimeout(resolve, 100));
-            await fixture.whenStable();
+            beforeEach(async () => {
+                previousViewport = { width: window.innerWidth, height: window.innerHeight };
+                await page.viewport(1200, 800);
+                await vi.waitFor(() => expect(tieredMenu.queryMatches()).toBe(false));
+            });
 
-            expect(mouseEnterSpy).toHaveBeenCalled();
+            afterEach(async () => {
+                await page.viewport(previousViewport.width, previousViewport.height);
+            });
+
+            it('should open on first mouse hover, preserve DOM focus and allow arrow-key navigation', async () => {
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                const outsideButton = document.createElement('button');
+                fixture.nativeElement.append(outsideButton);
+                outsideButton.focus();
+                await userEvent.hover(outsideButton);
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+                expect(document.activeElement).toBe(outsideButton);
+
+                await userEvent.hover(fileItem.querySelector('.p-tieredmenu-item-content')!);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(document.activeElement).toBe(outsideButton);
+
+                await userEvent.hover(outsideButton);
+                const rootList = tieredMenuElement.querySelector<HTMLElement>('ul[role="menu"]')!;
+                rootList.focus();
+
+                await userEvent.keyboard('{ArrowRight}');
+                await fixture.whenStable();
+
+                const newItem = fileItem.querySelector('li[aria-label="New"]')!;
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(newItem.id);
+                expect(document.activeElement).toBe(rootList);
+
+                await userEvent.keyboard('{ArrowLeft}');
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(fileItem.id);
+                expect(document.activeElement).toBe(rootList);
+            });
+
+            it('should leave the submenu closed on mouse hover when autoDisplay is disabled', async () => {
+                component.autoDisplay = false;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                fixture.detectChanges();
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+
+                await userEvent.hover(fileItem.querySelector('.p-tieredmenu-item-content')!);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+            });
+
+            it('should open a submenu on the first tap on a desktop-width touch screen', async () => {
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                const content = fileItem.querySelector('.p-tieredmenu-item-content')!;
+                const { x, y, width, height } = content.getBoundingClientRect();
+                const frame = window.frameElement?.getBoundingClientRect();
+                const touchPoint = { x: (frame?.x ?? 0) + x + width / 2, y: (frame?.y ?? 0) + y + height / 2 };
+                const touchClick = vi.fn();
+                content.addEventListener('click', (event) => touchClick(event, tieredMenu.activeItemPath().length), { capture: true, once: true });
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+
+                const session = cdp();
+
+                await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+                try {
+                    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint] });
+                    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+                    await fixture.whenStable();
+
+                    expect(touchClick).toHaveBeenCalledWith(expect.objectContaining({ pointerType: 'touch' }), 0);
+                    expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                } finally {
+                    await session.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+                }
+            });
         });
     });
 
@@ -732,7 +812,7 @@ describe('TieredMenu', () => {
         });
 
         it('should handle disabled items correctly', async () => {
-            // Click on the Actions menu item to expand submenu (sets dirty=true and opens submenu)
+            // Click on the Actions menu item to expand its submenu
             const rootMenuItems = disabledFixture.debugElement.queryAll(By.css('li[role="menuitem"] .p-tieredmenu-item-content'));
             const actionsMenuItem = rootMenuItems[0]; // Actions is the first root item
             actionsMenuItem.triggerEventHandler('click', { preventDefault: () => {} });

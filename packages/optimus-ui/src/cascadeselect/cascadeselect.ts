@@ -1234,7 +1234,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     isOptionMatched(processedOption) {
-        return this.isValidOption(processedOption) && this.getProccessedOptionLabel(processedOption).toLocaleLowerCase(this.searchLocale).startsWith(this.searchValue?.toLocaleLowerCase(this.searchLocale));
+        return (
+            this.isValidOption(processedOption) &&
+            String(this.getProccessedOptionLabel(processedOption) ?? '')
+                .toLocaleLowerCase(this.searchLocale)
+                .startsWith(this.searchValue?.toLocaleLowerCase(this.searchLocale) ?? '')
+        );
     }
 
     isOptionDisabled(option) {

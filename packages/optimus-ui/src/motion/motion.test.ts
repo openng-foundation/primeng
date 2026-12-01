@@ -57,6 +57,19 @@ describe('Motion', () => {
             expect(el.style.visibility).toBe('hidden');
         });
 
+        it('should mark content hidden on the server', () => {
+            const el = setup({ visible: false, platform: 'server' });
+
+            expect(el.style.visibility).toBe('hidden');
+            expect(el.hasAttribute('data-p-motion-hidden')).toBe(true);
+        });
+
+        it('should not mark content hidden in the browser', () => {
+            const el = setup({ visible: false });
+
+            expect(el.hasAttribute('data-p-motion-hidden')).toBe(false);
+        });
+
         it('should not hide visible content on the server even when appear is enabled', () => {
             const el = setup({ visible: true, appear: true, platform: 'server' });
 
@@ -82,6 +95,7 @@ describe('Motion', () => {
         it('should not treat hidden styles rendered on the server as the original styles (visibility)', () => {
             const el = document.createElement('div');
             el.setAttribute('style', 'visibility: hidden; max-height: 0; overflow: hidden;');
+            el.setAttribute('data-p-motion-hidden', '');
 
             applyHiddenStyles(el, 'visibility');
             resetStyles(el, 'visibility');
@@ -89,16 +103,50 @@ describe('Motion', () => {
             expect(el.style.visibility).toBe('');
             expect(el.style.maxHeight).toBe('');
             expect(el.style.overflow).toBe('');
+            expect(el.hasAttribute('data-p-motion-hidden')).toBe(false);
         });
 
         it('should not treat hidden styles rendered on the server as the original styles (display)', () => {
+            const el = document.createElement('div');
+            el.setAttribute('style', 'display: none;');
+            el.setAttribute('data-p-motion-hidden', '');
+
+            applyHiddenStyles(el, 'display');
+            resetStyles(el, 'display');
+
+            expect(el.style.display).toBe('');
+        });
+
+        it('should restore hidden styles defined by the author (display)', () => {
             const el = document.createElement('div');
             el.setAttribute('style', 'display: none;');
 
             applyHiddenStyles(el, 'display');
             resetStyles(el, 'display');
 
-            expect(el.style.display).toBe('');
+            expect(el.style.display).toBe('none');
+        });
+
+        it('should restore hidden styles defined by the author (visibility)', () => {
+            const el = document.createElement('div');
+            el.setAttribute('style', 'visibility: hidden; max-height: 0; overflow: hidden;');
+
+            applyHiddenStyles(el, 'visibility');
+            resetStyles(el, 'visibility');
+
+            expect(el.style.visibility).toBe('hidden');
+            expect(el.style.maxHeight).toBe('0px');
+            expect(el.style.overflow).toBe('hidden');
+        });
+
+        it('should mark the element only when the styles are written on the server', () => {
+            const el = document.createElement('div');
+
+            applyHiddenStyles(el, 'display', true);
+            expect(el.hasAttribute('data-p-motion-hidden')).toBe(true);
+
+            resetStyles(el, 'display');
+            expect(el.hasAttribute('data-p-motion-hidden')).toBe(false);
         });
     });
 });

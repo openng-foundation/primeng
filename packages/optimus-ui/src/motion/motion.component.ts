@@ -1,4 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { ChangeDetectionStrategy, afterRenderEffect, Component, computed, effect, inject, InjectionToken, input, output, signal, untracked } from '@angular/core';
 import { type ClassNameOptions, createMotion, resolveDuration, type MotionEvent, type MotionInstance, type MotionOptions, type MotionPhase } from '@openng/optimus-ui-motion';
 import { nextFrame } from '@openng/optimus-ui-utils';
@@ -273,7 +273,7 @@ export class Motion extends BaseComponent<MotionPassThrough> {
                 const shouldAppear = visible && untracked(this.appear) && isPlatformBrowser(this.platformId);
 
                 if (!visible || shouldAppear) {
-                    applyHiddenStyles(this.$el, hideStrategy);
+                    applyHiddenStyles(this.$el, hideStrategy, isPlatformServer(this.platformId));
                 }
 
                 this.rendered.set((this.visible() && this.mountOnEnter()) || !this.mountOnEnter());

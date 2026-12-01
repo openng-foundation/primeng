@@ -3,23 +3,19 @@ const originalStyles = new WeakMap<HTMLElement, { display?: string; visibility?:
 type HideStrategy = 'display' | 'visibility';
 
 /**
- * Whether the inline styles of the element are the ones written by `applyHiddenStyles`.
- * This is the case for an element that was rendered hidden on the server and reused during hydration.
+ * Marks an element whose hidden styles were written during server rendering.
+ * After hydration those inline styles are not the original styles of the element.
  */
-function hasHiddenStyles(element: HTMLElement, strategy: HideStrategy): boolean {
-    const { display, visibility, maxHeight, overflow } = element.style;
+const SERVER_HIDDEN_ATTRIBUTE = 'data-p-motion-hidden';
 
-    return strategy === 'display' ? display === 'none' : visibility === 'hidden' && parseFloat(maxHeight) === 0 && overflow === 'hidden';
-}
-
-export function applyHiddenStyles(element: HTMLElement, strategy: HideStrategy) {
+export function applyHiddenStyles(element: HTMLElement, strategy: HideStrategy, isServer = false) {
     if (!element) return;
 
     if (!originalStyles.has(element)) {
         // Hidden styles left by the server are not the original styles, restoring them would keep the element hidden.
         originalStyles.set(
             element,
-            hasHiddenStyles(element, strategy)
+            element.hasAttribute(SERVER_HIDDEN_ATTRIBUTE)
                 ? {}
                 : {
                       display: element.style.display,
@@ -29,6 +25,8 @@ export function applyHiddenStyles(element: HTMLElement, strategy: HideStrategy) 
                   }
         );
     }
+
+    isServer ? element.setAttribute(SERVER_HIDDEN_ATTRIBUTE, '') : element.removeAttribute(SERVER_HIDDEN_ATTRIBUTE);
 
     switch (strategy) {
         case 'display':
@@ -59,4 +57,5 @@ export function resetStyles(element: HTMLElement, strategy: HideStrategy) {
     }
 
     originalStyles.delete(element);
+    element.removeAttribute(SERVER_HIDDEN_ATTRIBUTE);
 }

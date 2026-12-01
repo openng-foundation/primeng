@@ -1873,6 +1873,29 @@ describe('Dialog nested modal scroll lock', () => {
         expect(isScrollLocked()).toBe(false);
     });
 
+    it('should unlock the scroll when both dialogs are closed at the same time', async () => {
+        await update({ outerVisible: false, innerVisible: false });
+
+        expect(isScrollLocked()).toBe(false);
+    });
+
+    it('should unlock the scroll when both dialogs finish leaving before the view is updated', () => {
+        const [outer, inner] = fixture.debugElement.queryAll(By.directive(Dialog)).map((dialog) => dialog.componentInstance as Dialog);
+
+        // Both masks are still in the DOM here, as when two leave motions end in the same frame.
+        inner.onContainerDestroy();
+        expect(isScrollLocked()).toBe(true);
+
+        outer.onContainerDestroy();
+        expect(isScrollLocked()).toBe(false);
+    });
+
+    it('should unlock the scroll when both dialogs are destroyed at the same time', () => {
+        fixture.destroy();
+
+        expect(isScrollLocked()).toBe(false);
+    });
+
     it('should unlock the scroll when the dialogs are closed outermost first', async () => {
         await update({ outerVisible: false });
         expect(isScrollLocked()).toBe(true);

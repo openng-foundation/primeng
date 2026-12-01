@@ -480,10 +480,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     @Input() styleClass: string | undefined;
     /**
-     * An array of selectitems to display as the available options.
+     * The available options, including primitive values and nested option objects.
      * @group Props
      */
-    @Input() options: string[] | string | undefined;
+    @Input() options: readonly unknown[] | null | undefined;
     /**
      * Property name or getter function to use as the label of an option.
      * @group Props

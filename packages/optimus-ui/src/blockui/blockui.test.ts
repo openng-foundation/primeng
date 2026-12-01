@@ -475,19 +475,71 @@ describe('BlockUI', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(blockUIComponent.blocked()).toBe(true);
+            const overlay = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+
+            expect(blockUIComponent._blocked()).toBe(true);
+            expect(overlay.parentElement).toBe(component.blockableTarget().getBlockableElement());
+            expect(overlay.classList.contains('p-overlay-mask-enter-active')).toBe(true);
         });
 
         it('should unblock target component', async () => {
             component.blocked = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(blockUIComponent.blocked()).toBe(true);
+            expect(blockUIComponent._blocked()).toBe(true);
 
             component.blocked = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(blockUIComponent.blocked()).toBe(false);
+
+            const overlay = fixture.debugElement.query(By.directive(BlockUI)).nativeElement as HTMLElement;
+
+            expect(blockUIComponent._blocked()).toBe(false);
+            expect(overlay.classList.contains('p-overlay-mask-enter-active')).toBe(false);
+
+            blockUIComponent.destroyModal();
+
+            expect(overlay.style.display).toBe('none');
+            expect(overlay.classList.contains('p-overlay-mask')).toBe(false);
+        });
+    });
+
+    describe('Imperative blocking without a blocked binding', () => {
+        let fixture: ComponentFixture<BlockUI>;
+        let blockUI: BlockUI;
+
+        beforeEach(async () => {
+            fixture = TestBed.createComponent(BlockUI);
+            blockUI = fixture.componentInstance;
+            fixture.detectChanges();
+            await fixture.whenStable();
+        });
+
+        afterEach(() => {
+            blockUI.destroyModal();
+        });
+
+        it('should stay blocked after block() is called', async () => {
+            blockUI.block();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(blockUI._blocked()).toBe(true);
+            expect(fixture.nativeElement.classList.contains('p-overlay-mask-enter-active')).toBe(true);
+            expect(fixture.nativeElement.classList.contains('p-overlay-mask-leave-active')).toBe(false);
+        });
+
+        it('should unblock after unblock() is called', async () => {
+            blockUI.block();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            blockUI.unblock();
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(blockUI._blocked()).toBe(false);
+            expect(fixture.nativeElement.classList.contains('p-overlay-mask-leave-active')).toBe(true);
         });
     });
 

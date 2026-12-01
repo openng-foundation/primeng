@@ -13,6 +13,7 @@ import {
     numberAttribute,
     signal,
     TemplateRef,
+    untracked,
     ViewEncapsulation,
     contentChild,
     contentChildren
@@ -86,11 +87,16 @@ export class BlockUI extends BaseComponent<BlockUIPassThrough> {
         super();
 
         effect(() => {
-            if (this.blocked()) {
-                this.block();
-            } else if (this._blocked()) {
-                this.unblock();
-            }
+            const blocked = this.blocked();
+
+            // Only the input drives this effect, so that calling block() or unblock() directly is not undone by it.
+            untracked(() => {
+                if (blocked) {
+                    this.block();
+                } else if (this._blocked()) {
+                    this.unblock();
+                }
+            });
         });
 
         afterNextRender(() => {

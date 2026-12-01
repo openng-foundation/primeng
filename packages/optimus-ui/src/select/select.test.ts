@@ -4524,6 +4524,55 @@ describe('Select placeholder with options that have no value', () => {
         expect(label).toBe('Pick one');
     });
 
+    describe('selecting an option', () => {
+        const createSelect = async (value: any) => {
+            TestBed.configureTestingModule({
+                imports: [TestValuelessOptionsSelectComponent],
+                providers: [provideZonelessChangeDetection()]
+            });
+
+            const fixture = TestBed.createComponent(TestValuelessOptionsSelectComponent);
+            fixture.componentInstance.group.set(false);
+            fixture.componentInstance.options.set([{ label: 'Valueless' }, { label: 'First', id: 1 }]);
+            fixture.componentInstance.value = value;
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const select = fixture.debugElement.query(By.directive(Select)).componentInstance as Select;
+            const onChange = vi.fn();
+            select.onChange.subscribe(onChange);
+
+            return { select, onChange, options: fixture.componentInstance.options() };
+        };
+
+        it('should not emit a change when an option without a value is selected and the model is unset', async () => {
+            const { select, onChange, options } = await createSelect(undefined);
+
+            select.onOptionSelect(new Event('click'), options[0]);
+            select.onOptionSelect(new Event('click'), options[0]);
+
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
+        it('should emit a change when an option without a value replaces a set model', async () => {
+            const { select, onChange, options } = await createSelect(1);
+
+            select.onOptionSelect(new Event('click'), options[0]);
+
+            expect(onChange).toHaveBeenCalledTimes(1);
+            expect(onChange.mock.calls[0][0].value).toBeUndefined();
+        });
+
+        it('should emit a change when an option with a value is selected', async () => {
+            const { select, onChange, options } = await createSelect(undefined);
+
+            select.onOptionSelect(new Event('click'), options[1]);
+
+            expect(onChange).toHaveBeenCalledTimes(1);
+            expect(onChange.mock.calls[0][0].value).toBe(1);
+        });
+    });
+
     it('should still show the label of the option matching the model', async () => {
         const label = await setup({
             value: 2,

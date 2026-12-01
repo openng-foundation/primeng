@@ -37,7 +37,7 @@ catalogs:
     "@angular-eslint/eslint-plugin-template": ^22.8.0
     "@angular-eslint/schematics": ^22.8.0
     "@angular-eslint/template-parser": ^22.8.0
-    "ng-packagr": ^22.1.1
+    "ng-packagr": ^22.3.0
     "typescript": ^6.0.0
 
 minimumReleaseAgeExclude:

@@ -787,10 +787,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
                 this.unbindMaskClickListener();
             }
 
-            // for nested dialogs w/modal
-            const scrollBlockers = document.querySelectorAll('[data-p-scrollblocker-active="true"]');
-
-            if (this.modal && scrollBlockers && scrollBlockers.length == 1) {
+            if (this.modal && !this.hasOtherScrollBlocker()) {
                 unblockBodyScroll();
             }
 
@@ -798,6 +795,13 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
                 this.cd.detectChanges();
             }
         }
+    }
+
+    /**
+     * Whether another dialog still blocks the scroll of the page, as with nested dialogs.
+     */
+    private hasOtherScrollBlocker(): boolean {
+        return Array.from(this.document.querySelectorAll('[data-p-scrollblocker-active="true"]')).some((blocker) => blocker !== this.wrapper);
     }
 
     maximize() {
@@ -1155,9 +1159,14 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         this.unbindGlobalListeners();
         this.dragging = false;
 
+        const scrollBlocked = this.hasOtherScrollBlocker();
+
         if (this.maximized) {
-            removeClass(this.document.body, 'p-overflow-hidden');
-            this.document.body.style.removeProperty('--scrollbar-width');
+            if (!scrollBlocked) {
+                removeClass(this.document.body, 'p-overflow-hidden');
+                this.document.body.style.removeProperty('--scrollbar-width');
+            }
+
             this.maximized = false;
         }
 
@@ -1165,7 +1174,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.disableModality();
         }
 
-        if (hasClass(this.document.body, 'p-overflow-hidden')) {
+        if (!scrollBlocked && hasClass(this.document.body, 'p-overflow-hidden')) {
             removeClass(this.document.body, 'p-overflow-hidden');
         }
 

@@ -1,6 +1,5 @@
 import getHiddenElementOuterHeight from './getHiddenElementOuterHeight';
 import getHiddenElementOuterWidth from './getHiddenElementOuterWidth';
-import getOffset from './getOffset';
 import getOuterHeight from './getOuterHeight';
 import getOuterWidth from './getOuterWidth';
 import getViewport from './getViewport';
@@ -8,7 +7,9 @@ import getViewport from './getViewport';
 export default function nestedPosition(element: HTMLElement, level: number): void {
     if (element) {
         const parentItem = element.parentElement;
-        const elementOffset = getOffset(parentItem);
+        // viewport-relative, like getViewport(): a document offset (getOffset) would add the page scroll
+        // and misplace the submenu as soon as the page is scrolled horizontally
+        const parentLeft = parentItem?.getBoundingClientRect().left ?? 0;
         const viewport = getViewport();
         const sublistWidth = element.offsetParent ? element.offsetWidth : getHiddenElementOuterWidth(element);
         const sublistHeight = element.offsetParent ? element.offsetHeight : getHiddenElementOuterHeight(element);
@@ -18,13 +19,13 @@ export default function nestedPosition(element: HTMLElement, level: number): voi
         let left: string = '';
         let top: string = '';
 
-        if ((elementOffset.left as number) + itemOuterWidth + sublistWidth > viewport.width) {
-            if ((elementOffset.left as number) < sublistWidth) {
+        if (parentLeft + itemOuterWidth + sublistWidth > viewport.width) {
+            if (parentLeft < sublistWidth) {
                 // for too small screens
                 if (level % 2 === 1) {
-                    left = (elementOffset.left as number) ? '-' + (elementOffset.left as number) + 'px' : '100%';
+                    left = parentLeft ? '-' + parentLeft + 'px' : '100%';
                 } else if (level % 2 === 0) {
-                    left = viewport.width - sublistWidth - (elementOffset.left as number) + 'px';
+                    left = viewport.width - sublistWidth - parentLeft + 'px';
                 }
             } else {
                 left = '-100%';

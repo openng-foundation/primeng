@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, Directive, effect, inject, InjectionToken, Input, input, NgModule, SimpleChanges, ViewEncapsulation } from '@angular/core';
+import { afterEveryRender, afterNextRender, booleanAttribute, ChangeDetectionStrategy, Component, computed, Directive, effect, inject, input, NgModule, signal, untracked, ViewEncapsulation } from '@angular/core';
 import { addClass, createElement, hasClass, isNotEmpty, removeClass, uuid } from '@openng/optimus-ui-utils';
 import { SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -6,22 +6,15 @@ import { Bind, BindModule } from '@openng/optimus-ui/bind';
 import type { BadgePassThrough, BadgeSeverity } from '@openng/optimus-ui/types/badge';
 import { BadgeStyle } from './style/badgestyle';
 
-const BADGE_INSTANCE = new InjectionToken<Badge>('BADGE_INSTANCE');
-
-const BADGE_DIRECTIVE_INSTANCE = new InjectionToken<BadgeDirective>('BADGE_DIRECTIVE_INSTANCE');
-
 /**
  * Badge Directive is directive usage of badge component.
  * @group Components
  */
 @Directive({
     selector: '[pBadge]',
-    providers: [BadgeStyle, { provide: BADGE_DIRECTIVE_INSTANCE, useExisting: BadgeDirective }, { provide: PARENT_INSTANCE, useExisting: BadgeDirective }],
-    standalone: true
+    providers: [BadgeStyle, { provide: PARENT_INSTANCE, useExisting: BadgeDirective }]
 })
 export class BadgeDirective extends BaseComponent {
-    $pcBadgeDirective: BadgeDirective | undefined = inject(BADGE_DIRECTIVE_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     /**
      * Used to pass attributes to DOM elements inside the Badge component.
      * @defaultValue undefined
@@ -45,49 +38,42 @@ export class BadgeDirective extends BaseComponent {
      * When specified, disables the component.
      * @group Props
      */
-    @Input('badgeDisabled') public disabled: boolean;
+    readonly disabled = input<boolean>(undefined, { alias: 'badgeDisabled' });
     /**
      * Size of the badge, valid options are "large" and "xlarge".
      * @group Props
      */
-    @Input() public badgeSize: 'large' | 'xlarge' | 'small' | null | undefined;
+    readonly badgeSize = input<'large' | 'xlarge' | 'small' | null | undefined>();
     /**
      * Size of the badge, valid options are "large" and "xlarge".
      * @group Props
      * @deprecated use badgeSize instead.
      */
-    @Input() public set size(value: 'large' | 'xlarge' | 'small' | null | undefined) {
-        this._size = value;
-        console.log('size property is deprecated and will removed in v18, use badgeSize instead.');
-    }
-    get size() {
-        return this._size;
-    }
-    _size: 'large' | 'xlarge' | 'small' | null | undefined;
+    readonly size = input<'large' | 'xlarge' | 'small' | null | undefined>();
     /**
      * Severity type of the badge.
      * @group Props
      */
-    @Input() severity: BadgeSeverity | null | undefined;
+    readonly severity = input<BadgeSeverity | null | undefined>();
     /**
      * Value to display inside the badge.
      * @group Props
      */
-    @Input() public value: string | number;
+    readonly value = input<string | number>();
     /**
      * Inline style of the element.
      * @group Props
      */
-    @Input() badgeStyle: { [klass: string]: any } | null | undefined;
+    readonly badgeStyle = input<{ [klass: string]: any } | null | undefined>();
     /**
      * Class of the element.
      * @group Props
      */
-    @Input() badgeStyleClass: string;
+    readonly badgeStyleClass = input<string>();
 
-    private id!: string;
+    private readonly id = signal<string>(undefined!);
 
-    badgeEl: HTMLElement;
+    readonly badgeEl = signal<HTMLElement | undefined>(undefined);
 
     _componentStyle = inject(BadgeStyle);
 
@@ -95,9 +81,7 @@ export class BadgeDirective extends BaseComponent {
         return this.el.nativeElement.nodeName.indexOf('-') != -1 ? this.el.nativeElement.firstChild : this.el.nativeElement;
     }
 
-    private get canUpdateBadge(): boolean {
-        return isNotEmpty(this.id) && !this.disabled;
-    }
+    private readonly canUpdateBadge = computed<boolean>(() => isNotEmpty(this.id()) && !this.disabled());
 
     constructor() {
         super();
@@ -109,54 +93,75 @@ export class BadgeDirective extends BaseComponent {
         effect(() => {
             this.pBadgeUnstyled() && this.directiveUnstyled.set(this.pBadgeUnstyled());
         });
-    }
 
-    onChanges(changes: SimpleChanges): void {
-        const { value, size, severity, disabled, badgeStyle, badgeStyleClass } = changes;
+        effect(() => {
+            if (this.size() !== undefined) {
+                console.log('size property is deprecated and will removed in v18, use badgeSize instead.');
+            }
+        });
 
-        if (disabled) {
-            this.toggleDisableState();
-        }
+        effect(() => {
+            this.disabled();
 
-        if (!this.canUpdateBadge) {
-            return;
-        }
+            untracked(() => this.toggleDisableState());
+        });
 
-        if (severity) {
-            this.setSeverity(severity.previousValue);
-        }
+        const updateBadge = (update: () => void) =>
+            untracked(() => {
+                if (this.canUpdateBadge()) {
+                    update();
+                }
+            });
 
-        if (size) {
-            this.setSizeClasses();
-        }
+        let previousSeverity: BadgeSeverity | null | undefined;
 
-        if (value) {
-            this.setValue();
-        }
+        effect(() => {
+            const severity = this.severity();
 
-        if (badgeStyle || badgeStyleClass) {
-            this.applyStyles();
-        }
-    }
+            updateBadge(() => this.setSeverity(previousSeverity));
 
-    onAfterViewInit(): void {
-        this.id = uuid('pn_id_') + '_badge';
-        this.renderBadgeContent();
+            previousSeverity = severity;
+        });
+
+        effect(() => {
+            this.size();
+            this.badgeSize();
+
+            updateBadge(() => this.setSizeClasses());
+        });
+
+        effect(() => {
+            this.value();
+
+            updateBadge(() => this.setValue());
+        });
+
+        effect(() => {
+            this.badgeStyle();
+            this.badgeStyleClass();
+
+            updateBadge(() => this.applyStyles());
+        });
+
+        afterNextRender(() => {
+            this.id.set(uuid('pn_id_') + '_badge');
+            this.renderBadgeContent();
+        });
     }
 
     private setValue(element?: HTMLElement): void {
-        const badge = element ?? this.document.getElementById(this.id);
+        const badge = element ?? this.document.getElementById(this.id());
 
         if (!badge) {
             return;
         }
 
-        if (this.value != null) {
+        if (this.value() != null) {
             if (hasClass(badge, 'p-badge-dot')) {
                 removeClass(badge, 'p-badge-dot');
             }
 
-            if (this.value && String(this.value).length === 1) {
+            if (this.value() && String(this.value()).length === 1) {
                 addClass(badge, 'p-badge-circle');
             } else {
                 removeClass(badge, 'p-badge-circle');
@@ -170,34 +175,34 @@ export class BadgeDirective extends BaseComponent {
         }
 
         badge.textContent = '';
-        const badgeValue = this.value != null ? String(this.value) : '';
+        const badgeValue = this.value() != null ? String(this.value()) : '';
         this.renderer.appendChild(badge, this.document.createTextNode(badgeValue));
     }
 
     private setSizeClasses(element?: HTMLElement): void {
-        const badge = element ?? this.document.getElementById(this.id);
+        const badge = element ?? this.document.getElementById(this.id());
 
         if (!badge) {
             return;
         }
 
-        if (this.badgeSize) {
-            if (this.badgeSize === 'large') {
+        if (this.badgeSize()) {
+            if (this.badgeSize() === 'large') {
                 addClass(badge, 'p-badge-lg');
                 removeClass(badge, 'p-badge-xl');
             }
 
-            if (this.badgeSize === 'xlarge') {
+            if (this.badgeSize() === 'xlarge') {
                 addClass(badge, 'p-badge-xl');
                 removeClass(badge, 'p-badge-lg');
             }
-        } else if (this.size && !this.badgeSize) {
-            if (this.size === 'large') {
+        } else if (this.size() && !this.badgeSize()) {
+            if (this.size() === 'large') {
                 addClass(badge, 'p-badge-lg');
                 removeClass(badge, 'p-badge-xl');
             }
 
-            if (this.size === 'xlarge') {
+            if (this.size() === 'xlarge') {
                 addClass(badge, 'p-badge-xl');
                 removeClass(badge, 'p-badge-lg');
             }
@@ -208,41 +213,45 @@ export class BadgeDirective extends BaseComponent {
     }
 
     private renderBadgeContent(): void {
-        if (this.disabled) {
+        if (this.disabled()) {
             return;
         }
 
         const el = this.activeElement;
-        const badge = <HTMLElement>createElement('span', { class: this.cx('root'), id: this.id, 'p-bind': this.ptm('root') });
+        const badge = <HTMLElement>createElement('span', { class: this.cx('root'), id: this.id(), 'p-bind': this.ptm('root') });
         this.setSeverity(null, badge);
         this.setSizeClasses(badge);
         this.setValue(badge);
         addClass(el, 'p-overlay-badge');
         this.renderer.appendChild(el, badge);
-        this.badgeEl = badge;
+        this.badgeEl.set(badge);
         this.applyStyles();
     }
 
     private applyStyles(): void {
-        if (this.badgeEl && this.badgeStyle && typeof this.badgeStyle === 'object') {
-            for (const [key, value] of Object.entries(this.badgeStyle)) {
-                this.renderer.setStyle(this.badgeEl, key, value);
+        const badgeEl = this.badgeEl();
+        const badgeStyle = this.badgeStyle();
+        const badgeStyleClass = this.badgeStyleClass();
+
+        if (badgeEl && badgeStyle && typeof badgeStyle === 'object') {
+            for (const [key, value] of Object.entries(badgeStyle)) {
+                this.renderer.setStyle(badgeEl, key, value);
             }
         }
-        if (this.badgeEl && this.badgeStyleClass) {
-            this.badgeEl.classList.add(...this.badgeStyleClass.split(' '));
+        if (badgeEl && badgeStyleClass) {
+            badgeEl.classList.add(...badgeStyleClass.split(' '));
         }
     }
 
     private setSeverity(oldSeverity?: BadgeSeverity | null, element?: HTMLElement): void {
-        const badge = element ?? this.document.getElementById(this.id);
+        const badge = element ?? this.document.getElementById(this.id());
 
         if (!badge) {
             return;
         }
 
-        if (this.severity) {
-            addClass(badge, `p-badge-${this.severity}`);
+        if (this.severity()) {
+            addClass(badge, `p-badge-${this.severity()}`);
         }
 
         if (oldSeverity) {
@@ -251,12 +260,12 @@ export class BadgeDirective extends BaseComponent {
     }
 
     private toggleDisableState(): void {
-        if (!this.id) {
+        if (!this.id()) {
             return;
         }
 
-        if (this.disabled) {
-            const badge = this.activeElement?.querySelector(`#${this.id}`);
+        if (this.disabled()) {
+            const badge = this.activeElement?.querySelector(`#${this.id()}`);
 
             if (badge) {
                 this.renderer.removeChild(this.activeElement, badge);
@@ -273,34 +282,26 @@ export class BadgeDirective extends BaseComponent {
 @Component({
     selector: 'p-badge',
     template: `{{ value() }}`,
-    standalone: true,
     imports: [SharedModule, BindModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [BadgeStyle, { provide: BADGE_INSTANCE, useExisting: Badge }, { provide: PARENT_INSTANCE, useExisting: Badge }],
+    providers: [BadgeStyle, { provide: PARENT_INSTANCE, useExisting: Badge }],
     host: {
-        '[class]': "cn(cx('root'), styleClass())",
+        '[class]': "cx('root')",
         '[style.display]': 'badgeDisabled() ? "none" : null',
-        '[attr.data-p]': 'dataP'
+        '[attr.data-p]': 'dataP()'
     },
     hostDirectives: [Bind]
 })
 export class Badge extends BaseComponent<BadgePassThrough> {
     componentName = 'Badge';
 
-    $pcBadge: Badge | undefined = inject(BADGE_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+        afterEveryRender(() => this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root'])));
     }
-    /**
-     * Class of the element.
-     * @deprecated since v20.0.0, use `class` instead.
-     * @group Props
-     */
-    styleClass = input<string>();
     /**
      * Size of the badge, valid options are "large" and "xlarge".
      * @group Props
@@ -329,15 +330,15 @@ export class Badge extends BaseComponent<BadgePassThrough> {
 
     _componentStyle = inject(BadgeStyle);
 
-    get dataP() {
-        return this.cn({
+    readonly dataP = computed(() =>
+        this.cn({
             circle: this.value() != null && String(this.value()).length === 1,
             empty: this.value() == null,
             disabled: this.badgeDisabled(),
             [this.severity() as string]: this.severity(),
             [this.size() as string]: this.size()
-        });
-    }
+        })
+    );
 }
 
 @NgModule({

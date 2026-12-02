@@ -56,7 +56,7 @@ class TestDisabledBadgeComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     selector: 'test-style-class-badge',
-    template: `<p-badge [styleClass]="styleClass" value="1"></p-badge>`
+    template: `<p-badge [class]="styleClass" value="1"></p-badge>`
 })
 class TestStyleClassBadgeComponent {
     styleClass = 'custom-badge';
@@ -132,8 +132,19 @@ class TestDeprecatedSizeBadgeComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
+    selector: 'test-directive-badge-size-badge',
+    template: `<button pBadge [value]="value" [badgeSize]="badgeSize">Button</button>`
+})
+class TestDirectiveBadgeSizeBadgeComponent {
+    value: string | number = '1';
+    badgeSize: 'large' | 'xlarge' | 'small' | null | undefined;
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'test-dynamic-badge',
-    template: ` <p-badge [value]="value" [badgeSize]="badgeSize" [severity]="severity" [badgeDisabled]="disabled" [styleClass]="styleClass"> </p-badge> `
+    template: ` <p-badge [value]="value" [badgeSize]="badgeSize" [severity]="severity" [badgeDisabled]="disabled" [class]="styleClass"> </p-badge> `
 })
 class TestDynamicBadgeComponent {
     value: string | number | null = '1';
@@ -160,6 +171,7 @@ describe('Badge', () => {
                 TestDirectiveDisabledBadgeComponent,
                 TestDirectiveStyleBadgeComponent,
                 TestDeprecatedSizeBadgeComponent,
+                TestDirectiveBadgeSizeBadgeComponent,
                 TestDynamicBadgeComponent
             ],
             providers: [provideZonelessChangeDetection()]
@@ -191,7 +203,6 @@ describe('Badge', () => {
                 expect(component.size()).toBeUndefined();
                 expect(component.severity()).toBeUndefined();
                 expect(component.badgeDisabled()).toBe(false);
-                expect(component.styleClass()).toBeUndefined();
             });
 
             it('should apply base CSS classes', () => {
@@ -583,6 +594,43 @@ describe('Badge', () => {
                 badgeElement = buttonElement.querySelector('.p-badge');
                 expect(badgeElement?.classList.contains('p-badge-lg')).toBe(false);
                 expect(badgeElement?.classList.contains('p-badge-xl')).toBe(true);
+            });
+
+            it('should change size classes when badgeSize changes', async () => {
+                const badgeSizeFixture = TestBed.createComponent(TestDirectiveBadgeSizeBadgeComponent);
+                badgeSizeFixture.componentInstance.badgeSize = 'large';
+                badgeSizeFixture.changeDetectorRef.markForCheck();
+                await badgeSizeFixture.whenStable();
+
+                const hostElement = badgeSizeFixture.debugElement.query(By.directive(BadgeDirective)).nativeElement;
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-lg')).toBe(true);
+
+                badgeSizeFixture.componentInstance.badgeSize = 'xlarge';
+                badgeSizeFixture.changeDetectorRef.markForCheck();
+                await badgeSizeFixture.whenStable();
+
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-lg')).toBe(false);
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-xl')).toBe(true);
+            });
+
+            it('should log the deprecation message when size is bound', async () => {
+                const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+                const deprecatedFixture = TestBed.createComponent(TestDeprecatedSizeBadgeComponent);
+                deprecatedFixture.componentInstance.size = 'large';
+                deprecatedFixture.changeDetectorRef.markForCheck();
+                await deprecatedFixture.whenStable();
+
+                expect(logSpy).toHaveBeenCalledWith('size property is deprecated and will removed in v18, use badgeSize instead.');
+                logSpy.mockRestore();
+            });
+
+            it('should not log the deprecation message when size is not bound', async () => {
+                const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+                const badgeSizeFixture = TestBed.createComponent(TestDirectiveBadgeSizeBadgeComponent);
+                await badgeSizeFixture.whenStable();
+
+                expect(logSpy).not.toHaveBeenCalledWith('size property is deprecated and will removed in v18, use badgeSize instead.');
+                logSpy.mockRestore();
             });
         });
 

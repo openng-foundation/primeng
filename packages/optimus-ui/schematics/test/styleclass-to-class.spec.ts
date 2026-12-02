@@ -788,6 +788,32 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-dock class="mb-8 my-dock" [model]="items"></p-dock>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-accordion', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-accordion styleClass="my-accordion" [multiple]="true"></p-accordion>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion class="my-accordion" [multiple]="true"></p-accordion>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-accordion, but not on its panels', async () => {
+        const runner = createMigrationRunner();
+        const content = `<p-accordion [styleClass]="myClass"><p-accordion-panel styleClass="x"></p-accordion-panel></p-accordion>\n`;
+        const tree = createAppTree({ '/src/app/app.html': content });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion [class]="myClass"><p-accordion-panel styleClass="x"></p-accordion-panel></p-accordion>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-accordion', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-accordion class="mb-8" styleClass="my-accordion"></p-accordion>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion class="mb-8 my-accordion"></p-accordion>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

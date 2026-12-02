@@ -1,4 +1,4 @@
-import { AfterViewInit, booleanAttribute, Directive, ElementRef, HostListener, Input, NgModule, NgZone, OnDestroy, Renderer2, inject, output } from '@angular/core';
+import { Directive, effect, ElementRef, HostListener, input, NgModule, NgZone, OnDestroy, Renderer2, inject, output, signal, untracked } from '@angular/core';
 import { addClass, removeClass } from '@openng/optimus-ui-utils';
 import { DomHandler } from '@openng/optimus-ui/dom';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
@@ -8,25 +8,24 @@ import { VoidListener } from '@openng/optimus-ui/ts-helpers';
  * @group Components
  */
 @Directive({
-    selector: '[pDraggable]',
-    standalone: true
+    selector: '[pDraggable]'
 })
-export class Draggable implements AfterViewInit, OnDestroy {
+export class Draggable implements OnDestroy {
     el = inject(ElementRef);
     zone = inject(NgZone);
     private renderer = inject(Renderer2);
 
-    @Input('pDraggable') scope: string | undefined;
+    readonly scope = input<string | undefined>(undefined, { alias: 'pDraggable' });
     /**
      * Defines the cursor style.
      * @group Props
      */
-    @Input() dragEffect: 'none' | 'copy' | 'copyLink' | 'copyMove' | 'link' | 'linkMove' | 'move' | 'all' | 'uninitialized' | undefined;
+    readonly dragEffect = input<'none' | 'copy' | 'copyLink' | 'copyMove' | 'link' | 'linkMove' | 'move' | 'all' | 'uninitialized' | undefined>(undefined);
     /**
      * Selector to define the drag handle, by default anywhere on the target element is a drag handle to start dragging.
      * @group Props
      */
-    @Input() dragHandle: string | undefined;
+    readonly dragHandle = input<string | undefined>(undefined);
     /**
      * Callback to invoke when drag begins.
      * @param {DragEvent} event - Drag event.
@@ -46,70 +45,64 @@ export class Draggable implements AfterViewInit, OnDestroy {
      */
     readonly onDrag = output<DragEvent>();
 
-    handle: any;
+    handle = signal<any>(undefined);
 
-    dragListener: VoidListener;
+    dragListener = signal<VoidListener>(undefined);
 
-    mouseDownListener: VoidListener;
+    mouseDownListener = signal<VoidListener>(undefined);
 
-    mouseUpListener: VoidListener;
+    mouseUpListener = signal<VoidListener>(undefined);
 
-    _pDraggableDisabled: boolean = false;
+    readonly pDraggableDisabled = input<boolean>(false);
 
-    @Input() get pDraggableDisabled(): boolean {
-        return this._pDraggableDisabled;
-    }
-    set pDraggableDisabled(_pDraggableDisabled: boolean) {
-        this._pDraggableDisabled = _pDraggableDisabled;
+    constructor() {
+        effect(() => {
+            const pDraggableDisabled = this.pDraggableDisabled();
 
-        if (this._pDraggableDisabled) {
-            this.unbindMouseListeners();
-        } else {
-            this.el.nativeElement.draggable = true;
-            this.bindMouseListeners();
-        }
-    }
-
-    ngAfterViewInit() {
-        if (!this.pDraggableDisabled) {
-            this.el.nativeElement.draggable = true;
-            this.bindMouseListeners();
-        }
+            untracked(() => {
+                if (pDraggableDisabled) {
+                    this.unbindMouseListeners();
+                } else {
+                    this.el.nativeElement.draggable = true;
+                    this.bindMouseListeners();
+                }
+            });
+        });
     }
 
     bindDragListener() {
-        if (!this.dragListener) {
+        if (!this.dragListener()) {
             this.zone.runOutsideAngular(() => {
-                this.dragListener = this.renderer.listen(this.el.nativeElement, 'drag', this.drag.bind(this));
+                this.dragListener.set(this.renderer.listen(this.el.nativeElement, 'drag', this.drag.bind(this)));
             });
         }
     }
 
     unbindDragListener() {
-        if (this.dragListener) {
+        if (this.dragListener()) {
             this.zone.runOutsideAngular(() => {
-                this.dragListener && this.dragListener();
-                this.dragListener = null;
+                this.dragListener()?.();
+                this.dragListener.set(null);
             });
         }
     }
 
     bindMouseListeners() {
-        if (!this.mouseDownListener && !this.mouseUpListener) {
+        if (!this.mouseDownListener() && !this.mouseUpListener()) {
             this.zone.runOutsideAngular(() => {
-                this.mouseDownListener = this.renderer.listen(this.el.nativeElement, 'mousedown', this.mousedown.bind(this));
-                this.mouseUpListener = this.renderer.listen(this.el.nativeElement, 'mouseup', this.mouseup.bind(this));
+                this.mouseDownListener.set(this.renderer.listen(this.el.nativeElement, 'mousedown', this.mousedown.bind(this)));
+                this.mouseUpListener.set(this.renderer.listen(this.el.nativeElement, 'mouseup', this.mouseup.bind(this)));
             });
         }
     }
 
     unbindMouseListeners() {
-        if (this.mouseDownListener && this.mouseUpListener) {
+        if (this.mouseDownListener() && this.mouseUpListener()) {
             this.zone.runOutsideAngular(() => {
-                this.mouseDownListener && this.mouseDownListener();
-                this.mouseUpListener && this.mouseUpListener();
-                this.mouseDownListener = null;
-                this.mouseUpListener = null;
+                this.mouseDownListener()?.();
+                this.mouseUpListener()?.();
+                this.mouseDownListener.set(null);
+                this.mouseUpListener.set(null);
             });
         }
     }
@@ -120,11 +113,13 @@ export class Draggable implements AfterViewInit, OnDestroy {
 
     @HostListener('dragstart', ['$event'])
     dragStart(event: DragEvent) {
-        if (this.allowDrag() && !this.pDraggableDisabled) {
-            if (this.dragEffect) {
-                (event.dataTransfer as DataTransfer).effectAllowed = this.dragEffect;
+        if (this.allowDrag() && !this.pDraggableDisabled()) {
+            const dragEffect = this.dragEffect();
+
+            if (dragEffect) {
+                (event.dataTransfer as DataTransfer).effectAllowed = dragEffect;
             }
-            (event.dataTransfer as DataTransfer).setData('text', this.scope!);
+            (event.dataTransfer as DataTransfer).setData('text', this.scope()!);
 
             this.onDragStart.emit(event);
 
@@ -141,15 +136,17 @@ export class Draggable implements AfterViewInit, OnDestroy {
     }
 
     mousedown(event: MouseEvent) {
-        this.handle = event.target;
+        this.handle.set(event.target);
     }
 
     mouseup(event: MouseEvent) {
-        this.handle = null;
+        this.handle.set(null);
     }
 
     allowDrag(): boolean {
-        if (this.dragHandle && this.handle) return DomHandler.matches(this.handle, this.dragHandle);
+        const dragHandle = this.dragHandle();
+
+        if (dragHandle && this.handle()) return DomHandler.matches(this.handle(), dragHandle);
         else return true;
     }
 
@@ -163,38 +160,24 @@ export class Draggable implements AfterViewInit, OnDestroy {
  * @group Components
  */
 @Directive({
-    selector: '[pDroppable]',
-    standalone: true
+    selector: '[pDroppable]'
 })
-export class Droppable implements AfterViewInit, OnDestroy {
+export class Droppable implements OnDestroy {
     el = inject(ElementRef);
     zone = inject(NgZone);
     private renderer = inject(Renderer2);
 
-    @Input('pDroppable') scope: string | string[] | undefined;
+    readonly scope = input<string | string[] | undefined>(undefined, { alias: 'pDroppable' });
     /**
      * Whether the element is droppable, useful for conditional cases.
      * @group Props
      */
-    _pDroppableDisabled: boolean = false;
-
-    @Input() get pDroppableDisabled(): boolean {
-        return this._pDroppableDisabled;
-    }
-    set pDroppableDisabled(_pDroppableDisabled: boolean) {
-        this._pDroppableDisabled = _pDroppableDisabled;
-
-        if (this._pDroppableDisabled) {
-            this.unbindDragOverListener();
-        } else {
-            this.bindDragOverListener();
-        }
-    }
+    readonly pDroppableDisabled = input<boolean>(false);
     /**
      * Defines the cursor style, valid values are none, copy, move, link, copyMove, copyLink, linkMove and all.
      * @group Props
      */
-    @Input() dropEffect: 'none' | 'copy' | 'link' | 'move' | undefined;
+    readonly dropEffect = input<'none' | 'copy' | 'link' | 'move' | undefined>(undefined);
     /**
      * Callback to invoke when a draggable enters drop area.
      * @group Emits
@@ -211,27 +194,35 @@ export class Droppable implements AfterViewInit, OnDestroy {
      */
     readonly onDrop = output<DragEvent>();
 
-    dragOverListener: VoidListener;
+    dragOverListener = signal<VoidListener>(undefined);
 
-    ngAfterViewInit() {
-        if (!this.pDroppableDisabled) {
-            this.bindDragOverListener();
-        }
+    constructor() {
+        effect(() => {
+            const pDroppableDisabled = this.pDroppableDisabled();
+
+            untracked(() => {
+                if (pDroppableDisabled) {
+                    this.unbindDragOverListener();
+                } else {
+                    this.bindDragOverListener();
+                }
+            });
+        });
     }
 
     bindDragOverListener() {
-        if (!this.dragOverListener) {
+        if (!this.dragOverListener()) {
             this.zone.runOutsideAngular(() => {
-                this.dragOverListener = this.renderer.listen(this.el.nativeElement, 'dragover', this.dragOver.bind(this));
+                this.dragOverListener.set(this.renderer.listen(this.el.nativeElement, 'dragover', this.dragOver.bind(this)));
             });
         }
     }
 
     unbindDragOverListener() {
-        if (this.dragOverListener) {
+        if (this.dragOverListener()) {
             this.zone.runOutsideAngular(() => {
-                this.dragOverListener && this.dragOverListener();
-                this.dragOverListener = null;
+                this.dragOverListener()?.();
+                this.dragOverListener.set(null);
             });
         }
     }
@@ -253,8 +244,10 @@ export class Droppable implements AfterViewInit, OnDestroy {
     dragEnter(event: DragEvent) {
         event.preventDefault();
 
-        if (this.dropEffect) {
-            (event.dataTransfer as DataTransfer).dropEffect = this.dropEffect;
+        const dropEffect = this.dropEffect();
+
+        if (dropEffect) {
+            (event.dataTransfer as DataTransfer).dropEffect = dropEffect;
         }
 
         addClass(this.el.nativeElement, 'p-draggable-enter');
@@ -273,11 +266,12 @@ export class Droppable implements AfterViewInit, OnDestroy {
 
     allowDrop(event: DragEvent): boolean {
         let dragScope = (event.dataTransfer as DataTransfer).getData('text');
-        if (typeof this.scope == 'string' && dragScope == this.scope) {
+        const scope = this.scope();
+        if (typeof scope == 'string' && dragScope == scope) {
             return true;
-        } else if (Array.isArray(this.scope)) {
-            for (let j = 0; j < this.scope.length; j++) {
-                if (dragScope == this.scope[j]) {
+        } else if (Array.isArray(scope)) {
+            for (let j = 0; j < scope.length; j++) {
+                if (dragScope == scope[j]) {
                     return true;
                 }
             }

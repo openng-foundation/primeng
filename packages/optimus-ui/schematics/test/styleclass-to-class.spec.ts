@@ -734,6 +734,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-terminal class="mb-8 my-terminal"></p-terminal>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-metergroup', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-metergroup [value]="value" styleClass="my-metergroup"></p-metergroup>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-metergroup [value]="value" class="my-metergroup"></p-metergroup>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-meterGroup and p-meter-group', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-meterGroup [value]="value" [styleClass]="myClass"></p-meterGroup>\n<p-meter-group [value]="value" [styleClass]="myClass"></p-meter-group>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-meterGroup [value]="value" [class]="myClass"></p-meterGroup>\n<p-meter-group [value]="value" [class]="myClass"></p-meter-group>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-metergroup', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-metergroup class="mb-8" styleClass="my-metergroup" [value]="value"></p-metergroup>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-metergroup class="mb-8 my-metergroup" [value]="value"></p-metergroup>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

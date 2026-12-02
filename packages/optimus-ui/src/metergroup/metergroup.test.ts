@@ -100,6 +100,49 @@ class TestMeterGroupPTemplateLabelComponent {
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
+    selector: 'test-metergroup-ptemplates',
+    template: `
+        <p-metergroup [value]="value">
+            <ng-template pTemplate="start">
+                <div class="legacy-start-first">First Start</div>
+            </ng-template>
+            <ng-template pTemplate="start">
+                <div class="legacy-start">Start Content</div>
+            </ng-template>
+            <ng-template pTemplate="meter" let-meter let-size="size">
+                <div class="legacy-meter" [style.width]="size">{{ meter.label }}</div>
+            </ng-template>
+            <ng-template pTemplate="icon" let-item>
+                <i class="legacy-icon">{{ item.label[0] }}</i>
+            </ng-template>
+            <ng-template pTemplate="end">
+                <div class="legacy-end">End Content</div>
+            </ng-template>
+        </p-metergroup>
+    `
+})
+class TestMeterGroupPTemplatesComponent {
+    value: MeterItem[] = [
+        { label: 'Category A', value: 30, color: '#3b82f6' },
+        { label: 'Category B', value: 45, color: '#22c55e' }
+    ];
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    selector: 'test-metergroup-pt',
+    template: `<p-metergroup [value]="value" [orientation]="orientation" [pt]="pt"></p-metergroup>`
+})
+class TestMeterGroupPTComponent {
+    value: MeterItem[] = [{ label: 'Category A', value: 30, color: '#3b82f6' }];
+    orientation: 'horizontal' | 'vertical' = 'horizontal';
+    pt: any = { host: { 'data-host': 'host-value' }, root: { 'data-root': 'root-value' } };
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'test-metergroup-with-icons',
     template: ` <p-metergroup [value]="value" [min]="min" [max]="max"> </p-metergroup> `
 })
@@ -127,13 +170,13 @@ class TestMeterGroupEmptyComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     selector: 'test-metergroup-dynamic',
-    template: ` <p-metergroup [value]="value" [min]="min" [max]="max" [styleClass]="styleClass"> </p-metergroup> `
+    template: ` <p-metergroup [value]="value" [min]="min" [max]="max" [class]="hostClass"> </p-metergroup> `
 })
 class TestMeterGroupDynamicComponent {
     value: MeterItem[] = [{ label: 'Dynamic 1', value: 10, color: '#ff6b6b' }];
     min = 0;
     max = 100;
-    styleClass = 'custom-meter-class';
+    hostClass = 'custom-meter-class';
 }
 
 describe('MeterGroup', () => {
@@ -145,6 +188,8 @@ describe('MeterGroup', () => {
                 TestMeterGroupOrientationsComponent,
                 TestMeterGroupTemplatesComponent,
                 TestMeterGroupPTemplateLabelComponent,
+                TestMeterGroupPTemplatesComponent,
+                TestMeterGroupPTComponent,
                 TestMeterGroupWithIconsComponent,
                 TestMeterGroupEmptyComponent,
                 TestMeterGroupDynamicComponent
@@ -177,17 +222,17 @@ describe('MeterGroup', () => {
             const newFixture = TestBed.createComponent(TestBasicMeterGroupComponent);
             const newMeterGroup = newFixture.debugElement.query(By.directive(MeterGroup)).componentInstance;
 
-            expect(newMeterGroup.min).toBe(0);
-            expect(newMeterGroup.max).toBe(100);
-            expect(newMeterGroup.orientation).toBe('horizontal');
-            expect(newMeterGroup.labelPosition).toBe('end');
-            expect(newMeterGroup.labelOrientation).toBe('horizontal');
+            expect(newMeterGroup.min()).toBe(0);
+            expect(newMeterGroup.max()).toBe(100);
+            expect(newMeterGroup.orientation()).toBe('horizontal');
+            expect(newMeterGroup.labelPosition()).toBe('end');
+            expect(newMeterGroup.labelOrientation()).toBe('horizontal');
         });
 
         it('should accept custom values', () => {
-            expect(meterGroup.value).toEqual(component.value);
-            expect(meterGroup.min).toBe(component.min);
-            expect(meterGroup.max).toBe(component.max);
+            expect(meterGroup.value()).toEqual(component.value);
+            expect(meterGroup.min()).toBe(component.min);
+            expect(meterGroup.max()).toBe(component.max);
         });
 
         it('should extend BaseComponent', () => {
@@ -221,14 +266,16 @@ describe('MeterGroup', () => {
             expect(meters.length).toBeGreaterThan(0);
         });
 
-        it('should calculate percent correctly', () => {
+        it('should calculate percent correctly', async () => {
             // Test with value 16, min 0, max 100
             const percent = meterGroup.percent(16);
             expect(percent).toBe(16);
 
             // Test with different min/max
-            meterGroup.min = 10;
-            meterGroup.max = 110;
+            component.min = 10;
+            component.max = 110;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             const percent2 = meterGroup.percent(60);
             expect(percent2).toBe(50);
         });
@@ -257,8 +304,12 @@ describe('MeterGroup', () => {
         });
 
         it('should apply meter styles correctly for vertical orientation', () => {
-            meterGroup.orientation = 'vertical';
-            const meterStyle = meterGroup.meterStyle({ value: 40, color: '#00ff00' });
+            const verticalFixture = TestBed.createComponent(TestMeterGroupOrientationsComponent);
+            verticalFixture.componentInstance.orientation = 'vertical';
+            verticalFixture.detectChanges();
+            const verticalMeterGroup: MeterGroup = verticalFixture.debugElement.query(By.directive(MeterGroup)).componentInstance;
+
+            const meterStyle = verticalMeterGroup.meterStyle({ value: 40, color: '#00ff00' });
             expect(meterStyle.backgroundColor).toBe('#00ff00');
             expect(meterStyle.height).toBe('40%');
             expect(meterStyle.width).toBeFalsy();
@@ -311,8 +362,9 @@ describe('MeterGroup', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(meterGroup.orientation).toBe('horizontal');
-            expect(meterGroup.vertical).toBe(false);
+            expect(meterGroup.orientation()).toBe('horizontal');
+            expect(meterGroup.vertical()).toBe(false);
+            expect(element.classList.contains('p-metergroup-horizontal')).toBe(true);
         });
 
         it('should handle vertical orientation', async () => {
@@ -323,8 +375,11 @@ describe('MeterGroup', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(meterGroup.orientation).toBe('vertical');
-            expect(meterGroup.vertical).toBe(true);
+            expect(meterGroup.orientation()).toBe('vertical');
+            expect(meterGroup.vertical()).toBe(true);
+            expect(element.classList.contains('p-metergroup-vertical')).toBe(true);
+            expect(element.classList.contains('p-metergroup-horizontal')).toBe(false);
+            expect(element.getAttribute('data-p')).toBe('vertical');
         });
 
         it('should handle label position start', async () => {
@@ -337,7 +392,8 @@ describe('MeterGroup', () => {
 
             const labelElement = fixture.debugElement.query(By.directive(MeterGroupLabel));
             expect(labelElement).toBeTruthy();
-            expect(meterGroup.labelPosition).toBe('start');
+            expect(meterGroup.labelPosition()).toBe('start');
+            expect(element.firstElementChild).toBe(labelElement.nativeElement);
         });
 
         it('should handle label position end', async () => {
@@ -350,7 +406,8 @@ describe('MeterGroup', () => {
 
             const labelElement = fixture.debugElement.query(By.directive(MeterGroupLabel));
             expect(labelElement).toBeTruthy();
-            expect(meterGroup.labelPosition).toBe('end');
+            expect(meterGroup.labelPosition()).toBe('end');
+            expect(element.lastElementChild).toBe(labelElement.nativeElement);
         });
 
         it('should handle horizontal label orientation', async () => {
@@ -361,7 +418,8 @@ describe('MeterGroup', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(meterGroup.labelOrientation).toBe('horizontal');
+            expect(meterGroup.labelOrientation()).toBe('horizontal');
+            expect(element.querySelector('.p-metergroup-label-list-horizontal')).toBeTruthy();
         });
 
         it('should handle vertical label orientation', async () => {
@@ -372,21 +430,26 @@ describe('MeterGroup', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(meterGroup.labelOrientation).toBe('vertical');
+            expect(meterGroup.labelOrientation()).toBe('vertical');
+            expect(element.querySelector('.p-metergroup-label-list-vertical')).toBeTruthy();
+            expect(element.querySelector('.p-metergroup-label-list-horizontal')).toBeNull();
         });
 
         it('should apply height for vertical orientation', async () => {
-            component.orientation = 'vertical';
-            fixture.changeDetectorRef.markForCheck();
+            const verticalFixture = TestBed.createComponent(TestMeterGroupOrientationsComponent);
+            verticalFixture.componentInstance.orientation = 'vertical';
+            verticalFixture.detectChanges();
+            await verticalFixture.whenStable();
+
+            const verticalElement: HTMLElement = verticalFixture.debugElement.query(By.directive(MeterGroup)).nativeElement;
+
+            expect(verticalElement.style.height).toMatch(/px$/);
+        });
+
+        it('should not apply height for horizontal orientation', async () => {
             await fixture.whenStable();
 
-            // After view init, vertical orientation should set height
-            meterGroup.ngAfterViewInit();
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-
-            // Height should be set on the element for vertical orientation
-            expect(meterGroup.vertical).toBe(true);
+            expect(element.style.height).toBe('');
         });
     });
 
@@ -433,7 +496,7 @@ describe('MeterGroup', () => {
             // Since we're using a custom label template, the icon template won't be used
             // (MeterGroupLabel is only rendered when there's no custom label template)
             // The icon template is stored but not rendered in this test case
-            expect(meterGroup._iconTemplate || meterGroup.iconTemplate()).toBeDefined();
+            expect(meterGroup._iconTemplate() || meterGroup.iconTemplate()).toBeDefined();
         });
 
         it('should pass correct context to label template', () => {
@@ -447,16 +510,12 @@ describe('MeterGroup', () => {
             expect(customMeters[1]?.textContent?.trim()).toBe('Category B');
         });
 
-        it('should handle template processing in ngAfterContentInit', () => {
-            // Templates should already be processed during component initialization
-            expect(meterGroup._labelTemplate || meterGroup.labelTemplate()).toBeDefined();
-            expect(meterGroup._meterTemplate || meterGroup.meterTemplate()).toBeDefined();
-            expect(meterGroup._startTemplate || meterGroup.startTemplate()).toBeDefined();
-            expect(meterGroup._endTemplate || meterGroup.endTemplate()).toBeDefined();
-            expect(meterGroup._iconTemplate || meterGroup.iconTemplate()).toBeDefined();
-
-            // Calling ngAfterContentInit again should not throw
-            expect(() => meterGroup.ngAfterContentInit()).not.toThrow();
+        it('should resolve every template', () => {
+            expect(meterGroup._labelTemplate() || meterGroup.labelTemplate()).toBeDefined();
+            expect(meterGroup._meterTemplate() || meterGroup.meterTemplate()).toBeDefined();
+            expect(meterGroup._startTemplate() || meterGroup.startTemplate()).toBeDefined();
+            expect(meterGroup._endTemplate() || meterGroup.endTemplate()).toBeDefined();
+            expect(meterGroup._iconTemplate() || meterGroup.iconTemplate()).toBeDefined();
         });
     });
 
@@ -489,12 +548,104 @@ describe('MeterGroup', () => {
             expect(legacyLabel?.textContent).toContain('75%');
         });
 
+        it('should resolve the pTemplate label through _labelTemplate', () => {
+            const meterGroup: MeterGroup = fixture.debugElement.query(By.directive(MeterGroup)).componentInstance;
+
+            expect(meterGroup._labelTemplate()).toBeDefined();
+            expect(meterGroup.labelTemplate()).toBeUndefined();
+            expect(meterGroup._meterTemplate()).toBeUndefined();
+        });
+
         it('should not render the default label when a pTemplate label is provided', async () => {
             component.labelPosition = 'start';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
             expect(fixture.debugElement.query(By.directive(MeterGroupLabel))).toBeNull();
+        });
+    });
+
+    describe('Other templates via pTemplate', () => {
+        let fixture: ComponentFixture<TestMeterGroupPTemplatesComponent>;
+        let element: HTMLElement;
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(TestMeterGroupPTemplatesComponent);
+            fixture.detectChanges();
+
+            element = fixture.debugElement.query(By.directive(MeterGroup)).nativeElement;
+        });
+
+        it('should render pTemplate start', () => {
+            expect(element.querySelector('.legacy-start')?.textContent).toBe('Start Content');
+        });
+
+        it('should use the last pTemplate of a given type', () => {
+            expect(element.querySelector('.legacy-start')).toBeTruthy();
+            expect(element.querySelector('.legacy-start-first')).toBeNull();
+        });
+
+        it('should render pTemplate end', () => {
+            expect(element.querySelector('.legacy-end')?.textContent).toBe('End Content');
+        });
+
+        it('should render pTemplate meter instead of the default meters', () => {
+            const legacyMeters = element.querySelectorAll('.legacy-meter');
+
+            expect(legacyMeters.length).toBe(2);
+            expect(legacyMeters[0].textContent).toBe('Category A');
+            expect((legacyMeters[0] as HTMLElement).style.width).toBe('30%');
+            expect(element.querySelectorAll('.p-metergroup-meter').length).toBe(0);
+        });
+
+        it('should render pTemplate icon instead of the default markers', () => {
+            const legacyIcons = element.querySelectorAll('.legacy-icon');
+
+            expect(legacyIcons.length).toBe(2);
+            expect(legacyIcons[0].textContent).toBe('C');
+            expect(element.querySelectorAll('.p-metergroup-label-marker').length).toBe(0);
+        });
+    });
+
+    describe('Pass Through', () => {
+        let fixture: ComponentFixture<TestMeterGroupPTComponent>;
+        let component: TestMeterGroupPTComponent;
+        let element: HTMLElement;
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(TestMeterGroupPTComponent);
+            component = fixture.componentInstance;
+        });
+
+        it('should apply host and root pass-through attributes to the host element', async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            element = fixture.debugElement.query(By.directive(MeterGroup)).nativeElement;
+
+            expect(element.getAttribute('data-host')).toBe('host-value');
+            expect(element.getAttribute('data-root')).toBe('root-value');
+        });
+
+        it('should refresh root pass-through attributes when pt changes', async () => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            element = fixture.debugElement.query(By.directive(MeterGroup)).nativeElement;
+
+            component.pt = { root: { 'data-root': 'updated-value' } };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(element.getAttribute('data-root')).toBe('updated-value');
+        });
+
+        it('should resolve a function pass-through against the MeterGroup instance', async () => {
+            component.pt = ({ instance }: { instance: MeterGroup }) => ({ meters: { 'data-orientation': instance.orientation() } });
+            fixture.detectChanges();
+            await fixture.whenStable();
+            element = fixture.debugElement.query(By.directive(MeterGroup)).nativeElement;
+
+            expect(element.querySelector('.p-metergroup-meters')?.getAttribute('data-orientation')).toBe('horizontal');
+            expect(element.querySelector('.p-metergroup-label-list')).toBeTruthy();
         });
     });
 
@@ -655,8 +806,9 @@ describe('MeterGroup', () => {
             element = meterGroupDebugElement.nativeElement;
         });
 
-        it('should apply custom styleClass', () => {
+        it('should merge the native class with the root class', () => {
             expect(element.classList.contains('custom-meter-class')).toBe(true);
+            expect(element.classList.contains('p-metergroup')).toBe(true);
         });
 
         it('should apply root CSS class through cx method', () => {
@@ -697,7 +849,7 @@ describe('MeterGroup', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(meterGroup.value!.length).toBe(2);
+            expect(meterGroup.value()!.length).toBe(2);
             expect(meterGroup.totalPercent()).toBe(70);
         });
 
@@ -712,6 +864,18 @@ describe('MeterGroup', () => {
 
             const percent = meterGroup.percent(30);
             expect(percent).toBe(50); // (30-10)/(50-10) = 20/40 = 50%
+            expect(element.getAttribute('aria-valuemin')).toBe('10');
+            expect(element.getAttribute('aria-valuemax')).toBe('50');
+            expect(element.querySelector('.p-metergroup-label-text')?.textContent).toContain('(0%)');
+            expect(element.querySelector<HTMLElement>('.p-metergroup-meter')?.style.width).toBe('0%');
+
+            component.min = 0;
+            component.max = 40;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(element.querySelector('.p-metergroup-label-text')?.textContent).toContain('(25%)');
+            expect(element.querySelector<HTMLElement>('.p-metergroup-meter')?.style.width).toBe('25%');
         });
 
         it('should add new meter items dynamically', async () => {
@@ -730,7 +894,7 @@ describe('MeterGroup', () => {
             expect(component.value.length).toBe(2);
 
             // The meterGroup should reflect the updated value
-            expect(meterGroup.value!.length).toBe(2);
+            expect(meterGroup.value()!.length).toBe(2);
 
             // Check DOM elements
             const labelTexts = element.querySelectorAll('.p-metergroup-label-text');
@@ -745,7 +909,7 @@ describe('MeterGroup', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(meterGroup.value!.length).toBe(0);
+            expect(meterGroup.value()!.length).toBe(0);
             const meters = element.querySelectorAll('.p-metergroup-meter');
             expect(meters.length).toBe(0);
         });
@@ -768,12 +932,15 @@ describe('MeterGroup', () => {
         });
 
         it('should handle empty value array', () => {
-            expect(meterGroup.value).toEqual([]);
+            expect(meterGroup.value()).toEqual([]);
             expect(() => fixture.detectChanges()).not.toThrow();
         });
 
-        it('should handle undefined value', () => {
-            meterGroup.value = undefined as any;
+        it('should handle undefined value', async () => {
+            component.value = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
             expect(meterGroup.totalPercent()).toBe(0);
         });
 
@@ -785,8 +952,11 @@ describe('MeterGroup', () => {
             expect(element.querySelectorAll('[data-p]').length).toBeGreaterThan(0);
         });
 
-        it('should handle null value gracefully', () => {
-            meterGroup.value = null as any;
+        it('should handle null value gracefully', async () => {
+            component.value = null as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
             expect(meterGroup.percentages()).toEqual([]);
         });
 
@@ -816,19 +986,28 @@ describe('MeterGroup', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(meterGroup.value![0].value).toBe(30);
+            expect(meterGroup.value()![0].value).toBe(30);
         });
 
-        it('should handle boundary values', () => {
+        it('should handle boundary values', async () => {
+            const boundaryFixture = TestBed.createComponent(TestBasicMeterGroupComponent);
+            const boundaryComponent = boundaryFixture.componentInstance;
+            boundaryFixture.detectChanges();
+            const meterGroup: MeterGroup = boundaryFixture.debugElement.query(By.directive(MeterGroup)).componentInstance;
+
             // Test with min = max
-            meterGroup.min = 50;
-            meterGroup.max = 50;
+            boundaryComponent.min = 50;
+            boundaryComponent.max = 50;
+            boundaryFixture.changeDetectorRef.markForCheck();
+            await boundaryFixture.whenStable();
             const percent = meterGroup.percent(50);
             expect(percent).toBe(100); // When min = max, any value should be 100%
 
             // Reset to normal
-            meterGroup.min = 0;
-            meterGroup.max = 100;
+            boundaryComponent.min = 0;
+            boundaryComponent.max = 100;
+            boundaryFixture.changeDetectorRef.markForCheck();
+            await boundaryFixture.whenStable();
 
             // Test with very large numbers
             const largePercent = meterGroup.percent(Number.MAX_SAFE_INTEGER);
@@ -837,65 +1016,6 @@ describe('MeterGroup', () => {
             // Test with very small numbers
             const smallPercent = meterGroup.percent(Number.MIN_SAFE_INTEGER);
             expect(smallPercent).toBe(0);
-        });
-    });
-
-    describe('TrackBy Function', () => {
-        let fixture: ComponentFixture<TestBasicMeterGroupComponent>;
-        let meterGroup: MeterGroup;
-
-        beforeEach(() => {
-            fixture = TestBed.createComponent(TestBasicMeterGroupComponent);
-            fixture.detectChanges();
-
-            const meterGroupDebugElement = fixture.debugElement.query(By.directive(MeterGroup));
-            meterGroup = meterGroupDebugElement.componentInstance;
-        });
-
-        it('should have trackByFn method', () => {
-            expect(meterGroup.trackByFn).toBeDefined();
-        });
-
-        it('should return index from trackByFn', () => {
-            expect(meterGroup.trackByFn(0)).toBe(0);
-            expect(meterGroup.trackByFn(5)).toBe(5);
-            expect(meterGroup.trackByFn(100)).toBe(100);
-        });
-    });
-
-    describe('Lifecycle Hooks', () => {
-        let fixture: ComponentFixture<TestBasicMeterGroupComponent>;
-        let meterGroup: MeterGroup;
-
-        beforeEach(() => {
-            fixture = TestBed.createComponent(TestBasicMeterGroupComponent);
-            fixture.detectChanges();
-
-            const meterGroupDebugElement = fixture.debugElement.query(By.directive(MeterGroup));
-            meterGroup = meterGroupDebugElement.componentInstance;
-        });
-
-        it('should call ngAfterViewInit', () => {
-            vi.spyOn(meterGroup, 'ngAfterViewInit');
-            meterGroup.ngAfterViewInit();
-            expect(meterGroup.ngAfterViewInit).toHaveBeenCalled();
-        });
-
-        it('should call ngAfterContentInit', () => {
-            vi.spyOn(meterGroup, 'ngAfterContentInit');
-            meterGroup.ngAfterContentInit();
-            expect(meterGroup.ngAfterContentInit).toHaveBeenCalled();
-        });
-
-        it('should process templates in ngAfterContentInit', () => {
-            const fixture = TestBed.createComponent(TestMeterGroupTemplatesComponent);
-            fixture.detectChanges();
-
-            const meterGroup = fixture.debugElement.query(By.directive(MeterGroup)).componentInstance;
-            meterGroup.ngAfterContentInit();
-
-            // After processing, internal template properties should be set
-            expect(meterGroup._labelTemplate || meterGroup.labelTemplate).toBeDefined();
         });
     });
 
@@ -921,7 +1041,7 @@ describe('MeterGroup', () => {
             }).not.toThrow();
 
             const meterGroup = fixture.debugElement.query(By.directive(MeterGroup)).componentInstance;
-            expect(meterGroup.value!.length).toBe(100);
+            expect(meterGroup.value()!.length).toBe(100);
         });
 
         it('should efficiently update percentages', () => {

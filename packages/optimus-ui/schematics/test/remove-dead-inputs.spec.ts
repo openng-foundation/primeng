@@ -108,6 +108,30 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-scrolltop [threshold]="100"></p-scrolltop>\n<p-scrollTop target="parent"></p-scrollTop>\n<p-scroll-top />\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
     });
 
+    it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-meterGroupLabel [value]="value" labelPosition="end" [min]="0" [max]="max" labelOrientation="vertical"></p-meterGroupLabel>\n<p-metergrouplabel [value]="value" [labelPosition]="position" min="0" />\n<p-metergroup [value]="value" labelPosition="start" [min]="0" [max]="200"></p-metergroup>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(
+            `<p-meterGroupLabel [value]="value" labelOrientation="vertical"></p-meterGroupLabel>\n<p-metergrouplabel [value]="value" />\n<p-metergroup [value]="value" labelPosition="start" [min]="0" [max]="200"></p-metergroup>\n`
+        );
+    });
+
+    it('does not report labelPosition/min/max as leftovers, since they are still live on other components', async () => {
+        const runner = createMigrationRunner();
+        const warnings: string[] = [];
+        runner.logger.subscribe((entry) => {
+            if (entry.level === 'warn') {
+                warnings.push(entry.message);
+            }
+        });
+        const tree = createAppTree({ '/src/app/app.component.ts': `const max = this.meterGroup.max;\nthis.slider.min = 0;\n` });
+        await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(warnings.join('\n')).toBe('');
+    });
+
     it('does not report transitionOptions as a leftover, since it is still live on other components', async () => {
         const runner = createMigrationRunner();
         const warnings: string[] = [];

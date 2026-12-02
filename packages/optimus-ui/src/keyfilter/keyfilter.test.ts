@@ -65,8 +65,8 @@ describe('KeyFilter', () => {
         });
 
         it('should have default regex pattern', () => {
-            expect(directive.regex).toBeTruthy();
-            expect(directive.regex.toString()).toBe('/./');
+            expect(directive.regex()).toBeTruthy();
+            expect(directive.regex().toString()).toBe('/./');
         });
 
         it('should initialize with browser platform detection', () => {
@@ -86,113 +86,99 @@ describe('KeyFilter', () => {
             testComponent.pattern = customRegex;
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe(customRegex);
-            expect(directive.regex).toBe(customRegex);
+            expect(directive.pattern()).toBe(customRegex);
+            expect(directive.regex()).toBe(customRegex);
         });
 
         it('should recognize pint pattern', () => {
             testComponent.pattern = 'pint';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('pint');
-            expect(directive.regex.toString()).toBe('/^[\\d]*$/');
+            expect(directive.pattern()).toBe('pint');
+            expect(directive.regex().toString()).toBe('/^[\\d]*$/');
         });
 
         it('should recognize int pattern', () => {
             testComponent.pattern = 'int';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('int');
-            expect(directive.regex.toString()).toBe('/^[-]?[\\d]*$/');
+            expect(directive.pattern()).toBe('int');
+            expect(directive.regex().toString()).toBe('/^[-]?[\\d]*$/');
         });
 
         it('should recognize pnum pattern', () => {
             testComponent.pattern = 'pnum';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('pnum');
-            expect(directive.regex.toString()).toBe('/^[\\d\\.]*$/');
+            expect(directive.pattern()).toBe('pnum');
+            expect(directive.regex().toString()).toBe('/^[\\d\\.]*$/');
         });
 
         it('should recognize money pattern', () => {
             testComponent.pattern = 'money';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('money');
-            expect(directive.regex.toString()).toBe('/^[\\d\\.\\s,]*$/');
+            expect(directive.pattern()).toBe('money');
+            expect(directive.regex().toString()).toBe('/^[\\d\\.\\s,]*$/');
         });
 
         it('should recognize num pattern', () => {
             testComponent.pattern = 'num';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('num');
-            expect(directive.regex.toString()).toBe('/^[-]?[\\d\\.]*$/');
+            expect(directive.pattern()).toBe('num');
+            expect(directive.regex().toString()).toBe('/^[-]?[\\d\\.]*$/');
         });
 
         it('should recognize hex pattern', () => {
             testComponent.pattern = 'hex';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('hex');
-            expect(directive.regex.toString()).toBe('/^[0-9a-f]*$/i');
+            expect(directive.pattern()).toBe('hex');
+            expect(directive.regex().toString()).toBe('/^[0-9a-f]*$/i');
         });
 
         it('should recognize email pattern', () => {
             testComponent.pattern = 'email';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('email');
-            expect(directive.regex.toString()).toBe('/^[a-z0-9_\\.\\-@]*$/i');
+            expect(directive.pattern()).toBe('email');
+            expect(directive.regex().toString()).toBe('/^[a-z0-9_\\.\\-@]*$/i');
         });
 
         it('should recognize alpha pattern', () => {
             testComponent.pattern = 'alpha';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('alpha');
-            expect(directive.regex.toString()).toBe('/^[a-z_]*$/i');
+            expect(directive.pattern()).toBe('alpha');
+            expect(directive.regex().toString()).toBe('/^[a-z_]*$/i');
         });
 
         it('should recognize alphanum pattern', () => {
             testComponent.pattern = 'alphanum';
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe('alphanum');
-            expect(directive.regex.toString()).toBe('/^[a-z0-9_]*$/i');
+            expect(directive.pattern()).toBe('alphanum');
+            expect(directive.regex().toString()).toBe('/^[a-z0-9_]*$/i');
         });
 
         it('should use default regex for unknown pattern', () => {
             testComponent.pattern = 'unknown' as KeyFilterPattern;
             fixture.detectChanges();
 
-            expect(directive.regex.toString()).toBe('/./');
+            expect(directive.regex().toString()).toBe('/./');
         });
 
         it('should handle null pattern', () => {
             testComponent.pattern = null as any;
             fixture.detectChanges();
 
-            expect(directive.pattern).toBe(null);
-            expect(directive.regex.toString()).toBe('/./');
+            expect(directive.pattern()).toBe(null);
+            expect(directive.regex().toString()).toBe('/./');
         });
     });
 
     describe('Key Detection Methods', () => {
-        it('should identify navigation keys', () => {
-            const navKeyEvent = new KeyboardEvent('keydown', { keyCode: 37 }); // left arrow
-            expect(directive.isNavKeyPress(navKeyEvent)).toBe(true);
-
-            const returnKeyEvent = new KeyboardEvent('keydown', { keyCode: 13 }); // return
-            expect(directive.isNavKeyPress(returnKeyEvent)).toBe(true);
-
-            const tabKeyEvent = new KeyboardEvent('keydown', { keyCode: 9 }); // tab
-            expect(directive.isNavKeyPress(tabKeyEvent)).toBe(true);
-
-            const regularKeyEvent = new KeyboardEvent('keydown', { keyCode: 65 }); // 'a'
-            expect(directive.isNavKeyPress(regularKeyEvent)).toBe(false);
-        });
-
         it('should identify special keys', () => {
             const tabKeyEvent = new KeyboardEvent('keydown', { keyCode: 9 });
             expect(directive.isSpecialKey(tabKeyEvent)).toBe(true);
@@ -266,7 +252,7 @@ describe('KeyFilter', () => {
         it('should handle valid input on Android', async () => {
             // Simulate Android environment
             directive.isAndroid = true;
-            directive.lastValue = '123';
+            directive.lastValue.set('123');
             inputElement.value = '1234';
 
             const inputEvent = new Event('input');
@@ -279,7 +265,7 @@ describe('KeyFilter', () => {
         it('should reject invalid input on Android', async () => {
             // Simulate Android environment
             directive.isAndroid = true;
-            directive.lastValue = '123';
+            directive.lastValue.set('123');
             inputElement.value = '123a';
             vi.spyOn(directive.ngModelChange, 'emit').mockImplementation(() => {});
 
@@ -294,7 +280,7 @@ describe('KeyFilter', () => {
         it('should handle paste validation on Android', async () => {
             // Simulate Android environment
             directive.isAndroid = true;
-            directive.lastValue = '';
+            directive.lastValue.set('');
             inputElement.value = 'abc123'; // pasted mixed content
             vi.spyOn(directive.ngModelChange, 'emit').mockImplementation(() => {});
 
@@ -728,7 +714,7 @@ describe('KeyFilter', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            directive.lastValue = '123';
+            directive.lastValue.set('123');
             inputEl.nativeElement.value = '123a'; // invalid character
 
             const inputEvent = new Event('input');

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, InjectionToken, Input, NgModule, TemplateRef, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
+import { afterEveryRender, ChangeDetectionStrategy, Component, computed, inject, input, NgModule, TemplateRef, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterModule } from '@angular/router';
 import { MenuItem, PrimeTemplate, SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { Badge } from '@openng/optimus-ui/badge';
@@ -10,23 +10,22 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { BreadcrumbItemClickEvent, BreadcrumbItemTemplateContext, BreadcrumbPassThrough } from '@openng/optimus-ui/types/breadcrumb';
 import { BreadCrumbStyle } from './style/breadcrumbstyle';
 
-const BREADCRUMB_INSTANCE = new InjectionToken<Breadcrumb>('BREADCRUMB_INSTANCE');
-
 /**
  * Breadcrumb provides contextual information about page hierarchy.
  * @group Components
  */
 @Component({
     selector: 'p-breadcrumb',
-    standalone: true,
     imports: [CommonModule, RouterModule, RouterLink, RouterLinkActive, TooltipModule, ChevronRightIcon, HomeIcon, SharedModule, Bind, Badge],
     template: `
-        <nav [pBind]="ptm('root')" [class]="cn(cx('root'), styleClass)" [style]="style" [attr.aria-label]="ariaLabel" [attr.aria-labelledby]="ariaLabelledBy">
+        @let home = this.home();
+        @let model = this.model();
+        <nav [pBind]="ptm('root')" [class]="cn(cx('root'), styleClass())" [style]="style()" [attr.aria-label]="ariaLabel()" [attr.aria-labelledby]="ariaLabelledBy()">
             <ol [class]="cx('list')" [pBind]="ptm('list')">
                 @if (home && home.visible !== false) {
                     <li [attr.id]="home.id" [class]="cn(cx('homeItem'), home.styleClass)" [ngStyle]="home.style" pTooltip [tooltipOptions]="home.tooltipOptions" [pBind]="ptm('homeItem')" [unstyled]="unstyled()">
-                        @if (itemTemplate() || _itemTemplate) {
-                            <ng-template *ngTemplateOutlet="itemTemplate() || _itemTemplate; context: { $implicit: home }"></ng-template>
+                        @if (itemTemplate() || _itemTemplate()) {
+                            <ng-template *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: home }"></ng-template>
                         } @else {
                             @if (!home.routerLink) {
                                 <a
@@ -104,10 +103,10 @@ const BREADCRUMB_INSTANCE = new InjectionToken<Breadcrumb>('BREADCRUMB_INSTANCE'
                 }
                 @if (model && home) {
                     <li [class]="cx('separator')" [pBind]="ptm('separator')" aria-hidden="true">
-                        @if (!separatorTemplate() && !_separatorTemplate) {
+                        @if (!separatorTemplate() && !_separatorTemplate()) {
                             <svg data-p-icon="chevron-right" [pBind]="ptm('separatorIcon')" />
                         }
-                        <ng-template *ngTemplateOutlet="separatorTemplate() || _separatorTemplate"></ng-template>
+                        <ng-template *ngTemplateOutlet="separatorTemplate() || _separatorTemplate()"></ng-template>
                     </li>
                 }
                 @for (menuitem of model; track menuitem; let end = $last; let i = $index) {
@@ -121,8 +120,8 @@ const BREADCRUMB_INSTANCE = new InjectionToken<Breadcrumb>('BREADCRUMB_INSTANCE'
                             [pBind]="getPTOptions(menuitem, i, 'item')"
                             [pTooltipUnstyled]="unstyled()"
                         >
-                            @if (itemTemplate() || _itemTemplate) {
-                                <ng-template *ngTemplateOutlet="itemTemplate() || _itemTemplate; context: { $implicit: menuitem }"></ng-template>
+                            @if (itemTemplate() || _itemTemplate()) {
+                                <ng-template *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: menuitem }"></ng-template>
                             } @else {
                                 @if (!menuitem?.routerLink) {
                                     <a
@@ -137,7 +136,7 @@ const BREADCRUMB_INSTANCE = new InjectionToken<Breadcrumb>('BREADCRUMB_INSTANCE'
                                         [attr.aria-current]="isCurrentPage(i) ? 'page' : undefined"
                                         [pBind]="getPTOptions(menuitem, i, 'itemLink')"
                                     >
-                                        @if (!itemTemplate() && !_itemTemplate) {
+                                        @if (!itemTemplate() && !_itemTemplate()) {
                                             @if (menuitem?.icon) {
                                                 <span [class]="cn(cx('itemIcon'), menuitem?.icon, menuitem?.iconClass)" [ngStyle]="menuitem?.iconStyle" [pBind]="getPTOptions(menuitem, i, 'itemIcon')"></span>
                                             }
@@ -196,10 +195,10 @@ const BREADCRUMB_INSTANCE = new InjectionToken<Breadcrumb>('BREADCRUMB_INSTANCE'
                     }
                     @if (!end && menuitem.visible !== false) {
                         <li [class]="cx('separator')" [pBind]="ptm('separator')" aria-hidden="true">
-                            @if (!separatorTemplate() && !_separatorTemplate) {
+                            @if (!separatorTemplate() && !_separatorTemplate()) {
                                 <svg data-p-icon="chevron-right" [pBind]="ptm('separatorIcon')" />
                             }
-                            <ng-template *ngTemplateOutlet="separatorTemplate() || _separatorTemplate"></ng-template>
+                            <ng-template *ngTemplateOutlet="separatorTemplate() || _separatorTemplate()"></ng-template>
                         </li>
                     }
                 }
@@ -208,48 +207,56 @@ const BREADCRUMB_INSTANCE = new InjectionToken<Breadcrumb>('BREADCRUMB_INSTANCE'
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [BreadCrumbStyle, { provide: BREADCRUMB_INSTANCE, useExisting: Breadcrumb }, { provide: PARENT_INSTANCE, useExisting: Breadcrumb }],
+    providers: [BreadCrumbStyle, { provide: PARENT_INSTANCE, useExisting: Breadcrumb }],
     hostDirectives: [Bind]
 })
 export class Breadcrumb extends BaseComponent<BreadcrumbPassThrough> {
     componentName = 'Breadcrumb';
 
     bindDirectiveInstance = inject(Bind, { self: true });
+
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+        });
+    }
     /**
      * An array of menuitems.
      * @group Props
      */
-    @Input() model: MenuItem[] | undefined;
+    readonly model = input<MenuItem[] | undefined>(undefined);
     /**
      * Inline style of the component.
      * @group Props
      */
-    @Input() style: { [klass: string]: any } | null | undefined;
+    readonly style = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the component.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    readonly styleClass = input<string | undefined>(undefined);
     /**
      * MenuItem configuration for the home icon.
      * @group Props
      */
-    @Input() home: MenuItem | undefined;
+    readonly home = input<MenuItem | undefined>(undefined);
     /**
      * Defines a string that labels the home icon for accessibility. Defaults to the `aria.home` translation when the home item has no visible label.
      * @group Props
      */
-    @Input() homeAriaLabel: string | undefined;
+    readonly homeAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string value that labels the navigation landmark for accessibility.
      * @group Props
      */
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>(undefined);
     /**
      * Identifier of the element that labels the navigation landmark for accessibility.
      * @group Props
      */
-    @Input() ariaLabelledBy: string | undefined;
+    readonly ariaLabelledBy = input<string | undefined>(undefined);
     /**
      * Fired when an item is selected.
      * @param {BreadcrumbItemClickEvent} event - custom click event.
@@ -262,12 +269,12 @@ export class Breadcrumb extends BaseComponent<BreadcrumbPassThrough> {
     router = inject(Router);
 
     get homeLinkAriaLabel(): string | undefined {
-        if (this.homeAriaLabel) {
-            return this.homeAriaLabel;
+        if (this.homeAriaLabel()) {
+            return this.homeAriaLabel();
         }
 
         // A visible label already names the link, so an aria-label would only override it.
-        return this.home?.label ? undefined : this.config.getTranslation(TranslationKeys.ARIA)?.home;
+        return this.home()?.label ? undefined : this.config.getTranslation(TranslationKeys.ARIA)?.home;
     }
 
     onClick(event: MouseEvent, item: MenuItem) {
@@ -307,31 +314,19 @@ export class Breadcrumb extends BaseComponent<BreadcrumbPassThrough> {
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    _separatorTemplate: TemplateRef<void> | undefined;
+    _separatorTemplate = computed<TemplateRef<void> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => item.getType() === 'separator')
+                .at(-1)?.template
+    );
 
-    _itemTemplate: TemplateRef<BreadcrumbItemTemplateContext> | undefined;
-
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'separator':
-                    this._separatorTemplate = item.template;
-                    break;
-
-                case 'item':
-                    this._itemTemplate = item.template;
-                    break;
-
-                default:
-                    this._itemTemplate = item.template;
-                    break;
-            }
-        });
-    }
-
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-    }
+    _itemTemplate = computed<TemplateRef<BreadcrumbItemTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => item.getType() !== 'separator')
+                .at(-1)?.template
+    );
 
     getPTOptions(item: MenuItem, index: number, key: string) {
         return this.ptm(key, {
@@ -343,12 +338,14 @@ export class Breadcrumb extends BaseComponent<BreadcrumbPassThrough> {
     }
 
     isCurrentPage(index: number): boolean {
-        if (!this.model) {
+        const model = this.model();
+
+        if (!model) {
             return false;
         }
 
-        for (let i = this.model.length - 1; i >= 0; i--) {
-            if (this.model[i]?.visible !== false) {
+        for (let i = model.length - 1; i >= 0; i--) {
+            if (model[i]?.visible !== false) {
                 return i === index;
             }
         }

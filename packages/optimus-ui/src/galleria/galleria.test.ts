@@ -47,8 +47,6 @@ const mockImages = [
             [maskClass]="maskClass"
             [containerClass]="containerClass"
             [containerStyle]="containerStyle"
-            [showTransitionOptions]="showTransitionOptions"
-            [hideTransitionOptions]="hideTransitionOptions"
             [visible]="visible"
             (activeIndexChange)="onActiveIndexChange($event)"
             (visibleChange)="onVisibleChange($event)"
@@ -87,8 +85,6 @@ class TestBasicGalleriaComponent {
     maskClass: string | undefined;
     containerClass: string | undefined;
     containerStyle: { [klass: string]: any } | null | undefined;
-    showTransitionOptions: string = '150ms cubic-bezier(0, 0, 0.2, 1)';
-    hideTransitionOptions: string = '150ms cubic-bezier(0, 0, 0.2, 1)';
     visible: boolean = false;
 
     // Event handlers
@@ -203,7 +199,7 @@ class TestTemplateGalleriaComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
-        <p-galleria [value]="images">
+        <p-galleria [value]="images" [activeIndex]="activeIndex">
             <ng-template pTemplate="header">
                 <div class="ptemplate-header">PTemplate Header</div>
             </ng-template>
@@ -221,13 +217,47 @@ class TestTemplateGalleriaComponent {
 })
 class TestPTemplateGalleriaComponent {
     images: any[] = mockImages;
+    activeIndex: number = 0;
+}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-galleria [value]="images">
+            <ng-template pTemplate="header">
+                <div class="mixed-header">Header</div>
+            </ng-template>
+            <ng-template #item let-item>
+                <img [src]="item.itemImageSrc" [alt]="item.alt" class="mixed-item" />
+            </ng-template>
+            <ng-template #thumbnail let-item>
+                <img [src]="item.thumbnailImageSrc" [alt]="item.alt" class="mixed-thumbnail" />
+            </ng-template>
+            <ng-template #caption let-item>
+                <div class="mixed-caption">{{ item.title }}</div>
+            </ng-template>
+        </p-galleria>
+    `
+})
+class TestMixedTemplateGalleriaComponent {
+    images: any[] = mockImages;
 }
 
 describe('Galleria', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [CommonModule, GalleriaModule, SharedModule, PrimeTemplate],
-            declarations: [TestBasicGalleriaComponent, TestFullScreenGalleriaComponent, TestAutoPlayGalleriaComponent, TestResponsiveGalleriaComponent, TestIndicatorsGalleriaComponent, TestTemplateGalleriaComponent, TestPTemplateGalleriaComponent],
+            declarations: [
+                TestBasicGalleriaComponent,
+                TestFullScreenGalleriaComponent,
+                TestAutoPlayGalleriaComponent,
+                TestResponsiveGalleriaComponent,
+                TestIndicatorsGalleriaComponent,
+                TestTemplateGalleriaComponent,
+                TestPTemplateGalleriaComponent,
+                TestMixedTemplateGalleriaComponent
+            ],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
     });
@@ -252,25 +282,25 @@ describe('Galleria', () => {
         });
 
         it('should have default values', () => {
-            expect(galleriaInstance.activeIndex).toBe(0);
-            expect(galleriaInstance.fullScreen).toBe(false);
-            expect(galleriaInstance.numVisible).toBe(3);
-            expect(galleriaInstance.showItemNavigators).toBe(false);
-            expect(galleriaInstance.showThumbnailNavigators).toBe(true);
-            expect(galleriaInstance.showItemNavigatorsOnHover).toBe(false);
-            expect(galleriaInstance.changeItemOnIndicatorHover).toBe(false);
-            expect(galleriaInstance.circular).toBe(false);
-            expect(galleriaInstance.autoPlay).toBe(false);
-            expect(galleriaInstance.shouldStopAutoplayByClick).toBe(true);
-            expect(galleriaInstance.transitionInterval).toBe(4000);
-            expect(galleriaInstance.showThumbnails).toBe(true);
-            expect(galleriaInstance.thumbnailsPosition).toBe('bottom');
-            expect(galleriaInstance.verticalThumbnailViewPortHeight).toBe('300px');
-            expect(galleriaInstance.showIndicators).toBe(false);
-            expect(galleriaInstance.showIndicatorsOnItem).toBe(false);
-            expect(galleriaInstance.indicatorsPosition).toBe('bottom');
-            expect(galleriaInstance.baseZIndex).toBe(0);
-            expect(galleriaInstance.visible).toBe(false);
+            expect(galleriaInstance.activeIndex()).toBe(0);
+            expect(galleriaInstance.fullScreen()).toBe(false);
+            expect(galleriaInstance.numVisible()).toBe(3);
+            expect(galleriaInstance.showItemNavigators()).toBe(false);
+            expect(galleriaInstance.showThumbnailNavigators()).toBe(true);
+            expect(galleriaInstance.showItemNavigatorsOnHover()).toBe(false);
+            expect(galleriaInstance.changeItemOnIndicatorHover()).toBe(false);
+            expect(galleriaInstance.circular()).toBe(false);
+            expect(galleriaInstance.autoPlay()).toBe(false);
+            expect(galleriaInstance.shouldStopAutoplayByClick()).toBe(true);
+            expect(galleriaInstance.transitionInterval()).toBe(4000);
+            expect(galleriaInstance.showThumbnails()).toBe(true);
+            expect(galleriaInstance.thumbnailsPosition()).toBe('bottom');
+            expect(galleriaInstance.verticalThumbnailViewPortHeight()).toBe('300px');
+            expect(galleriaInstance.showIndicators()).toBe(false);
+            expect(galleriaInstance.showIndicatorsOnItem()).toBe(false);
+            expect(galleriaInstance.indicatorsPosition()).toBe('bottom');
+            expect(galleriaInstance.baseZIndex()).toBe(0);
+            expect(galleriaInstance.visible()).toBe(false);
         });
 
         it('should accept input values', async () => {
@@ -286,20 +316,20 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.activeIndex).toBe(2);
-            expect(galleriaInstance.fullScreen).toBe(true);
-            expect(galleriaInstance.numVisible).toBe(5);
-            expect(galleriaInstance.showItemNavigators).toBe(true);
-            expect(galleriaInstance.circular).toBe(true);
-            expect(galleriaInstance.autoPlay).toBe(true);
-            expect(galleriaInstance.transitionInterval).toBe(2000);
-            expect(galleriaInstance.showIndicators).toBe(true);
-            expect(galleriaInstance.baseZIndex).toBe(1000);
+            expect(galleriaInstance.activeIndex()).toBe(2);
+            expect(galleriaInstance.fullScreen()).toBe(true);
+            expect(galleriaInstance.numVisible()).toBe(5);
+            expect(galleriaInstance.showItemNavigators()).toBe(true);
+            expect(galleriaInstance.circular()).toBe(true);
+            expect(galleriaInstance.autoPlay()).toBe(true);
+            expect(galleriaInstance.transitionInterval()).toBe(2000);
+            expect(galleriaInstance.showIndicators()).toBe(true);
+            expect(galleriaInstance.baseZIndex()).toBe(1000);
         });
 
         it('should initialize with value array', () => {
-            expect(galleriaInstance.value).toEqual(mockImages);
-            expect(galleriaInstance.value?.length).toBe(5);
+            expect(galleriaInstance.value()).toEqual(mockImages);
+            expect(galleriaInstance.value()?.length).toBe(5);
         });
 
         it('should set numVisibleLimit when value length is less than numVisible', async () => {
@@ -308,7 +338,7 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.numVisibleLimit).toBe(2);
+            expect(galleriaInstance.numVisibleLimit()).toBe(2);
         });
     });
 
@@ -327,21 +357,21 @@ describe('Galleria', () => {
         });
 
         it('should handle activeIndex getter and setter', () => {
-            galleriaInstance.activeIndex = 3;
-            expect(galleriaInstance.activeIndex).toBe(3);
+            galleriaInstance.activeIndex.set(3);
+            expect(galleriaInstance.activeIndex()).toBe(3);
         });
 
         it('should handle visible getter and setter', () => {
-            galleriaInstance.visible = true;
-            expect(galleriaInstance.visible).toBe(true);
-            expect(galleriaInstance.maskVisible).toBe(true);
+            galleriaInstance.visible.set(true);
+            expect(galleriaInstance.visible()).toBe(true);
+            expect(galleriaInstance.maskVisible()).toBe(true);
         });
 
         it('should handle mask visibility correctly', () => {
-            expect(galleriaInstance.maskVisible).toBe(false);
+            expect(galleriaInstance.maskVisible()).toBe(false);
 
-            galleriaInstance.visible = true;
-            expect(galleriaInstance.maskVisible).toBe(true);
+            galleriaInstance.visible.set(true);
+            expect(galleriaInstance.maskVisible()).toBe(true);
         });
     });
 
@@ -365,25 +395,36 @@ describe('Galleria', () => {
             galleriaInstance.onActiveItemChange(2);
 
             expect(component.onActiveIndexChange).toHaveBeenCalledWith(2);
-            expect(galleriaInstance.activeIndex).toBe(2);
+            expect(galleriaInstance.activeIndex()).toBe(2);
         });
 
         it('should not emit activeIndexChange if index is same', () => {
-            vi.spyOn(galleriaInstance.activeIndexChange, 'emit').mockImplementation(() => {});
+            galleriaInstance.activeIndex.set(1);
+            const activeIndexChange = vi.fn();
+            galleriaInstance.activeIndex.subscribe(activeIndexChange);
 
-            galleriaInstance.activeIndex = 1;
             galleriaInstance.onActiveItemChange(1);
 
-            expect(galleriaInstance.activeIndexChange.emit).not.toHaveBeenCalled();
+            expect(activeIndexChange).not.toHaveBeenCalled();
         });
 
         it('should emit visibleChange event', () => {
             vi.spyOn(component, 'onVisibleChange').mockImplementation(() => {});
+            galleriaInstance.visible.set(true);
 
             galleriaInstance.onMaskHide();
 
-            expect(component.onVisibleChange).toHaveBeenCalledWith(false);
-            expect(galleriaInstance.visible).toBe(false);
+            expect(component.onVisibleChange).toHaveBeenLastCalledWith(false);
+            expect(galleriaInstance.visible()).toBe(false);
+        });
+
+        it('should not emit visibleChange when the mask is hidden while already hidden', () => {
+            const visibleChange = vi.fn();
+            galleriaInstance.visible.subscribe(visibleChange);
+
+            galleriaInstance.onMaskHide();
+
+            expect(visibleChange).not.toHaveBeenCalled();
         });
 
         it('should handle onMaskHide with event target check', () => {
@@ -392,16 +433,18 @@ describe('Galleria', () => {
                 currentTarget: document.createElement('div')
             } as any;
 
-            vi.spyOn(galleriaInstance.visibleChange, 'emit').mockImplementation(() => {});
+            galleriaInstance.visible.set(true);
+            const visibleChange = vi.fn();
+            galleriaInstance.visible.subscribe(visibleChange);
 
             // Different target and currentTarget - should not hide
             galleriaInstance.onMaskHide(mockEvent);
-            expect(galleriaInstance.visibleChange.emit).not.toHaveBeenCalled();
+            expect(visibleChange).not.toHaveBeenCalled();
 
             // Same target and currentTarget - should hide
             mockEvent.target = mockEvent.currentTarget;
             galleriaInstance.onMaskHide(mockEvent);
-            expect(galleriaInstance.visibleChange.emit).toHaveBeenCalledWith(false);
+            expect(visibleChange).toHaveBeenCalledWith(false);
         });
     });
 
@@ -420,20 +463,18 @@ describe('Galleria', () => {
         });
 
         it('should enable fullScreen mode', () => {
-            expect(galleriaInstance.fullScreen).toBe(true);
+            expect(galleriaInstance.fullScreen()).toBe(true);
         });
 
         it('should show mask when in fullScreen and visible', () => {
-            expect(galleriaInstance.visible).toBe(true);
-            expect(galleriaInstance.maskVisible).toBe(true);
+            expect(galleriaInstance.visible()).toBe(true);
+            expect(galleriaInstance.maskVisible()).toBe(true);
         });
 
         it('should render fullScreen template structure', () => {
             const mask = fixture.debugElement.query(By.css('[role="dialog"]'));
-            if (mask) {
-                expect(mask).toBeTruthy();
-                expect(mask.nativeElement.getAttribute('aria-modal')).toBe('true');
-            }
+            expect(mask).toBeTruthy();
+            expect(mask.nativeElement.getAttribute('aria-modal')).toBe('true');
         });
     });
 
@@ -452,13 +493,13 @@ describe('Galleria', () => {
         });
 
         it('should enable autoPlay mode', () => {
-            expect(galleriaInstance.autoPlay).toBe(true);
-            expect(galleriaInstance.circular).toBe(true);
-            expect(galleriaInstance.transitionInterval).toBe(1000);
+            expect(galleriaInstance.autoPlay()).toBe(true);
+            expect(galleriaInstance.circular()).toBe(true);
+            expect(galleriaInstance.transitionInterval()).toBe(1000);
         });
 
         it('should have shouldStopAutoplayByClick enabled by default', () => {
-            expect(galleriaInstance.shouldStopAutoplayByClick).toBe(true);
+            expect(galleriaInstance.shouldStopAutoplayByClick()).toBe(true);
         });
     });
 
@@ -477,12 +518,12 @@ describe('Galleria', () => {
         });
 
         it('should accept responsive options', () => {
-            expect(galleriaInstance.responsiveOptions).toEqual(component.responsiveOptions);
-            expect(galleriaInstance.responsiveOptions?.length).toBe(3);
+            expect(galleriaInstance.responsiveOptions()).toEqual(component.responsiveOptions);
+            expect(galleriaInstance.responsiveOptions()?.length).toBe(3);
         });
 
         it('should have correct breakpoints and numVisible values', () => {
-            const options = galleriaInstance.responsiveOptions!;
+            const options = galleriaInstance.responsiveOptions()!;
             expect(options[0].breakpoint).toBe('1024px');
             expect(options[0].numVisible).toBe(3);
             expect(options[1].breakpoint).toBe('768px');
@@ -507,13 +548,13 @@ describe('Galleria', () => {
         });
 
         it('should enable indicators and disable thumbnails', () => {
-            expect(galleriaInstance.showIndicators).toBe(true);
-            expect(galleriaInstance.showThumbnails).toBe(false);
+            expect(galleriaInstance.showIndicators()).toBe(true);
+            expect(galleriaInstance.showThumbnails()).toBe(false);
         });
 
         it('should use default indicator position', () => {
-            expect(galleriaInstance.indicatorsPosition).toBe('bottom');
-            expect(galleriaInstance.showIndicatorsOnItem).toBe(false);
+            expect(galleriaInstance.indicatorsPosition()).toBe('bottom');
+            expect(galleriaInstance.showIndicatorsOnItem()).toBe(false);
         });
     });
 
@@ -529,9 +570,7 @@ describe('Galleria', () => {
 
         it('should render custom header template', () => {
             const headerContent = fixture.debugElement.query(By.css('.custom-header'));
-            if (headerContent) {
-                expect(headerContent.nativeElement.textContent).toContain('Gallery Header');
-            }
+            expect(headerContent.nativeElement.textContent).toContain('Gallery Header');
 
             // Add explicit expectation to avoid "no expectations" warning
             expect(fixture.componentInstance).toBeTruthy();
@@ -539,32 +578,24 @@ describe('Galleria', () => {
 
         it('should render custom footer template', () => {
             const footerContent = fixture.debugElement.query(By.css('.custom-footer'));
-            if (footerContent) {
-                expect(footerContent.nativeElement.textContent).toContain('Gallery Footer');
-            }
+            expect(footerContent.nativeElement.textContent).toContain('Gallery Footer');
         });
 
         it('should render custom caption template', () => {
             const captionContent = fixture.debugElement.query(By.css('.custom-caption'));
-            if (captionContent) {
-                expect(captionContent.nativeElement.textContent).toBeTruthy();
-            }
+            expect(captionContent.nativeElement.textContent).toBeTruthy();
         });
 
         it('should render item template for images', () => {
             const itemElements = fixture.debugElement.queryAll(By.css('.template-item'));
-            if (itemElements.length > 0) {
-                expect(itemElements.length).toBeGreaterThan(0);
-                expect(itemElements[0].nativeElement.textContent).toContain('Item');
-            }
+            expect(itemElements.length).toBeGreaterThan(0);
+            expect(itemElements[0].nativeElement.textContent).toContain('Item');
         });
 
         it('should render thumbnail template for thumbnails', () => {
             const thumbnailElements = fixture.debugElement.queryAll(By.css('.template-thumbnail'));
-            if (thumbnailElements.length > 0) {
-                expect(thumbnailElements.length).toBeGreaterThan(0);
-                expect(thumbnailElements[0].nativeElement.textContent).toContain('Thumb');
-            }
+            expect(thumbnailElements.length).toBeGreaterThan(0);
+            expect(thumbnailElements[0].nativeElement.textContent).toContain('Thumb');
         });
     });
 
@@ -583,11 +614,10 @@ describe('Galleria', () => {
         });
 
         it('should process pTemplate correctly', () => {
-            galleriaInstance.ngAfterContentInit();
-            fixture.detectChanges();
-
-            // Verify that template processing works
-            expect(galleriaInstance.ngAfterContentInit).toBeDefined();
+            expect(galleriaInstance.headerFacet()).toBeDefined();
+            expect(galleriaInstance.footerFacet()).toBeDefined();
+            expect(galleriaInstance.itemTemplate()).toBeDefined();
+            expect(galleriaInstance.thumbnailTemplate()).toBeDefined();
         });
 
         it('should render pTemplate content', () => {
@@ -595,22 +625,54 @@ describe('Galleria', () => {
             const ptemplateFooter = fixture.debugElement.query(By.css('.ptemplate-footer'));
 
             // pTemplate content might not be rendered in test environment
-            if (ptemplateHeader) {
-                expect(ptemplateHeader.nativeElement.textContent).toContain('PTemplate Header');
-            }
-            if (ptemplateFooter) {
-                expect(ptemplateFooter.nativeElement.textContent).toContain('PTemplate Footer');
-            }
+            expect(ptemplateHeader.nativeElement.textContent).toContain('PTemplate Header');
+            expect(ptemplateFooter.nativeElement.textContent).toContain('PTemplate Footer');
         });
 
         it('should process all template types', () => {
-            const galleriaEl = fixture.debugElement.query(By.css('p-galleria'));
-            const instance = galleriaEl.componentInstance as Galleria;
+            expect(galleriaInstance.indicatorFacet()).toBeUndefined();
+            expect(galleriaInstance.captionFacet()).toBeUndefined();
+            expect(galleriaInstance.closeIconTemplate()).toBeUndefined();
+            expect(galleriaInstance.itemPreviousIconTemplate()).toBeUndefined();
+            expect(galleriaInstance.itemNextIconTemplate()).toBeUndefined();
+            expect(galleriaInstance.previousThumbnailIconTemplate()).toBeUndefined();
+            expect(galleriaInstance.nextThumbnailIconTemplate()).toBeUndefined();
+        });
 
-            instance.ngAfterContentInit();
+        it('should render the pTemplate header, footer, item and thumbnail content', () => {
+            expect(fixture.debugElement.query(By.css('.ptemplate-header'))).toBeTruthy();
+            expect(fixture.debugElement.query(By.css('.ptemplate-footer'))).toBeTruthy();
+            expect(fixture.debugElement.query(By.css('.ptemplate-item')).nativeElement.getAttribute('alt')).toBe('Image 1');
+            expect(fixture.debugElement.queryAll(By.css('.ptemplate-thumbnail')).length).toBe(mockImages.length);
+        });
 
-            // Check that the method exists and can be called without error
-            expect(() => instance.ngAfterContentInit()).not.toThrow();
+        it('should render the pTemplate item matching activeIndex', async () => {
+            component.activeIndex = 2;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('.ptemplate-item')).nativeElement.getAttribute('alt')).toBe('Image 3');
+        });
+
+        it('should render a #indicator template next to a pTemplate', async () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ imports: [GalleriaQueryApiHostComponent], providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+            const hostFixture = TestBed.createComponent(GalleriaQueryApiHostComponent);
+            hostFixture.componentInstance.showIndicators = true;
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+
+            expect(hostFixture.debugElement.query(By.css('[data-pc-section="indicator"]')).nativeElement.textContent).toContain('ind');
+        });
+
+        it('should keep rendering the #item, #thumbnail and #caption templates next to a pTemplate', () => {
+            const mixedFixture = TestBed.createComponent(TestMixedTemplateGalleriaComponent);
+            mixedFixture.detectChanges();
+
+            expect(mixedFixture.debugElement.query(By.css('.mixed-header'))).toBeTruthy();
+            expect(mixedFixture.debugElement.query(By.css('.mixed-item')).nativeElement.getAttribute('alt')).toBe('Image 1');
+            expect(mixedFixture.debugElement.query(By.css('.mixed-caption')).nativeElement.textContent).toContain('Title 1');
+            expect(mixedFixture.debugElement.queryAll(By.css('.mixed-thumbnail')).length).toBe(mockImages.length);
         });
     });
 
@@ -633,7 +695,7 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.maskClass).toBe('custom-mask-class');
+            expect(galleriaInstance.maskClass()).toBe('custom-mask-class');
         });
 
         it('should apply custom container class and style', async () => {
@@ -642,18 +704,8 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.containerClass).toBe('custom-container-class');
-            expect(galleriaInstance.containerStyle).toEqual({ width: '800px', height: '600px' });
-        });
-
-        it('should apply custom transition options', async () => {
-            component.showTransitionOptions = '300ms ease-in';
-            component.hideTransitionOptions = '200ms ease-out';
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-
-            expect(galleriaInstance.showTransitionOptions).toBe('300ms ease-in');
-            expect(galleriaInstance.hideTransitionOptions).toBe('200ms ease-out');
+            expect(galleriaInstance.containerClass()).toBe('custom-container-class');
+            expect(galleriaInstance.containerStyle()).toEqual({ width: '800px', height: '600px' });
         });
 
         it('should have proper galleria root structure', () => {
@@ -683,7 +735,7 @@ describe('Galleria', () => {
                 component.thumbnailsPosition = position;
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
-                expect(galleriaInstance.thumbnailsPosition).toBe(position);
+                expect(galleriaInstance.thumbnailsPosition()).toBe(position);
             }
         });
 
@@ -694,7 +746,7 @@ describe('Galleria', () => {
                 component.indicatorsPosition = position;
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
-                expect(galleriaInstance.indicatorsPosition).toBe(position);
+                expect(galleriaInstance.indicatorsPosition()).toBe(position);
             }
         });
 
@@ -703,7 +755,7 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.verticalThumbnailViewPortHeight).toBe('400px');
+            expect(galleriaInstance.verticalThumbnailViewPortHeight()).toBe('400px');
         });
 
         it('should handle show indicators on item', async () => {
@@ -711,7 +763,7 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.showIndicatorsOnItem).toBe(true);
+            expect(galleriaInstance.showIndicatorsOnItem()).toBe(true);
         });
     });
 
@@ -727,10 +779,8 @@ describe('Galleria', () => {
 
         it('should have proper ARIA attributes for fullscreen mode', () => {
             const mask = fixture.debugElement.query(By.css('[role="dialog"]'));
-            if (mask) {
-                expect(mask.nativeElement.getAttribute('role')).toBe('dialog');
-                expect(mask.nativeElement.getAttribute('aria-modal')).toBe('true');
-            }
+            expect(mask.nativeElement.getAttribute('role')).toBe('dialog');
+            expect(mask.nativeElement.getAttribute('aria-modal')).toBe('true');
         });
 
         it('should have proper ARIA attributes for windowed mode', () => {
@@ -769,11 +819,9 @@ describe('Galleria', () => {
 
         it('should provide proper alt attributes on images', () => {
             const images = fixture.debugElement.queryAll(By.css('img[alt]'));
-            if (images.length > 0) {
-                images.forEach((img) => {
-                    expect(img.nativeElement.getAttribute('alt')).toBeTruthy();
-                });
-            }
+            images.forEach((img) => {
+                expect(img.nativeElement.getAttribute('alt')).toBeTruthy();
+            });
         });
     });
 
@@ -796,7 +844,7 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.value).toEqual([]);
+            expect(galleriaInstance.value()).toEqual([]);
         });
 
         it('should handle null images', async () => {
@@ -804,7 +852,7 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.value).toBe(null as any);
+            expect(galleriaInstance.value()).toBe(null as any);
         });
 
         it('should handle single image', async () => {
@@ -812,24 +860,24 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.value?.length).toBe(1);
+            expect(galleriaInstance.value()?.length).toBe(1);
         });
 
         it('should handle activeIndex beyond bounds', () => {
-            galleriaInstance.activeIndex = 999;
-            expect(galleriaInstance.activeIndex).toBe(999); // Component should accept any value
+            galleriaInstance.activeIndex.set(999);
+            expect(galleriaInstance.activeIndex()).toBe(999); // Component should accept any value
         });
 
         it('should handle negative activeIndex', () => {
-            galleriaInstance.activeIndex = -1;
-            expect(galleriaInstance.activeIndex).toBe(-1);
+            galleriaInstance.activeIndex.set(-1);
+            expect(galleriaInstance.activeIndex()).toBe(-1);
         });
 
         it('should handle undefined id', () => {
             component.id = undefined as any;
             fixture.detectChanges();
 
-            expect(galleriaInstance.id).toBeUndefined();
+            expect(galleriaInstance.id()).toBeUndefined();
         });
 
         it('should handle custom id', async () => {
@@ -837,11 +885,11 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(galleriaInstance.id).toBe('custom-galleria-id');
+            expect(galleriaInstance.id()).toBe('custom-galleria-id');
         });
 
         it('should handle animation events with missing elements', () => {
-            galleriaInstance.mask = undefined as any;
+            galleriaInstance.mask.set(undefined);
 
             // const mockAnimationEvent = {
             //     toState: 'void'
@@ -853,15 +901,17 @@ describe('Galleria', () => {
         });
 
         it('should handle mask hide without event', () => {
-            vi.spyOn(galleriaInstance.visibleChange, 'emit').mockImplementation(() => {});
+            galleriaInstance.visible.set(true);
+            const visibleChange = vi.fn();
+            galleriaInstance.visible.subscribe(visibleChange);
 
             galleriaInstance.onMaskHide();
 
-            expect(galleriaInstance.visibleChange.emit).toHaveBeenCalledWith(false);
+            expect(visibleChange).toHaveBeenCalledWith(false);
         });
     });
 
-    describe('ngOnChanges Lifecycle', () => {
+    describe('numVisibleLimit', () => {
         let fixture: ComponentFixture<TestBasicGalleriaComponent>;
         let component: TestBasicGalleriaComponent;
         let galleriaInstance: Galleria;
@@ -882,17 +932,7 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            // Simulate ngOnChanges
-            galleriaInstance.ngOnChanges({
-                value: {
-                    currentValue: smallArray,
-                    previousValue: mockImages,
-                    firstChange: false,
-                    isFirstChange: () => false
-                }
-            });
-
-            expect(galleriaInstance.numVisibleLimit).toBe(2);
+            expect(galleriaInstance.numVisibleLimit()).toBe(2);
         });
 
         it('should reset numVisibleLimit when value is sufficient', async () => {
@@ -901,16 +941,280 @@ describe('Galleria', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            galleriaInstance.ngOnChanges({
-                value: {
-                    currentValue: mockImages,
-                    previousValue: [],
-                    firstChange: false,
-                    isFirstChange: () => false
-                }
-            });
+            expect(galleriaInstance.numVisibleLimit()).toBe(0);
+        });
 
-            expect(galleriaInstance.numVisibleLimit).toBe(0);
+        it('should keep numVisibleLimit when another input changes', async () => {
+            component.images = mockImages.slice(0, 2);
+            component.numVisible = 5;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            component.activeIndex = 1;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(galleriaInstance.numVisibleLimit()).toBe(2);
+        });
+    });
+
+    describe('View updates', () => {
+        let fixture: ComponentFixture<TestBasicGalleriaComponent>;
+        let component: TestBasicGalleriaComponent;
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(TestBasicGalleriaComponent);
+            component = fixture.componentInstance;
+            fixture.detectChanges();
+        });
+
+        it('should render the item matching activeIndex', async () => {
+            component.activeIndex = 2;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('.test-item-image')).nativeElement.getAttribute('alt')).toBe('Image 3');
+        });
+
+        it('should render the indicators when showIndicators is enabled', async () => {
+            expect(fixture.debugElement.queryAll(By.css('[data-pc-section="indicator"]')).length).toBe(0);
+
+            component.showIndicators = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.queryAll(By.css('[data-pc-section="indicator"]')).length).toBe(mockImages.length);
+        });
+
+        it('should render the item navigators when showItemNavigators is enabled', async () => {
+            component.showItemNavigators = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('[data-pc-section="prevbutton"]'))).toBeTruthy();
+            expect(fixture.debugElement.query(By.css('[data-pc-section="nextbutton"]'))).toBeTruthy();
+        });
+
+        it('should remove the thumbnails when showThumbnails is disabled', async () => {
+            expect(fixture.debugElement.query(By.directive(GalleriaThumbnails))).toBeTruthy();
+
+            component.showThumbnails = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.directive(GalleriaThumbnails))).toBeNull();
+        });
+
+        it('should render the new items when value changes', async () => {
+            component.images = mockImages.slice(0, 2);
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.queryAll(By.css('.test-thumbnail-image')).length).toBe(2);
+        });
+
+        it('should shift the thumbnails when activeIndex changes', async () => {
+            const thumbnails = fixture.debugElement.query(By.directive(GalleriaThumbnails)).componentInstance as GalleriaThumbnails;
+            await fixture.whenStable();
+            expect(thumbnails.totalShiftedItems()).toBe(0);
+
+            component.activeIndex = 4;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(thumbnails.totalShiftedItems()).toBe(-2);
+            expect(thumbnails.itemsContainer()?.nativeElement.style.transform).toContain('translate3d(-66.6');
+        });
+
+        it('should keep the shift applied by a thumbnail click', async () => {
+            component.images = [...mockImages, ...mockImages].map((image, index) => ({ ...image, alt: 'Image ' + (index + 1) }));
+            component.numVisible = 4;
+            component.activeIndex = 3;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            const thumbnails = fixture.debugElement.query(By.directive(GalleriaThumbnails)).componentInstance as GalleriaThumbnails;
+            const galleria = fixture.debugElement.query(By.directive(Galleria)).componentInstance as Galleria;
+            expect(thumbnails.totalShiftedItems()).toBe(-2);
+
+            thumbnails.onItemClick(2);
+            await fixture.whenStable();
+
+            expect(galleria.activeIndex()).toBe(2);
+            expect(thumbnails.totalShiftedItems()).toBe(0);
+            expect(thumbnails.itemsContainer()?.nativeElement.style.transform).toContain('translate3d(0%');
+        });
+
+        it('should apply the thumbnails and indicators position classes', async () => {
+            component.showIndicators = true;
+            component.thumbnailsPosition = 'left';
+            component.indicatorsPosition = 'top';
+            component.showIndicatorsOnItem = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const root = fixture.debugElement.query(By.directive(GalleriaContent)).nativeElement as HTMLElement;
+            expect(root.classList.contains('p-galleria-thumbnails-left')).toBe(true);
+            expect(root.classList.contains('p-galleria-indicators-top')).toBe(true);
+            expect(root.classList.contains('p-galleria-inset-indicators')).toBe(true);
+            expect(fixture.debugElement.query(By.css('[data-pc-section="thumbnailprevicon"]')).nativeElement.getAttribute('data-p-icon')).toBe('chevron-up');
+        });
+
+        it('should hide the thumbnail navigators when showThumbnailNavigators is disabled', async () => {
+            expect(fixture.debugElement.query(By.css('[data-pc-section="thumbnailprevbutton"]'))).toBeTruthy();
+
+            component.showThumbnailNavigators = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('[data-pc-section="thumbnailprevbutton"]'))).toBeNull();
+        });
+
+        it('should reflect autoPlay on the content aria-live attribute', async () => {
+            const content = fixture.debugElement.query(By.css('[data-pc-section="content"]')).nativeElement as HTMLElement;
+            expect(content.getAttribute('aria-live')).toBe('off');
+
+            component.autoPlay = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(content.getAttribute('aria-live')).toBe('polite');
+
+            component.autoPlay = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        });
+
+        it('should apply containerClass to the content', async () => {
+            component.containerClass = 'custom-container-class';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const root = fixture.debugElement.query(By.directive(GalleriaContent)).nativeElement as HTMLElement;
+            expect(root.classList.contains('custom-container-class')).toBe(true);
+            expect(root.classList.contains('p-galleria')).toBe(true);
+        });
+
+        it('should disable the item navigators at the bounds unless circular', async () => {
+            component.showItemNavigators = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            const prevButton = fixture.debugElement.query(By.css('[data-pc-section="prevbutton"]')).nativeElement as HTMLElement;
+            expect(prevButton.classList.contains('p-disabled')).toBe(true);
+
+            component.circular = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(prevButton.classList.contains('p-disabled')).toBe(false);
+        });
+
+        it('should apply the hover navigators class when showItemNavigatorsOnHover is enabled', async () => {
+            component.showItemNavigatorsOnHover = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect((fixture.debugElement.query(By.directive(GalleriaContent)).nativeElement as HTMLElement).classList.contains('p-galleria-hover-navigators')).toBe(true);
+        });
+
+        it('should apply verticalThumbnailViewPortHeight when the thumbnails are vertical', async () => {
+            component.thumbnailsPosition = 'left';
+            component.verticalThumbnailViewPortHeight = '400px';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect((fixture.debugElement.query(By.css('[data-pc-section="thumbnailsviewport"]')).nativeElement as HTMLElement).style.height).toBe('400px');
+        });
+
+        it('should apply containerStyle to the content', async () => {
+            component.containerStyle = { 'max-width': '640px' };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect((fixture.debugElement.query(By.directive(GalleriaContent)).nativeElement as HTMLElement).style.maxWidth).toBe('640px');
+        });
+
+        it('should reset d_numVisible when numVisible changes', async () => {
+            const thumbnails = fixture.debugElement.query(By.directive(GalleriaThumbnails)).componentInstance as GalleriaThumbnails;
+            expect(thumbnails.d_numVisible()).toBe(3);
+
+            thumbnails.d_numVisible.set(1);
+            expect(thumbnails.d_numVisible()).toBe(1);
+
+            component.numVisible = 4;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(thumbnails.d_numVisible()).toBe(4);
+        });
+    });
+
+    describe('Fullscreen visibility', () => {
+        let fixture: ComponentFixture<Galleria>;
+        let galleriaInstance: Galleria;
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(Galleria);
+            galleriaInstance = fixture.componentInstance;
+            fixture.componentRef.setInput('value', mockImages);
+            fixture.componentRef.setInput('fullScreen', true);
+            fixture.detectChanges();
+        });
+
+        it('should not render the mask until visible', () => {
+            expect(galleriaInstance.renderMask()).toBe(false);
+            expect(galleriaInstance.renderContent()).toBe(false);
+            expect(fixture.nativeElement.querySelector('[data-pc-section="mask"]')).toBeNull();
+        });
+
+        it('should render the mask and the content when visible becomes true', () => {
+            fixture.componentRef.setInput('maskClass', 'custom-mask-class');
+            fixture.componentRef.setInput('visible', true);
+            fixture.detectChanges();
+
+            expect(fixture.nativeElement.querySelector('[data-pc-section="mask"]').classList.contains('custom-mask-class')).toBe(true);
+            expect(fixture.nativeElement.querySelector('.p-galleria-fullscreen')).toBeTruthy();
+
+            expect(galleriaInstance.maskVisible()).toBe(true);
+            expect(galleriaInstance.renderMask()).toBe(true);
+            expect(galleriaInstance.renderContent()).toBe(true);
+            expect(fixture.nativeElement.querySelector('[data-pc-section="mask"]')).toBeTruthy();
+        });
+
+        it('should keep the mask and the content rendered while leaving', () => {
+            fixture.componentRef.setInput('visible', true);
+            fixture.detectChanges();
+
+            galleriaInstance.onMaskHide();
+
+            expect(galleriaInstance.maskVisible()).toBe(false);
+            expect(galleriaInstance.renderMask()).toBe(true);
+            expect(galleriaInstance.renderContent()).toBe(true);
+        });
+
+        it('should remove the content then the mask once the leave animations are done', () => {
+            fixture.componentRef.setInput('visible', true);
+            fixture.detectChanges();
+            galleriaInstance.onMaskHide();
+
+            galleriaInstance.onAfterLeave();
+            galleriaInstance.onMaskAfterLeave();
+
+            expect(galleriaInstance.renderContent()).toBe(false);
+            expect(galleriaInstance.renderMask()).toBe(false);
+        });
+
+        it('should render the mask again when visible becomes true after a leave', () => {
+            fixture.componentRef.setInput('visible', true);
+            fixture.detectChanges();
+            galleriaInstance.onMaskHide();
+            galleriaInstance.onAfterLeave();
+            galleriaInstance.onMaskAfterLeave();
+
+            galleriaInstance.visible.set(true);
+
+            expect(galleriaInstance.maskVisible()).toBe(true);
+            expect(galleriaInstance.renderMask()).toBe(true);
+            expect(galleriaInstance.renderContent()).toBe(true);
         });
     });
 
@@ -933,19 +1237,13 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const rootElement = ptFixture.nativeElement.querySelector('[data-pc-section="root"]');
-            if (rootElement) {
-                expect(rootElement.classList.contains('custom-root-class')).toBe(true);
-            }
+            expect(rootElement.classList.contains('custom-root-class')).toBe(true);
 
             const contentElement = ptFixture.nativeElement.querySelector('[data-pc-section="content"]');
-            if (contentElement) {
-                expect(contentElement.classList.contains('custom-content-class')).toBe(true);
-            }
+            expect(contentElement.classList.contains('custom-content-class')).toBe(true);
 
             const itemsContainer = ptFixture.nativeElement.querySelector('[data-pc-section="itemscontainer"]');
-            if (itemsContainer) {
-                expect(itemsContainer.classList.contains('custom-items-container-class')).toBe(true);
-            }
+            expect(itemsContainer.classList.contains('custom-items-container-class')).toBe(true);
         });
 
         it('PT Case 2: should accept objects with class, style, and attributes', async () => {
@@ -972,17 +1270,13 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const rootElement = ptFixture.nativeElement.querySelector('[data-pc-section="root"]');
-            if (rootElement) {
-                expect(rootElement.classList.contains('custom-root')).toBe(true);
-                expect(rootElement.style.backgroundColor).toBe('lightblue');
-                expect(rootElement.getAttribute('data-testid')).toBe('galleria-root');
-            }
+            expect(rootElement.classList.contains('custom-root')).toBe(true);
+            expect(rootElement.style.backgroundColor).toBe('lightblue');
+            expect(rootElement.getAttribute('data-testid')).toBe('galleria-root');
 
             const contentElement = ptFixture.nativeElement.querySelector('[data-pc-section="content"]');
-            if (contentElement) {
-                expect(contentElement.classList.contains('custom-content')).toBe(true);
-                expect(contentElement.style.padding).toBe('20px');
-            }
+            expect(contentElement.classList.contains('custom-content')).toBe(true);
+            expect(contentElement.style.padding).toBe('20px');
         });
 
         it('PT Case 3: should accept mixed object and string values', async () => {
@@ -1006,20 +1300,14 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const rootElement = ptFixture.nativeElement.querySelector('[data-pc-section="root"]');
-            if (rootElement) {
-                expect(rootElement.classList.contains('string-root-class')).toBe(true);
-            }
+            expect(rootElement.classList.contains('string-root-class')).toBe(true);
 
             const contentElement = ptFixture.nativeElement.querySelector('[data-pc-section="content"]');
-            if (contentElement) {
-                expect(contentElement.classList.contains('object-content-class')).toBe(true);
-                expect(contentElement.style.border).toBe('1px solid red');
-            }
+            expect(contentElement.classList.contains('object-content-class')).toBe(true);
+            expect(contentElement.style.border).toBe('1px solid red');
 
             const itemsContainer = ptFixture.nativeElement.querySelector('[data-pc-section="itemscontainer"]');
-            if (itemsContainer) {
-                expect(itemsContainer.classList.contains('string-items-container-class')).toBe(true);
-            }
+            expect(itemsContainer.classList.contains('string-items-container-class')).toBe(true);
         });
         // TODO: will be refactored
         // it('PT Case 4: should use instance properties in PT functions', async () => {
@@ -1070,10 +1358,8 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const closeButton = ptFixture.nativeElement.querySelector('[data-pc-section="closebutton"]');
-            if (closeButton) {
-                closeButton.click();
-                expect(clicked).toBe(true);
-            }
+            closeButton.click();
+            expect(clicked).toBe(true);
         });
 
         it('PT Case 6: should support inline PT binding', async () => {
@@ -1094,14 +1380,10 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const rootElement = ptFixture.nativeElement.querySelector('[data-pc-section="root"]');
-            if (rootElement) {
-                expect(rootElement.classList.contains('inline-root')).toBe(true);
-            }
+            expect(rootElement.classList.contains('inline-root')).toBe(true);
 
             const contentElement = ptFixture.nativeElement.querySelector('[data-pc-section="content"]');
-            if (contentElement) {
-                expect(contentElement.classList.contains('inline-content')).toBe(true);
-            }
+            expect(contentElement.classList.contains('inline-content')).toBe(true);
         });
 
         it('PT Case 9: should apply PT to navigation buttons', async () => {
@@ -1130,26 +1412,18 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const prevButton = ptFixture.nativeElement.querySelector('[data-pc-section="prevbutton"]');
-            if (prevButton) {
-                expect(prevButton.classList.contains('custom-prev-button')).toBe(true);
-                expect(prevButton.getAttribute('data-testid')).toBe('prev-btn');
-            }
+            expect(prevButton.classList.contains('custom-prev-button')).toBe(true);
+            expect(prevButton.getAttribute('data-testid')).toBe('prev-btn');
 
             const nextButton = ptFixture.nativeElement.querySelector('[data-pc-section="nextbutton"]');
-            if (nextButton) {
-                expect(nextButton.classList.contains('custom-next-button')).toBe(true);
-                expect(nextButton.getAttribute('data-testid')).toBe('next-btn');
-            }
+            expect(nextButton.classList.contains('custom-next-button')).toBe(true);
+            expect(nextButton.getAttribute('data-testid')).toBe('next-btn');
 
             const prevIcon = ptFixture.nativeElement.querySelector('[data-pc-section="previcon"]');
-            if (prevIcon) {
-                expect(prevIcon.classList.contains('custom-prev-icon')).toBe(true);
-            }
+            expect(prevIcon.classList.contains('custom-prev-icon')).toBe(true);
 
             const nextIcon = ptFixture.nativeElement.querySelector('[data-pc-section="nexticon"]');
-            if (nextIcon) {
-                expect(nextIcon.classList.contains('custom-next-icon')).toBe(true);
-            }
+            expect(nextIcon.classList.contains('custom-next-icon')).toBe(true);
         });
 
         it('PT Case 10: should apply PT to thumbnail elements', async () => {
@@ -1177,30 +1451,20 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const thumbnails = ptFixture.nativeElement.querySelector('[data-pc-section="thumbnails"]');
-            if (thumbnails) {
-                expect(thumbnails.classList.contains('custom-thumbnails')).toBe(true);
-            }
+            expect(thumbnails.classList.contains('custom-thumbnails')).toBe(true);
 
             const thumbnailContent = ptFixture.nativeElement.querySelector('[data-pc-section="thumbnailcontent"]');
-            if (thumbnailContent) {
-                expect(thumbnailContent.classList.contains('custom-thumbnail-content')).toBe(true);
-            }
+            expect(thumbnailContent.classList.contains('custom-thumbnail-content')).toBe(true);
 
             const thumbnailsViewport = ptFixture.nativeElement.querySelector('[data-pc-section="thumbnailsviewport"]');
-            if (thumbnailsViewport) {
-                expect(thumbnailsViewport.classList.contains('custom-thumbnails-viewport')).toBe(true);
-            }
+            expect(thumbnailsViewport.classList.contains('custom-thumbnails-viewport')).toBe(true);
 
             const thumbnailItems = ptFixture.nativeElement.querySelector('[data-pc-section="thumbnailitems"]');
-            if (thumbnailItems) {
-                expect(thumbnailItems.classList.contains('custom-thumbnail-items')).toBe(true);
-            }
+            expect(thumbnailItems.classList.contains('custom-thumbnail-items')).toBe(true);
 
             const thumbnailItem = ptFixture.nativeElement.querySelector('[data-pc-section="thumbnailitem"]');
-            if (thumbnailItem) {
-                expect(thumbnailItem.classList.contains('custom-thumbnail-item')).toBe(true);
-                expect(thumbnailItem.getAttribute('data-item')).toBe('true');
-            }
+            expect(thumbnailItem.classList.contains('custom-thumbnail-item')).toBe(true);
+            expect(thumbnailItem.getAttribute('data-item')).toBe('true');
         });
 
         it('PT Case 11: should apply PT to indicator elements', async () => {
@@ -1225,20 +1489,14 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const indicatorList = ptFixture.nativeElement.querySelector('[data-pc-section="indicatorlist"]');
-            if (indicatorList) {
-                expect(indicatorList.classList.contains('custom-indicator-list')).toBe(true);
-            }
+            expect(indicatorList.classList.contains('custom-indicator-list')).toBe(true);
 
             const indicator = ptFixture.nativeElement.querySelector('[data-pc-section="indicator"]');
-            if (indicator) {
-                expect(indicator.classList.contains('custom-indicator')).toBe(true);
-                expect(indicator.getAttribute('data-indicator')).toBe('true');
-            }
+            expect(indicator.classList.contains('custom-indicator')).toBe(true);
+            expect(indicator.getAttribute('data-indicator')).toBe('true');
 
             const indicatorButton = ptFixture.nativeElement.querySelector('[data-pc-section="indicatorbutton"]');
-            if (indicatorButton) {
-                expect(indicatorButton.classList.contains('custom-indicator-button')).toBe(true);
-            }
+            expect(indicatorButton.classList.contains('custom-indicator-button')).toBe(true);
         });
 
         it('PT Case 12: should apply PT to fullscreen mask and close button', async () => {
@@ -1255,9 +1513,7 @@ describe('Galleria', () => {
                     style: { backgroundColor: 'rgba(0,0,0,0.8)' }
                 },
                 closeButton: 'custom-close-button',
-                closeIcon: 'custom-close-icon',
-                header: 'custom-header',
-                footer: 'custom-footer'
+                closeIcon: 'custom-close-icon'
             });
             ptFixture.componentRef.setInput('value', mockImages);
             ptFixture.componentRef.setInput('fullScreen', true);
@@ -1266,30 +1522,14 @@ describe('Galleria', () => {
             await ptFixture.whenStable();
 
             const mask = ptFixture.nativeElement.querySelector('[data-pc-section="mask"]');
-            if (mask) {
-                expect(mask.classList.contains('custom-mask')).toBe(true);
-                expect(mask.style.backgroundColor).toBe('rgba(0, 0, 0, 0.8)');
-            }
+            expect(mask.classList.contains('custom-mask')).toBe(true);
+            expect(mask.style.backgroundColor).toBe('rgba(0, 0, 0, 0.8)');
 
             const closeButton = ptFixture.nativeElement.querySelector('[data-pc-section="closebutton"]');
-            if (closeButton) {
-                expect(closeButton.classList.contains('custom-close-button')).toBe(true);
-            }
+            expect(closeButton.classList.contains('custom-close-button')).toBe(true);
 
             const closeIcon = ptFixture.nativeElement.querySelector('[data-pc-section="closeicon"]');
-            if (closeIcon) {
-                expect(closeIcon.classList.contains('custom-close-icon')).toBe(true);
-            }
-
-            const header = ptFixture.nativeElement.querySelector('[data-pc-section="header"]');
-            if (header) {
-                expect(header.classList.contains('custom-header')).toBe(true);
-            }
-
-            const footer = ptFixture.nativeElement.querySelector('[data-pc-section="footer"]');
-            if (footer) {
-                expect(footer.classList.contains('custom-footer')).toBe(true);
-            }
+            expect(closeIcon.classList.contains('custom-close-icon')).toBe(true);
         });
     });
 });
@@ -1302,7 +1542,7 @@ describe('Galleria', () => {
     standalone: true,
     imports: [GalleriaModule, SharedModule],
     template: `
-        <p-galleria [value]="items">
+        <p-galleria [value]="items" [showIndicators]="showIndicators">
             <ng-template #indicator>ind</ng-template>
             <ng-template #closeicon>cl</ng-template>
             <ng-template #previousthumbnailicon>pt</ng-template>
@@ -1315,6 +1555,7 @@ describe('Galleria', () => {
 })
 class GalleriaQueryApiHostComponent {
     items = [{ itemImageSrc: 'a.png' }];
+    showIndicators = false;
 }
 
 describe('Galleria Signal Query API', () => {
@@ -1350,7 +1591,7 @@ describe('GalleriaContent', () => {
         await TestBed.resetTestingModule();
         await TestBed.configureTestingModule({
             imports: [CommonModule, GalleriaModule, SharedModule, PrimeTemplate],
-            providers: [provideZonelessChangeDetection(), { provide: Galleria, useValue: {} as unknown as Galleria }]
+            providers: [provideZonelessChangeDetection(), { provide: Galleria, useValue: { id: () => undefined } as unknown as Galleria }]
         }).compileComponents();
     });
 
@@ -1378,19 +1619,19 @@ describe('GalleriaContent', () => {
     it('should emit activeItemChange when onActiveIndexChange is called with a new index', () => {
         const fixture = TestBed.createComponent(GalleriaContent);
         const instance = fixture.componentInstance;
-        instance.activeIndex = 0;
+        fixture.componentRef.setInput('activeIndex', 0);
 
         vi.spyOn(instance.activeItemChange, 'emit');
         instance.onActiveIndexChange(3);
 
         expect(instance.activeItemChange.emit).toHaveBeenCalledWith(3);
-        expect(instance.activeIndex).toBe(3);
+        expect(instance.activeIndex()).toBe(3);
     });
 
     it('should not emit activeItemChange when onActiveIndexChange is called with the same index', () => {
         const fixture = TestBed.createComponent(GalleriaContent);
         const instance = fixture.componentInstance;
-        instance.activeIndex = 2;
+        fixture.componentRef.setInput('activeIndex', 2);
 
         vi.spyOn(instance.activeItemChange, 'emit');
         instance.onActiveIndexChange(2);
@@ -1404,19 +1645,16 @@ describe('GalleriaItem', () => {
         await TestBed.resetTestingModule();
         await TestBed.configureTestingModule({
             imports: [CommonModule, GalleriaModule, SharedModule, PrimeTemplate],
-            providers: [provideZonelessChangeDetection(), { provide: Galleria, useValue: {} as unknown as Galleria }]
+            providers: [provideZonelessChangeDetection(), { provide: Galleria, useValue: { id: () => undefined } as unknown as Galleria }]
         }).compileComponents();
     });
 
-    function createInstance() {
-        return TestBed.createComponent(GalleriaItem).componentInstance;
-    }
-
     it('should emit onActiveIndexChange when navigating to the next item', () => {
-        const instance = createInstance();
-        instance.value = mockImages;
-        instance.activeIndex = 0;
-        instance.circular = false;
+        const fixture = TestBed.createComponent(GalleriaItem);
+        const instance = fixture.componentInstance;
+        fixture.componentRef.setInput('value', mockImages);
+        fixture.componentRef.setInput('activeIndex', 0);
+        fixture.componentRef.setInput('circular', false);
 
         vi.spyOn(instance.onActiveIndexChange, 'emit');
         instance.next();
@@ -1424,20 +1662,55 @@ describe('GalleriaItem', () => {
         expect(instance.onActiveIndexChange.emit).toHaveBeenCalledWith(1);
     });
 
-    it('should emit startSlideShow when autoPlay changes to true', () => {
-        const instance = createInstance();
-
+    it('should emit startSlideShow when autoPlay changes to true and stopSlideShow when it changes back to false', () => {
+        const galleriaFixture = TestBed.createComponent(Galleria);
+        galleriaFixture.componentRef.setInput('value', mockImages);
+        galleriaFixture.detectChanges();
+        const instance = galleriaFixture.debugElement.query(By.directive(GalleriaItem)).componentInstance as GalleriaItem;
         vi.spyOn(instance.startSlideShow, 'emit');
-        instance.onChanges({
-            autoPlay: { currentValue: true, previousValue: false, firstChange: true, isFirstChange: () => true }
-        } as any);
+        vi.spyOn(instance.stopSlideShow, 'emit');
+
+        galleriaFixture.componentRef.setInput('autoPlay', true);
+        galleriaFixture.detectChanges();
 
         expect(instance.startSlideShow.emit).toHaveBeenCalledWith(undefined);
+        expect(instance.stopSlideShow.emit).not.toHaveBeenCalled();
+
+        galleriaFixture.componentRef.setInput('autoPlay', false);
+        galleriaFixture.detectChanges();
+
+        expect(instance.stopSlideShow.emit).toHaveBeenCalledWith(undefined);
+    });
+
+    it('should clear the slideshow interval when the content is destroyed', () => {
+        const galleriaFixture = TestBed.createComponent(Galleria);
+        galleriaFixture.componentRef.setInput('value', mockImages);
+        galleriaFixture.componentRef.setInput('autoPlay', true);
+        galleriaFixture.detectChanges();
+        const content = galleriaFixture.debugElement.query(By.directive(GalleriaContent)).componentInstance as GalleriaContent;
+        const interval = content.interval();
+        expect(interval).toBeTruthy();
+        const clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval');
+
+        galleriaFixture.destroy();
+
+        expect(clearIntervalSpy).toHaveBeenCalledWith(interval);
+        clearIntervalSpy.mockRestore();
+    });
+
+    it('should stop the slideshow on the first run when autoPlay is disabled', () => {
+        const galleriaFixture = TestBed.createComponent(Galleria);
+        galleriaFixture.componentRef.setInput('value', mockImages);
+        galleriaFixture.detectChanges();
+        const content = galleriaFixture.debugElement.query(By.directive(GalleriaContent)).componentInstance as GalleriaContent;
+
+        expect(content.slideShowActive()).toBe(false);
     });
 
     it('should emit stopSlideShow via stopTheSlideShow when the slideshow is active', () => {
-        const instance = createInstance();
-        instance.slideShowActive = true;
+        const fixture = TestBed.createComponent(GalleriaItem);
+        const instance = fixture.componentInstance;
+        fixture.componentRef.setInput('slideShowActive', true);
 
         vi.spyOn(instance.stopSlideShow, 'emit');
         instance.stopTheSlideShow();
@@ -1451,28 +1724,27 @@ describe('GalleriaThumbnails', () => {
         await TestBed.resetTestingModule();
         await TestBed.configureTestingModule({
             imports: [CommonModule, GalleriaModule, SharedModule, PrimeTemplate],
-            providers: [provideZonelessChangeDetection(), { provide: Galleria, useValue: {} as unknown as Galleria }]
+            providers: [provideZonelessChangeDetection(), { provide: Galleria, useValue: { id: () => undefined } as unknown as Galleria }]
         }).compileComponents();
     });
 
-    function createInstance() {
-        return TestBed.createComponent(GalleriaThumbnails).componentInstance;
-    }
-
     it('should emit onActiveIndexChange when a thumbnail item is clicked', () => {
-        const instance = createInstance();
-        instance.value = mockImages;
-        instance.activeIndex = 0;
+        const fixture = TestBed.createComponent(GalleriaThumbnails);
+        const instance = fixture.componentInstance;
+        fixture.componentRef.setInput('value', mockImages);
+        fixture.componentRef.setInput('activeIndex', 0);
 
         vi.spyOn(instance.onActiveIndexChange, 'emit');
         instance.onItemClick(2);
 
         expect(instance.onActiveIndexChange.emit).toHaveBeenCalledWith(2);
+        expect(instance.activeIndex()).toBe(2);
     });
 
     it('should emit stopSlideShow via stopTheSlideShow when the slideshow is active', () => {
-        const instance = createInstance();
-        instance.slideShowActive = true;
+        const fixture = TestBed.createComponent(GalleriaThumbnails);
+        const instance = fixture.componentInstance;
+        fixture.componentRef.setInput('slideShowActive', true);
 
         vi.spyOn(instance.stopSlideShow, 'emit');
         instance.stopTheSlideShow();

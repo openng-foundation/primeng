@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, forwardRef, inject, InjectionToken, Input, NgModule, numberAttribute, signal, ViewEncapsulation, output } from '@angular/core';
+import { afterEveryRender, booleanAttribute, ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, NgModule, numberAttribute, signal, ViewEncapsulation, output } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { $dt } from '@openng/optimus-ui-styled';
 import { SharedModule } from '@openng/optimus-ui/api';
@@ -9,8 +9,6 @@ import { BindModule } from '@openng/optimus-ui/bind';
 import { VoidListener } from '@openng/optimus-ui/ts-helpers';
 import { KnobPassThrough } from '@openng/optimus-ui/types/knob';
 import { KnobStyle } from './style/knobstyle';
-
-const KNOB_INSTANCE = new InjectionToken<Knob>('KNOB_INSTANCE');
 
 export const KNOB_VALUE_ACCESSOR: any = {
     provide: NG_VALUE_ACCESSOR,
@@ -23,133 +21,128 @@ export const KNOB_VALUE_ACCESSOR: any = {
  */
 @Component({
     selector: 'p-knob',
-    standalone: true,
     imports: [SharedModule, BindModule],
     template: `
         <svg
             viewBox="0 0 100 100"
             role="slider"
-            [style.width]="size + 'px'"
-            [style.height]="size + 'px'"
+            [style.width]="size() + 'px'"
+            [style.height]="size() + 'px'"
             (click)="onClick($event)"
             (keydown)="onKeyDown($event)"
             (mousedown)="onMouseDown($event)"
             (mouseup)="onMouseUp($event)"
             (touchstart)="onTouchStart($event)"
             (touchend)="onTouchEnd($event)"
-            [attr.aria-valuemin]="min"
-            [attr.aria-valuemax]="max"
+            [attr.aria-valuemin]="min()"
+            [attr.aria-valuemax]="max()"
             [attr.required]="required() ? '' : undefined"
-            [attr.aria-valuenow]="_value"
-            [attr.aria-labelledby]="ariaLabelledBy"
-            [attr.aria-label]="ariaLabel"
-            [attr.tabindex]="readonly || $disabled() ? -1 : tabindex"
+            [attr.aria-valuenow]="_value()"
+            [attr.aria-labelledby]="ariaLabelledBy()"
+            [attr.aria-label]="ariaLabel()"
+            [attr.tabindex]="readonly() || $disabled() ? -1 : tabindex()"
             [pBind]="ptm('svg')"
         >
-            <path [attr.d]="rangePath()" [attr.stroke-width]="strokeWidth" [attr.stroke]="rangeColor" [class]="cx('range')" [pBind]="ptm('range')"></path>
-            <path [attr.d]="valuePath()" [attr.stroke-width]="strokeWidth" [attr.stroke]="valueColor" [class]="cx('value')" [pBind]="ptm('value')"></path>
-            @if (showValue) {
-                <text [attr.x]="50" [attr.y]="57" text-anchor="middle" [attr.fill]="textColor" [class]="cx('text')" [attr.name]="name()" [pBind]="ptm('text')">
+            <path [attr.d]="rangePath()" [attr.stroke-width]="strokeWidth()" [attr.stroke]="rangeColor()" [class]="cx('range')" [pBind]="ptm('range')"></path>
+            <path [attr.d]="valuePath()" [attr.stroke-width]="strokeWidth()" [attr.stroke]="valueColor()" [class]="cx('value')" [pBind]="ptm('value')"></path>
+            @if (showValue()) {
+                <text [attr.x]="50" [attr.y]="57" text-anchor="middle" [attr.fill]="textColor()" [class]="cx('text')" [attr.name]="name()" [pBind]="ptm('text')">
                     {{ valueToDisplay() }}
                 </text>
             }
         </svg>
     `,
-    providers: [KNOB_VALUE_ACCESSOR, KnobStyle, { provide: KNOB_INSTANCE, useExisting: Knob }, { provide: PARENT_INSTANCE, useExisting: Knob }],
+    providers: [KNOB_VALUE_ACCESSOR, KnobStyle, { provide: PARENT_INSTANCE, useExisting: Knob }],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[class]': "cn(cx('root'), styleClass)"
+        '[class]': "cx('root')"
     },
     hostDirectives: [Bind]
 })
 export class Knob extends BaseEditableHolder<KnobPassThrough> {
     componentName = 'Knob';
 
-    $pcKnob: Knob | undefined = inject(KNOB_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
     }
 
-    /**
-     * Style class of the component.
-     * @deprecated since v20.0.0, use `class` instead.
-     * @group Props
-     */
-    @Input() styleClass: string | undefined;
     /**
      * Defines a string that labels the input for accessibility.
      * @group Props
      */
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>(undefined);
     /**
      * Specifies one or more IDs in the DOM that labels the input field.
      * @group Props
      */
-    @Input() ariaLabelledBy: string | undefined;
+    readonly ariaLabelledBy = input<string | undefined>(undefined);
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) tabindex: number = 0;
+    readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
     /**
      * Background of the value.
      * @group Props
      */
-    @Input() valueColor: string = $dt('knob.value.background').variable;
+    readonly valueColor = input<string>($dt('knob.value.background').variable);
     /**
      * Background color of the range.
      * @group Props
      */
-    @Input() rangeColor: string = $dt('knob.range.background').variable;
+    readonly rangeColor = input<string>($dt('knob.range.background').variable);
     /**
      * Color of the value text.
      * @group Props
      */
-    @Input() textColor: string = $dt('knob.text.color').variable;
+    readonly textColor = input<string>($dt('knob.text.color').variable);
     /**
      * Template string of the value.
      * @group Props
      */
-    @Input() valueTemplate: string = '{value}';
+    readonly valueTemplate = input<string>('{value}');
     /**
      * Size of the component in pixels.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) size: number = 100;
+    readonly size = input<number, unknown>(100, { transform: numberAttribute });
     /**
      * Mininum boundary value.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) min: number = 0;
+    readonly min = input<number, unknown>(0, { transform: numberAttribute });
     /**
      * Maximum boundary value.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) max: number = 100;
+    readonly max = input<number, unknown>(100, { transform: numberAttribute });
     /**
      * Step factor to increment/decrement the value.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) step: number = 1;
+    readonly step = input<number, unknown>(1, { transform: numberAttribute });
     /**
      * Width of the knob stroke.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) strokeWidth: number = 14;
+    readonly strokeWidth = input<number, unknown>(14, { transform: numberAttribute });
     /**
      * Whether the show the value inside the knob.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showValue: boolean = true;
+    readonly showValue = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * When present, it specifies that the component value cannot be edited.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) readonly: boolean = false;
+    readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Callback to invoke on value change.
      * @param {number} value - New value.
@@ -169,13 +162,13 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
 
     value = signal<number>(0);
 
-    windowMouseMoveListener: VoidListener;
+    windowMouseMoveListener = signal<VoidListener>(undefined);
 
-    windowMouseUpListener: VoidListener;
+    windowMouseUpListener = signal<VoidListener>(undefined);
 
-    windowTouchMoveListener: VoidListener;
+    windowTouchMoveListener = signal<VoidListener>(undefined);
 
-    windowTouchEndListener: VoidListener;
+    windowTouchEndListener = signal<VoidListener>(undefined);
 
     _componentStyle = inject(KnobStyle);
 
@@ -184,14 +177,14 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     onClick(event: MouseEvent) {
-        if (!this.$disabled() && !this.readonly) {
+        if (!this.$disabled() && !this.readonly()) {
             this.updateValue(event.offsetX, event.offsetY);
         }
     }
 
     updateValue(offsetX: number, offsetY: number) {
-        let dx = offsetX - this.size / 2;
-        let dy = this.size / 2 - offsetY;
+        let dx = offsetX - this.size() / 2;
+        let dy = this.size() / 2 - offsetY;
         let angle = Math.atan2(dy, dx);
         let start = -Math.PI / 2 - Math.PI / 6;
         this.updateModel(angle, start);
@@ -199,11 +192,11 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
 
     updateModel(angle: number, start: number) {
         let mappedValue;
-        if (angle > this.maxRadians) mappedValue = this.mapRange(angle, this.minRadians, this.maxRadians, this.min, this.max);
-        else if (angle < start) mappedValue = this.mapRange(angle + 2 * Math.PI, this.minRadians, this.maxRadians, this.min, this.max);
+        if (angle > this.maxRadians) mappedValue = this.mapRange(angle, this.minRadians, this.maxRadians, this.min(), this.max());
+        else if (angle < start) mappedValue = this.mapRange(angle + 2 * Math.PI, this.minRadians, this.maxRadians, this.min(), this.max());
         else return;
 
-        let newValue = Math.round((mappedValue - this.min) / this.step) * this.step + this.min;
+        let newValue = Math.round((mappedValue - this.min()) / this.step()) * this.step() + this.min();
 
         this.value.set(newValue);
         this.writeModelValue(this.value());
@@ -212,61 +205,61 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     onMouseDown(event: MouseEvent) {
-        if (!this.$disabled() && !this.readonly) {
+        if (!this.$disabled() && !this.readonly()) {
             const window = this.document.defaultView || 'window';
-            this.windowMouseMoveListener = this.renderer.listen(window, 'mousemove', this.onMouseMove.bind(this));
-            this.windowMouseUpListener = this.renderer.listen(window, 'mouseup', this.onMouseUp.bind(this));
+            this.windowMouseMoveListener.set(this.renderer.listen(window, 'mousemove', this.onMouseMove.bind(this)));
+            this.windowMouseUpListener.set(this.renderer.listen(window, 'mouseup', this.onMouseUp.bind(this)));
             event.preventDefault();
         }
     }
 
     onMouseUp(event: MouseEvent) {
-        if (!this.$disabled() && !this.readonly) {
-            if (this.windowMouseMoveListener) {
-                this.windowMouseMoveListener();
-                this.windowMouseUpListener = null;
+        if (!this.$disabled() && !this.readonly()) {
+            if (this.windowMouseMoveListener()) {
+                this.windowMouseMoveListener()?.();
+                this.windowMouseUpListener.set(null);
             }
 
-            if (this.windowMouseUpListener) {
-                this.windowMouseUpListener();
-                this.windowMouseMoveListener = null;
+            if (this.windowMouseUpListener()) {
+                this.windowMouseUpListener()?.();
+                this.windowMouseMoveListener.set(null);
             }
             event.preventDefault();
         }
     }
 
     onTouchStart(event: TouchEvent) {
-        if (!this.$disabled() && !this.readonly) {
+        if (!this.$disabled() && !this.readonly()) {
             const window = this.document.defaultView || 'window';
-            this.windowTouchMoveListener = this.renderer.listen(window, 'touchmove', this.onTouchMove.bind(this));
-            this.windowTouchEndListener = this.renderer.listen(window, 'touchend', this.onTouchEnd.bind(this));
+            this.windowTouchMoveListener.set(this.renderer.listen(window, 'touchmove', this.onTouchMove.bind(this)));
+            this.windowTouchEndListener.set(this.renderer.listen(window, 'touchend', this.onTouchEnd.bind(this)));
             event.preventDefault();
         }
     }
 
     onTouchEnd(event: TouchEvent) {
-        if (!this.$disabled() && !this.readonly) {
-            if (this.windowTouchMoveListener) {
-                this.windowTouchMoveListener();
+        if (!this.$disabled() && !this.readonly()) {
+            if (this.windowTouchMoveListener()) {
+                this.windowTouchMoveListener()?.();
             }
-            if (this.windowTouchEndListener) {
-                this.windowTouchEndListener();
+            if (this.windowTouchEndListener()) {
+                this.windowTouchEndListener()?.();
             }
-            this.windowTouchMoveListener = null;
-            this.windowTouchEndListener = null;
+            this.windowTouchMoveListener.set(null);
+            this.windowTouchEndListener.set(null);
             event.preventDefault();
         }
     }
 
     onMouseMove(event: MouseEvent) {
-        if (!this.$disabled() && !this.readonly) {
+        if (!this.$disabled() && !this.readonly()) {
             this.updateValue(event.offsetX, event.offsetY);
             event.preventDefault();
         }
     }
 
     onTouchMove(event: Event) {
-        if (!this.$disabled() && !this.readonly && event instanceof TouchEvent && event.touches.length === 1) {
+        if (!this.$disabled() && !this.readonly() && event instanceof TouchEvent && event.touches.length === 1) {
             const rect = this.el.nativeElement.children[0].getBoundingClientRect();
             const touch = event.targetTouches.item(0);
             if (touch) {
@@ -278,8 +271,8 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     updateModelValue(newValue) {
-        if (newValue > this.max) this.value.set(this.max);
-        else if (newValue < this.min) this.value.set(this.min);
+        if (newValue > this.max()) this.value.set(this.max());
+        else if (newValue < this.min()) this.value.set(this.min());
         else this.value.set(newValue);
 
         this.writeModelValue(this.value());
@@ -288,13 +281,13 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     }
 
     onKeyDown(event: KeyboardEvent) {
-        if (!this.$disabled() && !this.readonly) {
+        if (!this.$disabled() && !this.readonly()) {
             switch (event.code) {
                 case 'ArrowRight':
 
                 case 'ArrowUp': {
                     event.preventDefault();
-                    this.updateModelValue(this._value + 1);
+                    this.updateModelValue(this._value() + 1);
                     break;
                 }
 
@@ -302,102 +295,72 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
 
                 case 'ArrowDown': {
                     event.preventDefault();
-                    this.updateModelValue(this._value - 1);
+                    this.updateModelValue(this._value() - 1);
                     break;
                 }
 
                 case 'Home': {
                     event.preventDefault();
-                    this.updateModelValue(this.min);
+                    this.updateModelValue(this.min());
 
                     break;
                 }
 
                 case 'End': {
                     event.preventDefault();
-                    this.updateModelValue(this.max);
+                    this.updateModelValue(this.max());
                     break;
                 }
 
                 case 'PageUp': {
                     event.preventDefault();
-                    this.updateModelValue(this._value + 10);
+                    this.updateModelValue(this._value() + 10);
                     break;
                 }
 
                 case 'PageDown': {
                     event.preventDefault();
-                    this.updateModelValue(this._value - 10);
+                    this.updateModelValue(this._value() - 10);
                     break;
                 }
             }
         }
     }
 
-    rangePath() {
-        return `M ${this.minX()} ${this.minY()} A ${this.radius} ${this.radius} 0 1 1 ${this.maxX()} ${this.maxY()}`;
-    }
+    rangePath = computed(() => `M ${this.minX()} ${this.minY()} A ${this.radius} ${this.radius} 0 1 1 ${this.maxX()} ${this.maxY()}`);
 
-    valuePath() {
-        return `M ${this.zeroX()} ${this.zeroY()} A ${this.radius} ${this.radius} 0 ${this.largeArc()} ${this.sweep()} ${this.valueX()} ${this.valueY()}`;
-    }
+    valuePath = computed(() => `M ${this.zeroX()} ${this.zeroY()} A ${this.radius} ${this.radius} 0 ${this.largeArc()} ${this.sweep()} ${this.valueX()} ${this.valueY()}`);
 
-    zeroRadians() {
-        if (this.min > 0 && this.max > 0) return this.mapRange(this.min, this.min, this.max, this.minRadians, this.maxRadians);
-        else return this.mapRange(0, this.min, this.max, this.minRadians, this.maxRadians);
-    }
+    zeroRadians = computed(() => {
+        if (this.min() > 0 && this.max() > 0) return this.mapRange(this.min(), this.min(), this.max(), this.minRadians, this.maxRadians);
+        else return this.mapRange(0, this.min(), this.max(), this.minRadians, this.maxRadians);
+    });
 
-    valueRadians() {
-        return this.mapRange(this._value, this.min, this.max, this.minRadians, this.maxRadians);
-    }
+    valueRadians = computed(() => this.mapRange(this._value(), this.min(), this.max(), this.minRadians, this.maxRadians));
 
-    minX() {
-        return this.midX + Math.cos(this.minRadians) * this.radius;
-    }
+    minX = computed(() => this.midX + Math.cos(this.minRadians) * this.radius);
 
-    minY() {
-        return this.midY - Math.sin(this.minRadians) * this.radius;
-    }
+    minY = computed(() => this.midY - Math.sin(this.minRadians) * this.radius);
 
-    maxX() {
-        return this.midX + Math.cos(this.maxRadians) * this.radius;
-    }
+    maxX = computed(() => this.midX + Math.cos(this.maxRadians) * this.radius);
 
-    maxY() {
-        return this.midY - Math.sin(this.maxRadians) * this.radius;
-    }
+    maxY = computed(() => this.midY - Math.sin(this.maxRadians) * this.radius);
 
-    zeroX() {
-        return this.midX + Math.cos(this.zeroRadians()) * this.radius;
-    }
+    zeroX = computed(() => this.midX + Math.cos(this.zeroRadians()) * this.radius);
 
-    zeroY() {
-        return this.midY - Math.sin(this.zeroRadians()) * this.radius;
-    }
+    zeroY = computed(() => this.midY - Math.sin(this.zeroRadians()) * this.radius);
 
-    valueX() {
-        return this.midX + Math.cos(this.valueRadians()) * this.radius;
-    }
+    valueX = computed(() => this.midX + Math.cos(this.valueRadians()) * this.radius);
 
-    valueY() {
-        return this.midY - Math.sin(this.valueRadians()) * this.radius;
-    }
+    valueY = computed(() => this.midY - Math.sin(this.valueRadians()) * this.radius);
 
-    largeArc() {
-        return Math.abs(this.zeroRadians() - this.valueRadians()) < Math.PI ? 0 : 1;
-    }
+    largeArc = computed(() => (Math.abs(this.zeroRadians() - this.valueRadians()) < Math.PI ? 0 : 1));
 
-    sweep() {
-        return this.valueRadians() > this.zeroRadians() ? 0 : 1;
-    }
+    sweep = computed(() => (this.valueRadians() > this.zeroRadians() ? 0 : 1));
 
-    valueToDisplay() {
-        return this.valueTemplate.replace('{value}', this._value.toString());
-    }
+    valueToDisplay = computed(() => this.valueTemplate().replace('{value}', this._value().toString()));
 
-    get _value(): number {
-        return this.value() != null ? this.value() : this.min;
-    }
+    _value = computed<number>(() => (this.value() != null ? this.value() : this.min()));
 
     /**
      * @override
@@ -408,7 +371,6 @@ export class Knob extends BaseEditableHolder<KnobPassThrough> {
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
         this.value.set(value);
         setModelValue(this.value());
-        this.cd.markForCheck();
     }
 }
 

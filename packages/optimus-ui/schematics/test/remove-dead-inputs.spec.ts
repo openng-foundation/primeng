@@ -126,6 +126,17 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-galleria [value]="images" [numVisible]="5"></p-galleria>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-splitbutton and its aliases', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-splitbutton label="Save" showTransitionOptions=".3s" [model]="items"></p-splitbutton>\n<p-splitButton label="Save" [hideTransitionOptions]="hide"></p-splitButton>\n<p-split-button showTransitionOptions=".3s" hideTransitionOptions=".1s" label="Save"></p-split-button>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(
+            `<p-splitbutton label="Save" [model]="items"></p-splitbutton>\n<p-splitButton label="Save"></p-splitButton>\n<p-split-button label="Save"></p-split-button>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        );
+    });
+
     it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

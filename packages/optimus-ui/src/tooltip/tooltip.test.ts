@@ -794,6 +794,9 @@ describe('Tooltip', () => {
         beforeEach(() => {
             fixture = TestBed.createComponent(TestMotionTooltipComponent);
             component = fixture.componentInstance;
+            // Test files share one page, so earlier ones can leave it scrolled or taller than the
+            // viewport. Pinning the host to the viewport keeps every side of the target in bounds.
+            fixture.nativeElement.style.cssText = 'position: fixed; top: 0; left: 0';
             fixture.detectChanges();
 
             const debugElement = fixture.debugElement.query(By.directive(Tooltip));

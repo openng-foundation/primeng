@@ -58,7 +58,7 @@
   <button pBadge [value]="count" [severity]="severity"></button>
   ```
 
-- **Changed**: a `badgeSize` change after the first render now updates the size classes of the rendered badge (previously only a change of the deprecated `size` did).
+- **Changed**: a `badgeSize` change after the first render now updates the size classes of the rendered badge (previously only a change of the deprecated `size` did). The badge keeps exactly one size class, including for `small`; `badgeSize` wins over the deprecated `size` when both are set.
 
 - **Changed**: the internal state member `badgeEl` is now a signal (`.badgeEl` → `.badgeEl()`). The `onChanges` and `onAfterViewInit` methods were removed; the badge is rendered after the first render and updated by effects when an input changes.
 

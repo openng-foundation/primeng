@@ -186,30 +186,11 @@ export class BadgeDirective extends BaseComponent {
             return;
         }
 
-        if (this.badgeSize()) {
-            if (this.badgeSize() === 'large') {
-                addClass(badge, 'p-badge-lg');
-                removeClass(badge, 'p-badge-xl');
-            }
+        const size = this.badgeSize() || this.size();
 
-            if (this.badgeSize() === 'xlarge') {
-                addClass(badge, 'p-badge-xl');
-                removeClass(badge, 'p-badge-lg');
-            }
-        } else if (this.size() && !this.badgeSize()) {
-            if (this.size() === 'large') {
-                addClass(badge, 'p-badge-lg');
-                removeClass(badge, 'p-badge-xl');
-            }
-
-            if (this.size() === 'xlarge') {
-                addClass(badge, 'p-badge-xl');
-                removeClass(badge, 'p-badge-lg');
-            }
-        } else {
-            removeClass(badge, 'p-badge-lg');
-            removeClass(badge, 'p-badge-xl');
-        }
+        badge.classList.toggle('p-badge-sm', size === 'small');
+        badge.classList.toggle('p-badge-lg', size === 'large');
+        badge.classList.toggle('p-badge-xl', size === 'xlarge');
     }
 
     private renderBadgeContent(): void {

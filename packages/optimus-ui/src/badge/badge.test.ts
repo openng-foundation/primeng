@@ -613,6 +613,37 @@ describe('Badge', () => {
                 expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-xl')).toBe(true);
             });
 
+            it('should keep a single size class when badgeSize changes to and from small', async () => {
+                const badgeSizeFixture = TestBed.createComponent(TestDirectiveBadgeSizeBadgeComponent);
+                badgeSizeFixture.componentInstance.badgeSize = 'large';
+                badgeSizeFixture.changeDetectorRef.markForCheck();
+                await badgeSizeFixture.whenStable();
+
+                const hostElement = badgeSizeFixture.debugElement.query(By.directive(BadgeDirective)).nativeElement;
+
+                badgeSizeFixture.componentInstance.badgeSize = 'small';
+                badgeSizeFixture.changeDetectorRef.markForCheck();
+                await badgeSizeFixture.whenStable();
+
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-sm')).toBe(true);
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-lg')).toBe(false);
+
+                badgeSizeFixture.componentInstance.badgeSize = 'xlarge';
+                badgeSizeFixture.changeDetectorRef.markForCheck();
+                await badgeSizeFixture.whenStable();
+
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-sm')).toBe(false);
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-xl')).toBe(true);
+
+                badgeSizeFixture.componentInstance.badgeSize = undefined;
+                badgeSizeFixture.changeDetectorRef.markForCheck();
+                await badgeSizeFixture.whenStable();
+
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-sm')).toBe(false);
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-lg')).toBe(false);
+                expect(hostElement.querySelector('.p-badge')?.classList.contains('p-badge-xl')).toBe(false);
+            });
+
             it('should log the deprecation message when size is bound', async () => {
                 const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
                 const deprecatedFixture = TestBed.createComponent(TestDeprecatedSizeBadgeComponent);

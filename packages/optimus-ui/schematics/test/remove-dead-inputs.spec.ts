@@ -126,6 +126,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-galleria [value]="images" [numVisible]="5"></p-galleria>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-confirmpopup', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-confirmpopup key="delete" showTransitionOptions=".3s" [hideTransitionOptions]="hide" [autoZIndex]="false"></p-confirmpopup>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-confirmpopup key="delete" [autoZIndex]="false"></p-confirmpopup>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
+    });
+
     it('removes labelPosition/min/max from p-meterGroupLabel and its alias', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

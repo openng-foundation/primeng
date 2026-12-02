@@ -1,5 +1,6 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
 import {
+    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     ChangeDetectorRef,
@@ -9,9 +10,8 @@ import {
     ElementRef,
     HostListener,
     inject,
-    InjectionToken,
     input,
-    Input,
+    isSignal,
     NgModule,
     numberAttribute,
     Renderer2,
@@ -38,17 +38,14 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { Subject, Subscription } from 'rxjs';
 import { ConfirmPopupStyle } from './style/confirmpopupstyle';
 
-const CONFIRMPOPUP_INSTANCE = new InjectionToken<ConfirmPopup>('CONFIRMPOPUP_INSTANCE');
-
 /**
  * ConfirmPopup displays a confirmation overlay displayed relatively to its target.
  * @group Components
  */
 @Component({
     selector: 'p-confirmpopup',
-    standalone: true,
     imports: [CommonModule, SharedModule, ButtonModule, FocusTrap, Bind, MotionModule],
-    providers: [ConfirmPopupStyle, { provide: CONFIRMPOPUP_INSTANCE, useExisting: ConfirmPopup }, { provide: PARENT_INSTANCE, useExisting: ConfirmPopup }],
+    providers: [ConfirmPopupStyle, { provide: PARENT_INSTANCE, useExisting: ConfirmPopup }],
     hostDirectives: [Bind],
     template: `
         @if (render()) {
@@ -61,22 +58,22 @@ const CONFIRMPOPUP_INSTANCE = new InjectionToken<ConfirmPopup>('CONFIRMPOPUP_INS
                 (pMotionOnAfterLeave)="onAfterLeave()"
                 pFocusTrap
                 [pBind]="ptm('root')"
-                [class]="cn(cx('root'), styleClass)"
-                [ngStyle]="style"
+                [class]="cn(cx('root'), styleClass())"
+                [ngStyle]="style()"
                 role="alertdialog"
                 (click)="onOverlayClick($event)"
             >
-                <ng-container *ngIf="headlessTemplate() || _headlessTemplate; else notHeadless">
-                    <ng-container *ngTemplateOutlet="headlessTemplate() || _headlessTemplate; context: { $implicit: confirmation }"></ng-container>
+                <ng-container *ngIf="headlessTemplate() || _headlessTemplate(); else notHeadless">
+                    <ng-container *ngTemplateOutlet="headlessTemplate() || _headlessTemplate(); context: { $implicit: confirmation() }"></ng-container>
                 </ng-container>
                 <ng-template #notHeadless>
                     <div #content [pBind]="ptm('content')" [class]="cx('content')">
-                        <ng-container *ngIf="contentTemplate() || _contentTemplate; else withoutContentTemplate">
-                            <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate; context: { $implicit: confirmation }"></ng-container>
+                        <ng-container *ngIf="contentTemplate() || _contentTemplate(); else withoutContentTemplate">
+                            <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate(); context: { $implicit: confirmation() }"></ng-container>
                         </ng-container>
                         <ng-template #withoutContentTemplate>
-                            <i [pBind]="ptm('icon')" [class]="cx('icon')" *ngIf="confirmation?.icon"></i>
-                            <span [pBind]="ptm('message')" [class]="cx('message')">{{ confirmation?.message }}</span>
+                            <i [pBind]="ptm('icon')" [class]="cx('icon')" *ngIf="confirmation()?.icon"></i>
+                            <span [pBind]="ptm('message')" [class]="cx('message')">{{ confirmation()?.message }}</span>
                         </ng-template>
                     </div>
                     <div [pBind]="ptm('footer')" [class]="cx('footer')">
@@ -86,18 +83,18 @@ const CONFIRMPOPUP_INSTANCE = new InjectionToken<ConfirmPopup>('CONFIRMPOPUP_INS
                             (onClick)="onReject()"
                             [pt]="ptm('pcRejectButton')"
                             [class]="cx('pcRejectButton')"
-                            [styleClass]="confirmation?.rejectButtonStyleClass"
-                            [size]="confirmation?.rejectButtonProps?.size || 'small'"
-                            [text]="confirmation?.rejectButtonProps?.text || false"
-                            *ngIf="confirmation?.rejectVisible !== false"
+                            [styleClass]="confirmation()?.rejectButtonStyleClass"
+                            [size]="confirmation()?.rejectButtonProps?.size || 'small'"
+                            [text]="confirmation()?.rejectButtonProps?.text || false"
+                            *ngIf="confirmation()?.rejectVisible !== false"
                             [attr.aria-label]="rejectButtonLabel"
                             [buttonProps]="getRejectButtonProps()"
-                            [autofocus]="autoFocusReject"
+                            [autofocus]="autoFocusReject()"
                             [unstyled]="unstyled()"
                         >
                             <ng-template #icon>
-                                <i [class]="confirmation?.rejectIcon" *ngIf="confirmation?.rejectIcon; else rejecticon"></i>
-                                <ng-template #rejecticon *ngTemplateOutlet="rejectIconTemplate() || _rejectIconTemplate"></ng-template>
+                                <i [class]="confirmation()?.rejectIcon" *ngIf="confirmation()?.rejectIcon; else rejecticon"></i>
+                                <ng-template #rejecticon *ngTemplateOutlet="rejectIconTemplate() || _rejectIconTemplate()"></ng-template>
                             </ng-template>
                         </p-button>
                         <p-button
@@ -106,17 +103,17 @@ const CONFIRMPOPUP_INSTANCE = new InjectionToken<ConfirmPopup>('CONFIRMPOPUP_INS
                             (onClick)="onAccept()"
                             [pt]="ptm('pcAcceptButton')"
                             [class]="cx('pcAcceptButton')"
-                            [styleClass]="confirmation?.acceptButtonStyleClass"
-                            [size]="confirmation?.acceptButtonProps?.size || 'small'"
-                            *ngIf="confirmation?.acceptVisible !== false"
+                            [styleClass]="confirmation()?.acceptButtonStyleClass"
+                            [size]="confirmation()?.acceptButtonProps?.size || 'small'"
+                            *ngIf="confirmation()?.acceptVisible !== false"
                             [attr.aria-label]="acceptButtonLabel"
                             [buttonProps]="getAcceptButtonProps()"
-                            [autofocus]="autoFocusAccept"
+                            [autofocus]="autoFocusAccept()"
                             [unstyled]="unstyled()"
                         >
                             <ng-template #icon>
-                                <i [class]="confirmation?.acceptIcon" *ngIf="confirmation?.acceptIcon; else accepticontemplate"></i>
-                                <ng-template #accepticontemplate *ngTemplateOutlet="acceptIconTemplate() || _acceptIconTemplate"></ng-template>
+                                <i [class]="confirmation()?.acceptIcon" *ngIf="confirmation()?.acceptIcon; else accepticontemplate"></i>
+                                <ng-template #accepticontemplate *ngTemplateOutlet="acceptIconTemplate() || _acceptIconTemplate()"></ng-template>
                             </ng-template>
                         </p-button>
                     </div>
@@ -138,56 +135,38 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
 
     componentName = 'ConfirmPopup';
 
-    $pcConfirmPopup: ConfirmPopup | undefined = inject(CONFIRMPOPUP_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
-
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
-    }
 
     /**
      * Optional key to match the key of confirm object, necessary to use when component tree has multiple confirm dialogs.
      * @group Props
      */
-    @Input() key: string | undefined;
+    readonly key = input<string | undefined>(undefined);
     /**
      * Element to receive the focus when the popup gets visible, valid values are "accept", "reject", and "none".
      * @group Props
      */
-    @Input() defaultFocus: string = 'accept';
-    /**
-     * Transition options of the show animation.
-     * @group Props
-     * @deprecated since v21.0.0. Use `motionOptions` instead.
-     */
-    @Input() showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
-    /**
-     * Transition options of the hide animation.
-     * @group Props
-     * @deprecated since v21.0.0. Use `motionOptions` instead.
-     */
-    @Input() hideTransitionOptions: string = '.1s linear';
+    readonly defaultFocus = input<string>('accept');
     /**
      * Whether to automatically manage layering.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) autoZIndex: boolean = true;
+    readonly autoZIndex = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Base zIndex value to use in layering.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) baseZIndex: number = 0;
+    readonly baseZIndex = input<number, unknown>(0, { transform: numberAttribute });
     /**
      * Inline style of the component.
      * @group Props
      */
-    @Input() style: { [klass: string]: any } | null | undefined;
+    readonly style = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the component.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    readonly styleClass = input<string | undefined>(undefined);
     /**
      * Defines if the component is visible.
      * @group Props
@@ -221,15 +200,15 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
-    container: HTMLElement | null;
+    container = signal<HTMLElement | null | undefined>(undefined);
 
     subscription: Subscription;
 
-    confirmation: Nullable<Confirmation>;
+    confirmation = signal<Nullable<Confirmation>>(undefined);
 
-    autoFocusAccept: boolean = false;
+    autoFocusAccept = signal<boolean>(false);
 
-    autoFocusReject: boolean = false;
+    autoFocusReject = signal<boolean>(false);
 
     /**
      * Custom content template.
@@ -259,19 +238,19 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
 
     rejectButtonViewChild = viewChild('rejectButton', { read: ElementRef });
 
-    _contentTemplate: TemplateRef<ConfirmPopupContentTemplateContext> | undefined;
+    _contentTemplate = computed<TemplateRef<ConfirmPopupContentTemplateContext> | undefined>(() => this.findTemplate('content'));
 
-    _acceptIconTemplate: TemplateRef<void> | undefined;
+    _acceptIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('accepticon'));
 
-    _rejectIconTemplate: TemplateRef<void> | undefined;
+    _rejectIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('rejecticon'));
 
-    _headlessTemplate: TemplateRef<ConfirmPopupHeadlessTemplateContext> | undefined;
+    _headlessTemplate = computed<TemplateRef<ConfirmPopupHeadlessTemplateContext> | undefined>(() => this.findTemplate('headless'));
 
-    documentClickListener: VoidListener;
+    documentClickListener = signal<VoidListener>(undefined);
 
-    documentResizeListener: VoidListener;
+    documentResizeListener = signal<VoidListener>(undefined);
 
-    scrollHandler: Nullable<ConnectedOverlayScrollHandler>;
+    scrollHandler = signal<Nullable<ConnectedOverlayScrollHandler>>(undefined);
 
     private window: Window;
 
@@ -293,17 +272,17 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
                 });
             }
 
-            if (confirmation.key === this.key) {
-                this.confirmation = confirmation;
+            if (confirmation.key === this.key()) {
+                this.confirmation.set(confirmation);
 
-                if (this.confirmation.accept) {
-                    this.confirmation.acceptEvent = new Subject();
-                    this.confirmation.acceptEvent.subscribe(this.confirmation.accept as () => void);
+                if (confirmation.accept) {
+                    confirmation.acceptEvent = new Subject();
+                    confirmation.acceptEvent.subscribe(confirmation.accept as () => void);
                 }
 
-                if (this.confirmation.reject) {
-                    this.confirmation.rejectEvent = new Subject();
-                    this.confirmation.rejectEvent.subscribe(this.confirmation.reject as () => void);
+                if (confirmation.reject) {
+                    confirmation.rejectEvent = new Subject();
+                    confirmation.rejectEvent.subscribe(confirmation.reject as () => void);
                 }
 
                 this._visible.set(true);
@@ -319,41 +298,31 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
                 });
             }
         });
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+        });
     }
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'content':
-                    this._contentTemplate = item.template;
-                    break;
-
-                case 'rejecticon':
-                    this._rejectIconTemplate = item.template;
-                    break;
-
-                case 'accepticon':
-                    this._acceptIconTemplate = item.template;
-                    break;
-
-                case 'headless':
-                    this._headlessTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            ?.filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
     option(name: string, k?: string) {
-        const confirmation: { [key: string]: any } = this.confirmation ?? {};
+        const confirmation: { [key: string]: any } = this.confirmation() ?? {};
         const source: { [key: string]: any } = Object.prototype.hasOwnProperty.call(confirmation, name) ? confirmation : this;
 
         if (Object.prototype.hasOwnProperty.call(source, name)) {
+            const value = isSignal(source[name]) ? source[name]() : source[name];
+
             if (k) {
-                return source[name]?.[k];
+                return value?.[k];
             }
-            return source[name];
+            return value;
         }
 
         return undefined;
@@ -361,19 +330,19 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
 
     @HostListener('document:keydown.Escape', ['$event'])
     onEscapeKeydown(event: KeyboardEvent) {
-        if (this.confirmation && this.confirmation.closeOnEscape !== false) {
+        if (this.confirmation() && this.confirmation()?.closeOnEscape !== false) {
             this.onReject();
         }
     }
 
     onBeforeEnter(event: MotionEvent) {
-        if (this.confirmation) {
+        if (this.confirmation()) {
             const focus = this.option('defaultFocus');
-            this.autoFocusAccept = focus === 'accept';
-            this.autoFocusReject = focus === 'reject';
+            this.autoFocusAccept.set(focus === 'accept');
+            this.autoFocusReject.set(focus === 'reject');
         }
 
-        this.container = event.element as HTMLElement;
+        this.container.set(event.element as HTMLElement);
         this.appendOverlay();
         this.alignOverlay();
         this.alignArrow();
@@ -392,8 +361,8 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
     }
 
     onAfterLeave() {
-        this.autoFocusAccept = false;
-        this.autoFocusReject = false;
+        this.autoFocusAccept.set(false);
+        this.autoFocusReject.set(false);
         this.restoreAppend();
         this.onContainerDestroy();
     }
@@ -407,50 +376,52 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
     }
 
     alignOverlay() {
-        if (!this.confirmation || !this.confirmation.target) {
+        if (!this.confirmation() || !this.confirmation()?.target) {
             return;
         }
 
-        absolutePosition(this.container!, this.confirmation?.target as HTMLElement, false);
+        absolutePosition(this.container()!, this.confirmation()?.target as HTMLElement, false);
     }
 
     setZIndex() {
-        if (this.autoZIndex) {
-            ZIndexUtils.set('overlay', this.container, this.config.zIndex.overlay);
+        if (this.autoZIndex()) {
+            ZIndexUtils.set('overlay', this.container(), this.config.zIndex.overlay);
         }
     }
 
     alignArrow() {
-        const containerOffset = <any>getOffset(this.container);
-        const targetOffset = <any>getOffset(this.confirmation?.target as any);
+        const containerOffset = <any>getOffset(this.container());
+        const targetOffset = <any>getOffset(this.confirmation()?.target as any);
         let arrowLeft = 0;
 
         if (containerOffset && targetOffset && containerOffset.left < targetOffset.left) {
             arrowLeft = targetOffset.left - containerOffset.left;
         }
-        if (this.container) {
-            (this.container as HTMLDivElement).style.setProperty('--p-confirmpopup-arrow-left', `${arrowLeft}px`);
+        if (this.container()) {
+            (this.container() as HTMLDivElement).style.setProperty('--p-confirmpopup-arrow-left', `${arrowLeft}px`);
         }
 
         if (containerOffset && targetOffset && containerOffset.top < targetOffset.top) {
-            (this.container as HTMLElement).setAttribute('data-p-confirmpopup-flipped', 'true');
-            !this.$unstyled() && addClass(this.container as HTMLDivElement, 'p-confirm-popup-flipped');
+            (this.container() as HTMLElement).setAttribute('data-p-confirmpopup-flipped', 'true');
+            !this.$unstyled() && addClass(this.container() as HTMLDivElement, 'p-confirm-popup-flipped');
         }
     }
 
     appendOverlay() {
         if (this.$appendTo() && this.$appendTo() !== 'self') {
             if (this.$appendTo() === 'body') {
-                appendChild(this.document.body, this.container!);
+                appendChild(this.document.body, this.container()!);
             } else {
-                appendChild(this.$appendTo(), this.container!);
+                appendChild(this.$appendTo(), this.container()!);
             }
         }
     }
 
     restoreAppend() {
-        if (this.container && this.$appendTo() !== 'self') {
-            appendChild(this.el.nativeElement, this.container);
+        const container = this.container();
+
+        if (container && this.$appendTo() !== 'self') {
+            appendChild(this.el.nativeElement, container);
         }
 
         this.onContainerDestroy();
@@ -461,21 +432,17 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
     }
 
     onAccept() {
-        if (this.confirmation?.acceptEvent) {
-            this.confirmation.acceptEvent.next(undefined);
-        }
+        this.confirmation()?.acceptEvent?.next(undefined);
 
         this.hide();
-        focus(this.confirmation?.target as any);
+        focus(this.confirmation()?.target as any);
     }
 
     onReject() {
-        if (this.confirmation?.rejectEvent) {
-            this.confirmation.rejectEvent.next(undefined);
-        }
+        this.confirmation()?.rejectEvent?.next(undefined);
 
         this.hide();
-        focus(this.confirmation?.target as any);
+        focus(this.confirmation()?.target as any);
     }
 
     onOverlayClick(event: MouseEvent) {
@@ -505,25 +472,29 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
     }
 
     bindDocumentClickListener() {
-        if (!this.documentClickListener) {
+        if (!this.documentClickListener()) {
             let documentEvent = isIOS() ? 'touchstart' : 'click';
             const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
-            this.documentClickListener = this.renderer.listen(documentTarget, documentEvent, (event) => {
-                if (this.confirmation && this.confirmation.dismissableMask !== false) {
-                    let targetElement = <HTMLElement>this.confirmation.target;
-                    if (this.container !== event.target && !this.container?.contains(event.target) && targetElement !== event.target && !targetElement.contains(event.target)) {
+            const documentClickListener = this.renderer.listen(documentTarget, documentEvent, (event) => {
+                const confirmation = this.confirmation();
+
+                if (confirmation && confirmation.dismissableMask !== false) {
+                    let targetElement = <HTMLElement>confirmation.target;
+                    if (this.container() !== event.target && !this.container()?.contains(event.target) && targetElement !== event.target && !targetElement.contains(event.target)) {
                         this.hide();
                     }
                 }
             });
+
+            this.documentClickListener.set(documentClickListener);
         }
     }
 
     unbindDocumentClickListener() {
-        if (this.documentClickListener) {
-            this.documentClickListener();
-            this.documentClickListener = null;
+        if (this.documentClickListener()) {
+            this.documentClickListener()?.();
+            this.documentClickListener.set(null);
         }
     }
 
@@ -534,44 +505,46 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
     }
 
     bindDocumentResizeListener() {
-        if (!this.documentResizeListener) {
-            this.documentResizeListener = this.renderer.listen(this.window, 'resize', this.onWindowResize.bind(this));
+        if (!this.documentResizeListener()) {
+            this.documentResizeListener.set(this.renderer.listen(this.window, 'resize', this.onWindowResize.bind(this)));
         }
     }
 
     unbindDocumentResizeListener() {
-        if (this.documentResizeListener) {
-            this.documentResizeListener();
-            this.documentResizeListener = null;
+        if (this.documentResizeListener()) {
+            this.documentResizeListener()?.();
+            this.documentResizeListener.set(null);
         }
     }
 
     bindScrollListener() {
-        if (!this.scrollHandler) {
-            this.scrollHandler = new ConnectedOverlayScrollHandler(this.confirmation?.target, () => {
+        if (!this.scrollHandler()) {
+            const scrollHandler = new ConnectedOverlayScrollHandler(this.confirmation()?.target, () => {
                 if (this.computedVisible()) {
                     this.hide();
                 }
             });
+
+            this.scrollHandler.set(scrollHandler);
         }
 
-        this.scrollHandler.bindScrollListener();
+        this.scrollHandler()?.bindScrollListener();
     }
 
     unbindScrollListener() {
-        if (this.scrollHandler) {
-            this.scrollHandler.unbindScrollListener();
-        }
+        this.scrollHandler()?.unbindScrollListener();
     }
 
     unsubscribeConfirmationSubscriptions() {
-        if (this.confirmation) {
-            if (this.confirmation.acceptEvent) {
-                this.confirmation.acceptEvent.unsubscribe();
+        const confirmation = this.confirmation();
+
+        if (confirmation) {
+            if (confirmation.acceptEvent) {
+                confirmation.acceptEvent.unsubscribe();
             }
 
-            if (this.confirmation.rejectEvent) {
-                this.confirmation.rejectEvent.unsubscribe();
+            if (confirmation.rejectEvent) {
+                confirmation.rejectEvent.unsubscribe();
             }
         }
     }
@@ -580,21 +553,21 @@ export class ConfirmPopup extends BaseComponent<ConfirmPopupPassThrough> {
         this.unbindListeners();
         this.unsubscribeConfirmationSubscriptions();
 
-        if (this.autoZIndex) {
-            ZIndexUtils.clear(this.container);
+        if (this.autoZIndex()) {
+            ZIndexUtils.clear(this.container());
         }
 
-        this.confirmation = null;
+        this.confirmation.set(null);
         this.render.set(false);
-        this.container = null;
+        this.container.set(null);
     }
 
     get acceptButtonLabel(): string {
-        return this.confirmation?.acceptLabel || this.confirmation?.acceptButtonProps?.label || this.config.getTranslation(TranslationKeys.ACCEPT);
+        return this.confirmation()?.acceptLabel || this.confirmation()?.acceptButtonProps?.label || this.config.getTranslation(TranslationKeys.ACCEPT);
     }
 
     get rejectButtonLabel(): string {
-        return this.confirmation?.rejectLabel || this.confirmation?.rejectButtonProps?.label || this.config.getTranslation(TranslationKeys.REJECT);
+        return this.confirmation()?.rejectLabel || this.confirmation()?.rejectButtonProps?.label || this.config.getTranslation(TranslationKeys.REJECT);
     }
 
     onDestroy() {

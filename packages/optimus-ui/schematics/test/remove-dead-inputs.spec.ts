@@ -99,6 +99,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-fieldset legend="L"></p-fieldset>\n<p-fieldset [toggleable]="true"></p-fieldset>\n<p-dialog transitionOptions="150ms"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-scrolltop and its aliases', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-scrolltop [threshold]="100" showTransitionOptions=".3s" [hideTransitionOptions]="hide"></p-scrolltop>\n<p-scrollTop showTransitionOptions=".3s" target="parent"></p-scrollTop>\n<p-scroll-top [showTransitionOptions]="show" hideTransitionOptions=".3s" />\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-scrolltop [threshold]="100"></p-scrolltop>\n<p-scrollTop target="parent"></p-scrollTop>\n<p-scroll-top />\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
+    });
+
     it('does not report transitionOptions as a leftover, since it is still live on other components', async () => {
         const runner = createMigrationRunner();
         const warnings: string[] = [];

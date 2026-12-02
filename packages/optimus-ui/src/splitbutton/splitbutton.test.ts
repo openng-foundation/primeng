@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } fr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { MenuItem } from '@openng/optimus-ui/api';
+import { MenuItem, SharedModule } from '@openng/optimus-ui/api';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 import { TieredMenu } from '@openng/optimus-ui/tieredmenu';
 import { SplitButton } from './splitbutton';
@@ -28,15 +28,13 @@ import { SplitButton } from './splitbutton';
             [buttonDisabled]="buttonDisabled"
             [menuButtonDisabled]="menuButtonDisabled"
             [tabindex]="tabindex"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [menuStyle]="menuStyle"
             [menuStyleClass]="menuStyleClass"
             [dropdownIcon]="dropdownIcon"
             [appendTo]="appendTo"
             [dir]="dir"
             [expandAriaLabel]="expandAriaLabel"
-            [showTransitionOptions]="showTransitionOptions"
-            [hideTransitionOptions]="hideTransitionOptions"
             [buttonProps]="buttonProps"
             [menuButtonProps]="menuButtonProps"
             [autofocus]="autofocus"
@@ -79,8 +77,6 @@ class TestBasicSplitButtonComponent {
     appendTo: any = 'body';
     dir: string | undefined;
     expandAriaLabel: string | undefined;
-    showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
-    hideTransitionOptions: string = '.1s linear';
     buttonProps: any;
     menuButtonProps: any;
     autofocus: boolean | undefined;
@@ -328,7 +324,7 @@ describe('SplitButton', () => {
                 TestTooltipSplitButtonComponent,
                 TestAutofocusSplitButtonComponent
             ],
-            imports: [SplitButton, ButtonDirective, TieredMenu],
+            imports: [SplitButton, ButtonDirective, TieredMenu, SharedModule],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
 
@@ -350,17 +346,15 @@ describe('SplitButton', () => {
         });
 
         it('should have correct default values', () => {
-            expect(splitButtonInstance.iconPos).toBe('left');
-            expect(splitButtonInstance.raised).toBe(false);
-            expect(splitButtonInstance.rounded).toBe(false);
-            expect(splitButtonInstance.text).toBe(false);
-            expect(splitButtonInstance.outlined).toBe(false);
-            expect(splitButtonInstance.plain).toBe(false);
-            expect(splitButtonInstance.disabled).toBe(false);
-            expect(splitButtonInstance.buttonDisabled).toBe(false);
-            expect(splitButtonInstance.menuButtonDisabled).toBe(false);
-            expect(splitButtonInstance.showTransitionOptions).toBe('.12s cubic-bezier(0, 0, 0.2, 1)');
-            expect(splitButtonInstance.hideTransitionOptions).toBe('.1s linear');
+            expect(splitButtonInstance.iconPos()).toBe('left');
+            expect(splitButtonInstance.raised()).toBe(false);
+            expect(splitButtonInstance.rounded()).toBe(false);
+            expect(splitButtonInstance.text()).toBe(false);
+            expect(splitButtonInstance.outlined()).toBe(false);
+            expect(splitButtonInstance.plain()).toBe(false);
+            expect(splitButtonInstance.disabled()).toBe(false);
+            expect(splitButtonInstance.buttonDisabled()).toBe(false);
+            expect(splitButtonInstance.menuButtonDisabled()).toBe(false);
         });
 
         it('should render with correct structure', () => {
@@ -389,7 +383,7 @@ describe('SplitButton', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
             await fixture.whenStable();
 
-            expect(splitButtonInstance.model).toEqual(newModel);
+            expect(splitButtonInstance.model()).toEqual(newModel);
             expect(splitButtonInstance.menu()?.model).toEqual(newModel);
         });
 
@@ -399,7 +393,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.label).toBe('Updated Label');
+            expect(splitButtonInstance.label()).toBe('Updated Label');
             expect(defaultButton.textContent?.trim()).toContain('Updated Label');
         });
 
@@ -409,7 +403,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.icon).toBe('pi pi-star');
+            expect(splitButtonInstance.icon()).toBe('pi pi-star');
         });
 
         it('should update iconPos property', async () => {
@@ -418,7 +412,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.iconPos).toBe('right');
+            expect(splitButtonInstance.iconPos()).toBe('right');
         });
 
         it('should update severity property', async () => {
@@ -427,7 +421,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('success');
+            expect(splitButtonInstance.severity()).toBe('success');
         });
 
         it('should update disabled property', async () => {
@@ -436,9 +430,11 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.disabled).toBe(true);
-            expect(splitButtonInstance.buttonDisabled).toBe(true);
-            expect(splitButtonInstance.menuButtonDisabled).toBe(true);
+            expect(splitButtonInstance.disabled()).toBe(true);
+            expect(splitButtonInstance.$buttonDisabled()).toBe(true);
+            expect(splitButtonInstance.$menuButtonDisabled()).toBe(true);
+            expect(defaultButton.disabled).toBe(true);
+            expect(dropdownButton.disabled).toBe(true);
         });
 
         it('should update buttonDisabled property independently', async () => {
@@ -447,8 +443,31 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.buttonDisabled).toBe(true);
+            expect(splitButtonInstance.$buttonDisabled()).toBe(true);
             expect(defaultButton.disabled).toBe(true);
+            expect(dropdownButton.disabled).toBe(false);
+        });
+
+        it('should let a later disabled change override buttonDisabled and menuButtonDisabled', async () => {
+            component.buttonDisabled = true;
+            component.menuButtonDisabled = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(defaultButton.disabled).toBe(true);
+            expect(dropdownButton.disabled).toBe(true);
+
+            component.disabled = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            component.disabled = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(splitButtonInstance.$buttonDisabled()).toBe(false);
+            expect(splitButtonInstance.$menuButtonDisabled()).toBe(false);
+            expect(defaultButton.disabled).toBe(false);
+            expect(dropdownButton.disabled).toBe(false);
         });
 
         it('should update menuButtonDisabled property independently', async () => {
@@ -457,8 +476,9 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.menuButtonDisabled).toBe(true);
+            expect(splitButtonInstance.$menuButtonDisabled()).toBe(true);
             expect(dropdownButton.disabled).toBe(true);
+            expect(defaultButton.disabled).toBe(false);
         });
 
         it('should update styleClass property', async () => {
@@ -467,7 +487,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.styleClass).toBe('custom-splitbutton');
+            expect(fixture.debugElement.query(By.directive(SplitButton)).nativeElement.classList.contains('custom-splitbutton')).toBe(true);
         });
 
         it('should update menuStyle property', async () => {
@@ -477,7 +497,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.menuStyle).toEqual(customMenuStyle);
+            expect(splitButtonInstance.menuStyle()).toEqual(customMenuStyle);
         });
 
         it('should update menuStyleClass property', async () => {
@@ -486,7 +506,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.menuStyleClass).toBe('custom-menu');
+            expect(splitButtonInstance.menuStyleClass()).toBe('custom-menu');
         });
 
         it('should update dropdownIcon property', async () => {
@@ -495,7 +515,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.dropdownIcon).toBe('pi pi-angle-double-down');
+            expect(splitButtonInstance.dropdownIcon()).toBe('pi pi-angle-double-down');
         });
 
         it('should update tabindex property', async () => {
@@ -504,7 +524,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.tabindex).toBe(5);
+            expect(splitButtonInstance.tabindex()).toBe(5);
         });
 
         it('should update autofocus property', async () => {
@@ -513,7 +533,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.autofocus).toBe(true);
+            expect(splitButtonInstance.autofocus()).toBe(true);
         });
 
         it('should update tooltip properties', async () => {
@@ -523,19 +543,8 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.tooltip).toBe('Custom tooltip');
-            expect(splitButtonInstance.tooltipOptions).toEqual({ tooltipPosition: 'bottom' });
-        });
-
-        it('should update transition options', async () => {
-            component.showTransitionOptions = '.15s ease-in';
-            component.hideTransitionOptions = '.1s ease-out';
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-            fixture.detectChanges();
-
-            expect(splitButtonInstance.showTransitionOptions).toBe('.15s ease-in');
-            expect(splitButtonInstance.hideTransitionOptions).toBe('.1s ease-out');
+            expect(splitButtonInstance.tooltip()).toBe('Custom tooltip');
+            expect(splitButtonInstance.tooltipOptions()).toEqual({ tooltipPosition: 'bottom' });
         });
     });
 
@@ -682,7 +691,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.raised).toBe(true);
+            expect(splitButtonInstance.raised()).toBe(true);
         });
 
         it('should apply rounded styling', async () => {
@@ -691,7 +700,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.rounded).toBe(true);
+            expect(splitButtonInstance.rounded()).toBe(true);
         });
 
         it('should apply text styling', async () => {
@@ -700,7 +709,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.text).toBe(true);
+            expect(splitButtonInstance.text()).toBe(true);
         });
 
         it('should apply outlined styling', async () => {
@@ -709,7 +718,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.outlined).toBe(true);
+            expect(splitButtonInstance.outlined()).toBe(true);
         });
 
         it('should apply plain styling', async () => {
@@ -718,7 +727,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.plain).toBe(true);
+            expect(splitButtonInstance.plain()).toBe(true);
         });
 
         it('should apply size variations', async () => {
@@ -728,7 +737,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.size).toBe('small');
+            expect(splitButtonInstance.size()).toBe('small');
 
             // Large size
             component.size = 'large';
@@ -736,7 +745,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.size).toBe('large');
+            expect(splitButtonInstance.size()).toBe('large');
         });
     });
 
@@ -747,7 +756,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('primary');
+            expect(splitButtonInstance.severity()).toBe('primary');
         });
 
         it('should apply secondary severity', async () => {
@@ -756,7 +765,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('secondary');
+            expect(splitButtonInstance.severity()).toBe('secondary');
         });
 
         it('should apply success severity', async () => {
@@ -765,7 +774,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('success');
+            expect(splitButtonInstance.severity()).toBe('success');
         });
 
         it('should apply info severity', async () => {
@@ -774,7 +783,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('info');
+            expect(splitButtonInstance.severity()).toBe('info');
         });
 
         it('should apply warn severity', async () => {
@@ -783,7 +792,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('warn');
+            expect(splitButtonInstance.severity()).toBe('warn');
         });
 
         it('should apply danger severity', async () => {
@@ -792,7 +801,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('danger');
+            expect(splitButtonInstance.severity()).toBe('danger');
         });
 
         it('should apply help severity', async () => {
@@ -801,7 +810,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('help');
+            expect(splitButtonInstance.severity()).toBe('help');
         });
 
         it('should apply contrast severity', async () => {
@@ -810,7 +819,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.severity).toBe('contrast');
+            expect(splitButtonInstance.severity()).toBe('contrast');
         });
     });
 
@@ -821,7 +830,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.icon).toBe('pi pi-save');
+            expect(splitButtonInstance.icon()).toBe('pi pi-save');
         });
 
         it('should handle different icon positions', async () => {
@@ -833,14 +842,14 @@ describe('SplitButton', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(splitButtonInstance.iconPos).toBe('left');
+            expect(splitButtonInstance.iconPos()).toBe('left');
 
             // Right position
             component.iconPos = 'right';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(splitButtonInstance.iconPos).toBe('right');
+            expect(splitButtonInstance.iconPos()).toBe('right');
         });
 
         it('should display dropdown icon', () => {
@@ -848,7 +857,7 @@ describe('SplitButton', () => {
             dropdownIconFixture.detectChanges();
 
             const dropdownSplitButton = dropdownIconFixture.debugElement.query(By.directive(SplitButton)).componentInstance;
-            expect(dropdownSplitButton.dropdownIcon).toBe('pi pi-angle-down');
+            expect(dropdownSplitButton.dropdownIcon()).toBe('pi pi-angle-down');
         });
     });
 
@@ -863,7 +872,7 @@ describe('SplitButton', () => {
             const commandSplitButton = commandFixture.debugElement.query(By.directive(SplitButton)).componentInstance;
 
             // Execute first menu item command directly
-            const firstMenuItem = commandSplitButton.model[0];
+            const firstMenuItem = commandSplitButton.model()[0];
             if (firstMenuItem.command) {
                 firstMenuItem.command();
             }
@@ -927,8 +936,7 @@ describe('SplitButton', () => {
 
                 const splitButtonInstance = templateFixture.debugElement.query(By.directive(SplitButton)).componentInstance;
 
-                // ngAfterContentInit should process templates without errors
-                expect(() => splitButtonInstance.ngAfterContentInit()).not.toThrow();
+                expect(splitButtonInstance._contentTemplate()).toBeDefined();
             });
 
             it('should process _dropdownIconTemplate from pTemplate="dropdownicon"', async () => {
@@ -939,8 +947,8 @@ describe('SplitButton', () => {
 
                 const splitButtonInstance = templateFixture.debugElement.query(By.directive(SplitButton)).componentInstance;
 
-                // ngAfterContentInit should process templates without errors
-                expect(() => splitButtonInstance.ngAfterContentInit()).not.toThrow();
+                expect(splitButtonInstance._dropdownIconTemplate()).toBeDefined();
+                expect(splitButtonInstance._dropdownIconTemplate()).not.toBe(splitButtonInstance._contentTemplate());
             });
 
             it('should render custom content template with pTemplate', async () => {
@@ -1105,7 +1113,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.expandAriaLabel).toBe('Show additional actions');
+            expect(splitButtonInstance.expandAriaLabel()).toBe('Show additional actions');
         });
 
         it('should handle tabindex correctly', async () => {
@@ -1149,7 +1157,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.styleClass).toBe('my-custom-splitbutton');
+            expect(fixture.debugElement.query(By.directive(SplitButton)).nativeElement.classList.contains('my-custom-splitbutton')).toBe(true);
         });
 
         it('should apply menuStyleClass', async () => {
@@ -1158,7 +1166,7 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.menuStyleClass).toBe('custom-menu-class');
+            expect(splitButtonInstance.menuStyleClass()).toBe('custom-menu-class');
         });
     });
 
@@ -1170,7 +1178,7 @@ describe('SplitButton', () => {
             fixture.detectChanges();
 
             expect(() => fixture.detectChanges()).not.toThrow();
-            expect(splitButtonInstance.model).toEqual([]);
+            expect(splitButtonInstance.model()).toEqual([]);
         });
 
         it('should handle undefined model', async () => {
@@ -1180,7 +1188,7 @@ describe('SplitButton', () => {
             fixture.detectChanges();
 
             expect(() => fixture.detectChanges()).not.toThrow();
-            expect(splitButtonInstance.model).toBeUndefined();
+            expect(splitButtonInstance.model()).toBeUndefined();
         });
 
         it('should handle empty label gracefully', async () => {
@@ -1190,7 +1198,7 @@ describe('SplitButton', () => {
             fixture.detectChanges();
 
             expect(() => fixture.detectChanges()).not.toThrow();
-            expect(splitButtonInstance.label).toBe('' as any);
+            expect(splitButtonInstance.label()).toBe('' as any);
         });
 
         it('should handle undefined label', async () => {
@@ -1200,7 +1208,7 @@ describe('SplitButton', () => {
             fixture.detectChanges();
 
             expect(() => fixture.detectChanges()).not.toThrow();
-            expect(splitButtonInstance.label).toBeUndefined();
+            expect(splitButtonInstance.label()).toBeUndefined();
         });
 
         it('should handle invalid icon gracefully', async () => {
@@ -1282,8 +1290,8 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.buttonProps).toBeDefined();
-            expect(splitButtonInstance.buttonProps!['ariaLabel']).toBe('Custom aria label');
+            expect(splitButtonInstance.buttonProps()).toBeDefined();
+            expect(splitButtonInstance.buttonProps()!['ariaLabel']).toBe('Custom aria label');
         });
 
         it('should handle menuButtonProps', async () => {
@@ -1295,8 +1303,8 @@ describe('SplitButton', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(splitButtonInstance.menuButtonProps).toBeDefined();
-            expect(splitButtonInstance.menuButtonProps!['ariaLabel']).toBe('Menu button');
+            expect(splitButtonInstance.menuButtonProps()).toBeDefined();
+            expect(splitButtonInstance.menuButtonProps()!['ariaLabel']).toBe('Menu button');
         });
     });
 
@@ -1309,13 +1317,11 @@ describe('SplitButton', () => {
             expect(disabledButtons.length).toBe(3);
 
             // Check each disabled variant
-            const fullDisabled = disabledButtons[0].componentInstance;
-            const buttonDisabled = disabledButtons[1].componentInstance;
-            const menuDisabled = disabledButtons[2].componentInstance;
+            const disabledStates = disabledButtons.map((splitButton) => splitButton.queryAll(By.css('button')).map((button) => button.nativeElement.disabled));
 
-            expect(fullDisabled.disabled).toBe(true);
-            expect(buttonDisabled.buttonDisabled).toBe(true);
-            expect(menuDisabled.menuButtonDisabled).toBe(true);
+            expect(disabledStates[0]).toEqual([true, true]);
+            expect(disabledStates[1]).toEqual([true, false]);
+            expect(disabledStates[2]).toEqual([false, true]);
         });
     });
 
@@ -1325,8 +1331,8 @@ describe('SplitButton', () => {
             tooltipFixture.detectChanges();
 
             const tooltipSplitButton = tooltipFixture.debugElement.query(By.directive(SplitButton)).componentInstance;
-            expect(tooltipSplitButton.tooltip).toBe('This is a tooltip');
-            expect(tooltipSplitButton.tooltipOptions).toEqual({ tooltipPosition: 'top' });
+            expect(tooltipSplitButton.tooltip()).toBe('This is a tooltip');
+            expect(tooltipSplitButton.tooltipOptions()).toEqual({ tooltipPosition: 'top' });
         });
     });
 
@@ -1336,7 +1342,7 @@ describe('SplitButton', () => {
             autofocusFixture.detectChanges();
 
             const autofocusSplitButton = autofocusFixture.debugElement.query(By.directive(SplitButton)).componentInstance;
-            expect(autofocusSplitButton.autofocus).toBe(true);
+            expect(autofocusSplitButton.autofocus()).toBe(true);
         });
     });
 });

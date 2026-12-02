@@ -21,6 +21,8 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * MeterGroupLabel were bound by MeterGroup but never read: the label takes its percentages from the
  * parent MeterGroup. These names are live inputs on MeterGroup and other components, so their
  * programmatic usages are not reported as leftovers.
+ * `showTransitionOptions`/`hideTransitionOptions` on Galleria were deprecated and never read: its
+ * show/hide animation is driven by `motionOptions` as well.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
@@ -35,7 +37,8 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-meterGroupLabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
-    { selector: 'p-metergrouplabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false }
+    { selector: 'p-metergrouplabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
+    { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'] }
 ];
 
 /**
@@ -46,10 +49,11 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * Message's showTransitionOptions/hideTransitionOptions, dead for the same reason; Overlay's
  * showTransitionOptions/hideTransitionOptions, stored but never read; ToggleButton's autofocus
  * and inputId, declared but never read; Fieldset's transitionOptions; ScrollTop's
- * showTransitionOptions/hideTransitionOptions, deprecated and never read; and MeterGroupLabel's
- * labelPosition, min and max, bound but never read.
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; MeterGroupLabel's
+ * labelPosition, min and max, bound but never read; and Galleria's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read.
  *
- * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel` are removed
+ * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.

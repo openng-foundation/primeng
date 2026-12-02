@@ -14,7 +14,7 @@
         "remove-dead-inputs": {
             "version": "3.0.0",
             "factory": "./migrations/remove-dead-inputs/migration",
-            "description": "Remove usages of inputs removed in this version that had already stopped doing anything: p-toast/p-toastItem's showTransformOptions, hideTransformOptions, showTransitionOptions and hideTransitionOptions; p-message's showTransitionOptions and hideTransitionOptions; p-overlay's showTransitionOptions and hideTransitionOptions; p-togglebutton/p-toggleButton/p-toggle-button's autofocus and inputId; p-fieldset's transitionOptions; p-scrolltop/p-scrollTop/p-scroll-top's showTransitionOptions and hideTransitionOptions; and p-meterGroupLabel/p-metergrouplabel's labelPosition, min and max."
+            "description": "Remove usages of inputs removed in this version that had already stopped doing anything: p-toast/p-toastItem's showTransformOptions, hideTransformOptions, showTransitionOptions and hideTransitionOptions; p-message's showTransitionOptions and hideTransitionOptions; p-overlay's showTransitionOptions and hideTransitionOptions; p-togglebutton/p-toggleButton/p-toggle-button's autofocus and inputId; p-fieldset's transitionOptions; p-scrolltop/p-scrollTop/p-scroll-top's showTransitionOptions and hideTransitionOptions; p-meterGroupLabel/p-metergrouplabel's labelPosition, min and max; and p-galleria's showTransitionOptions and hideTransitionOptions."
         },
         "config-overlay-options-signal": {
             "version": "3.0.0",

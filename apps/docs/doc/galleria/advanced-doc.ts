@@ -30,7 +30,7 @@ import { Galleria, GalleriaModule } from '@openng/optimus-ui/galleria';
                 [pt]="galleriaPT"
             >
                 <ng-template #item let-item>
-                    <img [src]="item.itemImageSrc" [ngStyle]="{ width: !fullscreen ? '100%' : '', display: !fullscreen ? 'block' : '' }" />
+                    <img [src]="item.itemImageSrc" [ngStyle]="{ width: !fullscreen() ? '100%' : '', display: !fullscreen() ? 'block' : '' }" />
                 </ng-template>
                 <ng-template #thumbnail let-item>
                     <div class="grid gap-4 justify-center">
@@ -80,7 +80,7 @@ export class AdvancedDoc implements OnInit, OnDestroy {
 
     showThumbnails: boolean = false;
 
-    fullscreen: boolean = false;
+    fullscreen = signal(false);
 
     activeIndex: number = 0;
 
@@ -91,10 +91,10 @@ export class AdvancedDoc implements OnInit, OnDestroy {
     get galleriaPT() {
         return {
             root: {
-                class: [{ 'flex flex-col': this.fullscreen }]
+                class: [{ 'flex flex-col': this.fullscreen() }]
             },
             content: {
-                class: ['relative', { 'flex-1 justify-center': this.fullscreen }]
+                class: ['relative', { 'flex-1 justify-center': this.fullscreen() }]
             },
             thumbnails: 'absolute w-full left-0 bottom-0'
         };
@@ -129,7 +129,7 @@ export class AdvancedDoc implements OnInit, OnDestroy {
     }
 
     toggleFullScreen() {
-        if (this.fullscreen) {
+        if (this.fullscreen()) {
             this.closePreviewFullScreen();
         } else {
             this.openPreviewFullScreen();
@@ -153,7 +153,7 @@ export class AdvancedDoc implements OnInit, OnDestroy {
     }
 
     onFullScreenChange() {
-        this.fullscreen = !this.fullscreen;
+        this.fullscreen.update((fullscreen) => !fullscreen);
     }
 
     closePreviewFullScreen() {
@@ -199,6 +199,6 @@ export class AdvancedDoc implements OnInit, OnDestroy {
     }
 
     fullScreenIcon() {
-        return `pi ${this.fullscreen ? 'pi-window-minimize' : 'pi-window-maximize'}`;
+        return `pi ${this.fullscreen() ? 'pi-window-minimize' : 'pi-window-maximize'}`;
     }
 }

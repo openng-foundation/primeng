@@ -1,6 +1,5 @@
 import { TemplateRef } from '@angular/core';
 import type { Confirmation, PassThrough, PassThroughOption } from '@openng/optimus-ui/api';
-import { DialogPassThrough } from '@openng/optimus-ui/types/dialog';
 import type { ButtonPassThrough } from '@openng/optimus-ui/types/button';
 
 /**
@@ -17,9 +16,8 @@ export interface ConfirmDialogPassThroughOptions<I = unknown> {
     host?: PassThroughOption<HTMLElement, I>;
     /**
      * Used to pass attributes to the root's DOM element.
-     * @see {@link DialogPassThrough}
      */
-    root?: DialogPassThrough;
+    root?: PassThroughOption<HTMLDivElement, I>;
     /**
      * Used to pass attributes to the mask's DOM element.
      */

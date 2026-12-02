@@ -422,6 +422,32 @@ describe('TieredMenu', () => {
                 expect(activeLabels()).toEqual(['File']);
             });
 
+            it('should open a submenu on pen hover once the menu has been activated', async () => {
+                await tap(rootItems()[1]);
+
+                enter(rootItems()[0], 'pen');
+                await fixture.whenStable();
+
+                expect(activeLabels()).toEqual(['File']);
+            });
+
+            it('should use the pointer type of a nested item, not the one last seen by its parent list', async () => {
+                component.model = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Bookmark' }, { label: 'Video' }] }, { label: 'Open' }] }, { label: 'Edit' }];
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+
+                await tap(rootItems()[0]);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                const nestedItem = fixture.nativeElement.querySelector('.p-tieredmenu-submenu li[role="menuitem"] > .p-tieredmenu-item-content') as HTMLElement;
+
+                enter(nestedItem, 'mouse');
+                await fixture.whenStable();
+
+                expect(activeLabels()).toEqual(['File', 'New']);
+            });
+
             it('should keep hover working for a mouse on a device that also supports touch', async () => {
                 await tap(rootItems()[1]);
 

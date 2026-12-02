@@ -12,11 +12,12 @@ import { ScrollTop, ScrollTopModule } from './scrolltop';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     selector: 'test-basic-scrolltop',
-    template: `<p-scrolltop [threshold]="threshold" [target]="target"></p-scrolltop>`
+    template: `<p-scrolltop [threshold]="threshold" [target]="target" [behavior]="behavior"></p-scrolltop>`
 })
 class TestBasicScrollTopComponent {
     threshold = 400;
     target: 'window' | 'parent' = 'window';
+    behavior: 'auto' | 'smooth' = 'smooth';
 }
 
 @Component({
@@ -63,19 +64,28 @@ class TestScrollTopWithTemplateComponent {}
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    selector: 'test-scrolltop-with-styles',
+    selector: 'test-scrolltop-with-ptemplate',
     template: `
-        <p-scrolltop [threshold]="threshold" [style]="customStyle" [styleClass]="customClass" [behavior]="behavior" [showTransitionOptions]="showTransitionOptions" [hideTransitionOptions]="hideTransitionOptions" [buttonProps]="buttonProps">
+        <p-scrolltop [threshold]="50">
+            <ng-template pTemplate="icon">
+                <span class="ptemplate-icon">↑</span>
+            </ng-template>
         </p-scrolltop>
     `
+})
+class TestScrollTopWithPTemplateComponent {}
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    selector: 'test-scrolltop-with-styles',
+    template: ` <p-scrolltop [threshold]="threshold" [style]="customStyle" [styleClass]="customClass" [behavior]="behavior" [buttonProps]="buttonProps"> </p-scrolltop> `
 })
 class TestScrollTopWithStylesComponent {
     threshold = 200;
     customStyle = { position: 'fixed', bottom: '20px', right: '20px' };
     customClass = 'custom-scrolltop';
     behavior: 'auto' | 'smooth' = 'smooth';
-    showTransitionOptions = '.3s';
-    hideTransitionOptions = '.3s';
     buttonProps = { rounded: false, severity: 'danger', size: 'large' };
 }
 
@@ -106,7 +116,15 @@ describe('ScrollTop', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [ScrollTopModule],
-            declarations: [TestBasicScrollTopComponent, TestScrollTopWithParentComponent, TestScrollTopWithIconComponent, TestScrollTopWithTemplateComponent, TestScrollTopWithStylesComponent, TestScrollTopDynamicComponent],
+            declarations: [
+                TestBasicScrollTopComponent,
+                TestScrollTopWithParentComponent,
+                TestScrollTopWithIconComponent,
+                TestScrollTopWithTemplateComponent,
+                TestScrollTopWithPTemplateComponent,
+                TestScrollTopWithStylesComponent,
+                TestScrollTopDynamicComponent
+            ],
             providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'browser' }]
         });
     });
@@ -142,20 +160,18 @@ describe('ScrollTop', () => {
             const newFixture = TestBed.createComponent(TestBasicScrollTopComponent);
             const newScrollTop = newFixture.debugElement.query(By.directive(ScrollTop)).componentInstance;
 
-            expect(newScrollTop.target).toBe('window');
-            expect(newScrollTop.threshold).toBe(400);
-            expect(newScrollTop.behavior).toBe('smooth');
-            expect(newScrollTop.showTransitionOptions).toBe('.15s');
-            expect(newScrollTop.hideTransitionOptions).toBe('.15s');
+            expect(newScrollTop.target()).toBe('window');
+            expect(newScrollTop.threshold()).toBe(400);
+            expect(newScrollTop.behavior()).toBe('smooth');
             expect(newScrollTop.visible()).toBe(false);
         });
 
         it('should accept custom threshold', () => {
-            expect(scrollTop.threshold).toBe(component.threshold);
+            expect(scrollTop.threshold()).toBe(component.threshold);
         });
 
         it('should accept custom target', () => {
-            expect(scrollTop.target).toBe(component.target);
+            expect(scrollTop.target()).toBe(component.target);
         });
 
         it('should extend BaseComponent', () => {
@@ -180,7 +196,6 @@ describe('ScrollTop', () => {
             fixture.detectChanges();
 
             vi.spyOn(scrollTop, 'bindParentScrollListener').mockImplementation(() => {});
-            scrollTop.target = 'parent';
             scrollTop.ngOnInit();
             expect(scrollTop.bindParentScrollListener).toHaveBeenCalled();
         });
@@ -267,8 +282,10 @@ describe('ScrollTop', () => {
             });
         });
 
-        it('should scroll to top with auto behavior', () => {
-            scrollTop.behavior = 'auto';
+        it('should scroll to top with auto behavior', async () => {
+            fixture.componentInstance.behavior = 'auto';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             const scrollSpy = vi.fn();
             const mockWindow = { scroll: scrollSpy };
             vi.spyOn(scrollTop.document, 'defaultView', 'get').mockReturnValue(mockWindow as any);
@@ -281,8 +298,10 @@ describe('ScrollTop', () => {
             });
         });
 
-        it('should scroll parent element when target is parent', () => {
-            scrollTop.target = 'parent';
+        it('should scroll parent element when target is parent', async () => {
+            fixture.componentInstance.target = 'parent';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             const parentElement = document.createElement('div');
             const scrollSpy = vi.fn();
             parentElement.scroll = scrollSpy;
@@ -315,7 +334,7 @@ describe('ScrollTop', () => {
             scrollTop.bindDocumentScrollListener();
 
             expect(scrollTop.renderer.listen).toHaveBeenCalledWith(scrollTop.document.defaultView, 'scroll', expect.any(Function));
-            expect(scrollTop.documentScrollListener).toBe(listenerSpy);
+            expect(scrollTop.documentScrollListener()).toBe(listenerSpy);
         });
 
         it('should bind parent scroll listener for parent target', () => {
@@ -325,27 +344,27 @@ describe('ScrollTop', () => {
             scrollTop.bindParentScrollListener();
 
             expect(scrollTop.renderer.listen).toHaveBeenCalledWith(scrollTop.el.nativeElement.parentElement, 'scroll', expect.any(Function));
-            expect(scrollTop.parentScrollListener).toBe(listenerSpy);
+            expect(scrollTop.parentScrollListener()).toBe(listenerSpy);
         });
 
         it('should unbind document scroll listener', () => {
             const listenerSpy = vi.fn();
-            scrollTop.documentScrollListener = listenerSpy;
+            scrollTop.documentScrollListener.set(listenerSpy);
 
             scrollTop.unbindDocumentScrollListener();
 
             expect(listenerSpy).toHaveBeenCalled();
-            expect(scrollTop.documentScrollListener).toBeNull();
+            expect(scrollTop.documentScrollListener()).toBeNull();
         });
 
         it('should unbind parent scroll listener', () => {
             const listenerSpy = vi.fn();
-            scrollTop.parentScrollListener = listenerSpy;
+            scrollTop.parentScrollListener.set(listenerSpy);
 
             scrollTop.unbindParentScrollListener();
 
             expect(listenerSpy).toHaveBeenCalled();
-            expect(scrollTop.parentScrollListener).toBeNull();
+            expect(scrollTop.parentScrollListener()).toBeNull();
         });
 
         it('should not bind listeners on server platform', () => {
@@ -379,7 +398,7 @@ describe('ScrollTop', () => {
             scrollTop.visible.set(true);
             fixture.detectChanges();
 
-            expect(scrollTop.icon).toBe(component.icon);
+            expect(scrollTop.icon()).toBe(component.icon);
 
             const iconElement = fixture.debugElement.query(By.css('.pi-arrow-up'));
             expect(iconElement).toBeTruthy();
@@ -410,20 +429,26 @@ describe('ScrollTop', () => {
             expect(customIcon.nativeElement.textContent).toBe('↑');
         });
 
-        it('should process templates in ngAfterContentInit', () => {
-            const fixture = TestBed.createComponent(TestScrollTopWithTemplateComponent);
+        it('should resolve the icon template from the projected templates', () => {
+            const fixture = TestBed.createComponent(TestScrollTopWithPTemplateComponent);
+            fixture.detectChanges();
             const scrollTop = fixture.debugElement.query(By.directive(ScrollTop)).componentInstance;
 
-            // Mock the templates property to simulate template processing
-            const mockTemplate = { getType: () => 'icon', template: {} };
-            scrollTop.templates = () => ({ first: () => mockTemplate, forEach: (fn: Function) => fn(mockTemplate) });
+            expect(scrollTop._iconTemplate()).toBeDefined();
 
-            expect(() => scrollTop.ngAfterContentInit()).not.toThrow();
-            if (scrollTop._iconTemplate) {
-                expect(scrollTop._iconTemplate).toBeDefined();
-            } else {
-                expect(scrollTop.templates).toBeDefined();
-            }
+            scrollTop.render.set(true);
+            scrollTop.visible.set(true);
+            fixture.detectChanges();
+
+            expect(fixture.debugElement.query(By.css('.ptemplate-icon'))).toBeTruthy();
+        });
+
+        it('should have no projected icon template by default', () => {
+            const fixture = TestBed.createComponent(TestBasicScrollTopComponent);
+            fixture.detectChanges();
+            const scrollTop = fixture.debugElement.query(By.directive(ScrollTop)).componentInstance;
+
+            expect(scrollTop._iconTemplate()).toBeUndefined();
         });
     });
 
@@ -449,14 +474,14 @@ describe('ScrollTop', () => {
                 expect(button.nativeElement.getAttribute('aria-label')).toBe(component.buttonAriaLabel);
             } else {
                 // If button component doesn't render, check component property
-                expect(scrollTop.buttonAriaLabel).toBe(component.buttonAriaLabel);
+                expect(scrollTop.buttonAriaLabel()).toBe(component.buttonAriaLabel);
             }
         });
 
         it('should apply default button props', () => {
             const defaultScrollTop = TestBed.createComponent(TestBasicScrollTopComponent).debugElement.query(By.directive(ScrollTop)).componentInstance;
 
-            expect(defaultScrollTop.buttonProps).toEqual({
+            expect(defaultScrollTop.buttonProps()).toEqual({
                 rounded: true
             });
         });
@@ -468,8 +493,8 @@ describe('ScrollTop', () => {
             const scrollTop = fixture.debugElement.query(By.directive(ScrollTop)).componentInstance;
 
             // Check if the component received the button props
-            if (scrollTop.buttonProps && scrollTop.buttonProps.severity === 'danger') {
-                expect(scrollTop.buttonProps).toEqual(
+            if (scrollTop.buttonProps() && scrollTop.buttonProps().severity === 'danger') {
+                expect(scrollTop.buttonProps()).toEqual(
                     expect.objectContaining({
                         rounded: false,
                         severity: 'danger'
@@ -499,16 +524,11 @@ describe('ScrollTop', () => {
         });
 
         it('should apply custom style', () => {
-            expect(scrollTop.style).toEqual(component.customStyle);
+            expect(scrollTop.style()).toEqual(component.customStyle);
         });
 
         it('should apply custom styleClass', () => {
-            expect(scrollTop.styleClass).toBe(component.customClass);
-        });
-
-        it('should apply transition options', () => {
-            expect(scrollTop.showTransitionOptions).toBe(component.showTransitionOptions);
-            expect(scrollTop.hideTransitionOptions).toBe(component.hideTransitionOptions);
+            expect(scrollTop.styleClass()).toBe(component.customClass);
         });
     });
 
@@ -622,18 +642,20 @@ describe('ScrollTop', () => {
         it('should clean up on destroy for window target', () => {
             vi.spyOn(scrollTop, 'unbindDocumentScrollListener').mockImplementation(() => {});
             const overlayElement = document.createElement('div');
-            scrollTop.overlay = overlayElement;
+            scrollTop.overlay.set(overlayElement);
             vi.spyOn(ZIndexUtils, 'clear').mockImplementation(() => {});
 
             scrollTop.ngOnDestroy();
 
             expect(scrollTop.unbindDocumentScrollListener).toHaveBeenCalled();
             expect(ZIndexUtils.clear).toHaveBeenCalledWith(overlayElement);
-            expect(scrollTop.overlay).toBeNull();
+            expect(scrollTop.overlay()).toBeNull();
         });
 
-        it('should clean up on destroy for parent target', () => {
-            scrollTop.target = 'parent';
+        it('should clean up on destroy for parent target', async () => {
+            fixture.componentInstance.target = 'parent';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             vi.spyOn(scrollTop, 'unbindParentScrollListener').mockImplementation(() => {});
 
             scrollTop.ngOnDestroy();
@@ -664,8 +686,10 @@ describe('ScrollTop', () => {
             scrollTop = fixture.debugElement.query(By.directive(ScrollTop)).componentInstance;
         });
 
-        it('should handle zero threshold', () => {
-            scrollTop.threshold = 0;
+        it('should handle zero threshold', async () => {
+            fixture.componentInstance.threshold = 0;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             scrollTop.checkVisibility(1);
             expect(scrollTop.visible()).toBe(true);
 
@@ -694,8 +718,10 @@ describe('ScrollTop', () => {
             expect(scrollTop.visible()).toBe(true);
         });
 
-        it('should handle missing parent element', () => {
-            scrollTop.target = 'parent';
+        it('should handle missing parent element', async () => {
+            fixture.componentInstance.target = 'parent';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             vi.spyOn(scrollTop.el.nativeElement, 'parentElement', 'get').mockReturnValue(null);
 
             // Mock the scroll method on parent element to avoid null access
@@ -718,7 +744,7 @@ describe('ScrollTop', () => {
                 try {
                     const defaultView = scrollTop.document.defaultView;
                     if (defaultView) {
-                        defaultView.scroll({ top: 0, behavior: scrollTop.behavior as ScrollBehavior });
+                        defaultView.scroll({ top: 0, behavior: scrollTop.behavior() as ScrollBehavior });
                     }
                 } catch (error) {
                     // Handle error gracefully
@@ -730,7 +756,7 @@ describe('ScrollTop', () => {
 
         it('should handle multiple unbind calls', () => {
             const listenerSpy = vi.fn();
-            scrollTop.documentScrollListener = listenerSpy;
+            scrollTop.documentScrollListener.set(listenerSpy);
 
             scrollTop.unbindDocumentScrollListener();
             scrollTop.unbindDocumentScrollListener();
@@ -749,16 +775,20 @@ describe('ScrollTop', () => {
             scrollTop = fixture.debugElement.query(By.directive(ScrollTop)).componentInstance;
         });
 
-        it('should set and get icon property', () => {
-            scrollTop.icon = 'pi pi-chevron-up';
-            expect(scrollTop.icon).toBe('pi pi-chevron-up');
-            expect(scrollTop._icon).toBe('pi pi-chevron-up');
+        it('should set and get icon property', async () => {
+            fixture.componentInstance.icon = 'pi pi-chevron-up';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(scrollTop.icon()).toBe('pi pi-chevron-up');
         });
 
-        it('should handle undefined icon', () => {
-            scrollTop.icon = undefined as any;
-            expect(scrollTop.icon).toBeUndefined();
-            expect(scrollTop._icon).toBeUndefined();
+        it('should handle undefined icon', async () => {
+            fixture.componentInstance.icon = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(scrollTop.icon()).toBeUndefined();
         });
     });
 
@@ -817,7 +847,7 @@ describe('ScrollTop', () => {
             if (button) {
                 expect(button.nativeElement.getAttribute('aria-label')).toBe(component.buttonAriaLabel);
             } else {
-                expect(scrollTop.buttonAriaLabel).toBe(component.buttonAriaLabel);
+                expect(scrollTop.buttonAriaLabel()).toBe(component.buttonAriaLabel);
             }
         });
 
@@ -837,7 +867,7 @@ describe('ScrollTop', () => {
                 expect(button.nativeElement.hasAttribute('aria-label')).toBe(false);
             } else {
                 // Button might not be rendered in test environment
-                expect(scrollTop.buttonAriaLabel).toBeUndefined();
+                expect(scrollTop.buttonAriaLabel()).toBeUndefined();
             }
         });
 
@@ -877,8 +907,8 @@ describe('ScrollTop', () => {
 
             const scrollTops = fixture.debugElement.queryAll(By.directive(ScrollTop));
             expect(scrollTops.length).toBe(2);
-            expect(scrollTops[0].componentInstance.threshold).toBe(100);
-            expect(scrollTops[1].componentInstance.threshold).toBe(200);
+            expect(scrollTops[0].componentInstance.threshold()).toBe(100);
+            expect(scrollTops[1].componentInstance.threshold()).toBe(200);
         });
 
         it('should work with nested scrollable containers', () => {
@@ -1101,8 +1131,8 @@ describe('ScrollTop', () => {
                 host: ({ instance }: any) => {
                     return {
                         class: {
-                            TARGET_PARENT: instance?.target === 'parent',
-                            TARGET_WINDOW: instance?.target === 'window'
+                            TARGET_PARENT: instance?.target() === 'parent',
+                            TARGET_WINDOW: instance?.target() === 'window'
                         }
                     };
                 }
@@ -1123,7 +1153,7 @@ describe('ScrollTop', () => {
                 root: ({ instance }: any) => {
                     return {
                         style: {
-                            opacity: instance?.threshold > 400 ? '1' : '0.5'
+                            opacity: instance?.threshold() > 400 ? '1' : '0.5'
                         }
                     };
                 }

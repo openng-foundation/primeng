@@ -16,6 +16,8 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * them. `transitionOptions` on Fieldset was dead because its toggle animation is driven by
  * `motionOptions` too. These names are inputs on many other components (e.g. `transitionOptions` on
  * Dialog), so their programmatic usages are not reported as leftovers.
+ * `showTransitionOptions`/`hideTransitionOptions` on ScrollTop were deprecated and never read: its
+ * show/hide animation is driven by `motionOptions` as well.
  */
 const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-toast', names: ['showTransformOptions', 'hideTransformOptions', 'showTransitionOptions', 'hideTransitionOptions'] },
@@ -25,7 +27,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-togglebutton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggleButton', names: ['autofocus', 'inputId'], reportLeftovers: false },
     { selector: 'p-toggle-button', names: ['autofocus', 'inputId'], reportLeftovers: false },
-    { selector: 'p-fieldset', names: ['transitionOptions'], reportLeftovers: false }
+    { selector: 'p-fieldset', names: ['transitionOptions'], reportLeftovers: false },
+    { selector: 'p-scrolltop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-scrollTop', names: ['showTransitionOptions', 'hideTransitionOptions'] },
+    { selector: 'p-scroll-top', names: ['showTransitionOptions', 'hideTransitionOptions'] }
 ];
 
 /**
@@ -35,9 +40,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * shared Motion directive (which has no equivalent transform/transition-options input); and
  * Message's showTransitionOptions/hideTransitionOptions, dead for the same reason; Overlay's
  * showTransitionOptions/hideTransitionOptions, stored but never read; ToggleButton's autofocus
- * and inputId, declared but never read; and Fieldset's transitionOptions.
+ * and inputId, declared but never read; Fieldset's transitionOptions; and ScrollTop's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read.
  *
- * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset` are removed
+ * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.

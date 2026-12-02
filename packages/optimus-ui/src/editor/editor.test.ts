@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, TemplateRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -17,7 +17,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
         <p-editor
             [(ngModel)]="text"
             [style]="style"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [placeholder]="placeholder"
             [readonly]="readonly"
             [formats]="formats"
@@ -215,12 +215,11 @@ describe('Editor', () => {
         });
 
         it('should have default values', () => {
-            expect(editorInstance.readonly).toBe(false);
-            expect(editorInstance.style).toBe(null);
-            expect(editorInstance.styleClass).toBe('' as any);
-            expect(editorInstance.placeholder).toBe('Enter text here...');
-            expect(editorInstance.formats).toBeUndefined();
-            expect(editorInstance.modules).toBeUndefined();
+            expect(editorInstance.readonly()).toBe(false);
+            expect(editorInstance.style()).toBe(null);
+            expect(editorInstance.placeholder()).toBe('Enter text here...');
+            expect(editorInstance.formats()).toBeUndefined();
+            expect(editorInstance.modules()).toBeUndefined();
         });
 
         it('should accept input values', async () => {
@@ -231,15 +230,15 @@ describe('Editor', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(editorInstance.placeholder).toBe('Custom placeholder');
-            expect(editorInstance.readonly).toBe(true);
-            expect(editorInstance.styleClass).toBe('custom-editor');
-            expect(editorInstance.formats).toEqual(['bold', 'italic']);
+            expect(editorInstance.placeholder()).toBe('Custom placeholder');
+            expect(editorInstance.readonly()).toBe(true);
+            expect(fixture.debugElement.query(By.css('p-editor')).nativeElement.classList.contains('custom-editor')).toBe(true);
+            expect(editorInstance.formats()).toEqual(['bold', 'italic']);
         });
 
         it('should initialize with ngModel value', () => {
             // Value might be null initially, component sets it asynchronously
-            expect(editorInstance.value).toBeDefined();
+            expect(editorInstance.value()).toBeDefined();
         });
     });
 
@@ -262,7 +261,7 @@ describe('Editor', () => {
             const newValue = '<div>New content</div>';
             editorInstance.writeControlValue(newValue);
 
-            expect(editorInstance.value).toBe(newValue);
+            expect(editorInstance.value()).toBe(newValue);
         });
 
         it('should get quill instance', () => {
@@ -271,24 +270,29 @@ describe('Editor', () => {
             expect(editorInstance.getQuill).toBeDefined();
         });
 
-        it('should handle readonly mode toggle', () => {
-            if (editorInstance.quill) {
-                vi.spyOn(editorInstance.quill, 'disable').mockImplementation(() => {});
-                vi.spyOn(editorInstance.quill, 'enable').mockImplementation(() => {});
+        it('should handle readonly mode toggle', async () => {
+            // a late-resolving dynamic import of Quill must not replace the stub below
+            vi.spyOn(editorInstance as any, 'createQuillEditor').mockImplementation(() => {});
+            const quill = { disable: vi.fn(), enable: vi.fn() };
+            editorInstance.quill.set(quill);
+            await fixture.whenStable();
 
-                editorInstance.readonly = true;
-                expect(editorInstance.quill.disable).toHaveBeenCalled();
+            expect(quill.disable).not.toHaveBeenCalled();
+            expect(quill.enable).not.toHaveBeenCalled();
 
-                editorInstance.readonly = false;
-                expect(editorInstance.quill.enable).toHaveBeenCalled();
-            } else {
-                // If quill is not initialized, just test the property
-                editorInstance.readonly = true;
-                expect(editorInstance.readonly).toBe(true);
+            component.readonly = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
-                editorInstance.readonly = false;
-                expect(editorInstance.readonly).toBe(false);
-            }
+            expect(editorInstance.readonly()).toBe(true);
+            expect(quill.disable).toHaveBeenCalledTimes(1);
+            expect(quill.enable).not.toHaveBeenCalled();
+
+            component.readonly = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(quill.enable).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -311,7 +315,7 @@ describe('Editor', () => {
             vi.spyOn(component, 'onInit').mockImplementation(() => {});
 
             editorInstance.onEditorInit.emit({
-                editor: editorInstance.quill
+                editor: editorInstance.quill()
             });
 
             expect(component.onInit).toHaveBeenCalled();
@@ -422,16 +426,11 @@ describe('Editor', () => {
             await fixture.whenStable();
         });
 
-        it('should process pTemplate header correctly', async () => {
+        it('should process pTemplate header correctly', () => {
             const editorEl = fixture.debugElement.query(By.css('p-editor'));
             const editorInstance = editorEl.componentInstance as Editor;
 
-            editorInstance.ngAfterContentInit();
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-
-            // pTemplate processing might not work in test environment, just verify method exists
-            expect(editorInstance.ngAfterContentInit).toBeDefined();
+            expect(editorInstance._headerTemplate()).toBeInstanceOf(TemplateRef);
         });
 
         it('should render pTemplate toolbar content', () => {
@@ -466,7 +465,7 @@ describe('Editor', () => {
             const editorEl = fixture.debugElement.query(By.css('p-editor'));
             const editorInstance = editorEl.componentInstance as Editor;
 
-            expect(editorInstance.styleClass).toBe('custom-editor-class');
+            expect(editorEl.nativeElement.classList.contains('custom-editor-class')).toBe(true);
         });
 
         it('should apply custom styles', async () => {
@@ -477,14 +476,14 @@ describe('Editor', () => {
             const editorEl = fixture.debugElement.query(By.css('p-editor'));
             const editorInstance = editorEl.componentInstance as Editor;
 
-            expect(editorInstance.style).toEqual({ border: '2px solid red', padding: '10px' });
+            expect(editorInstance.style()).toEqual({ border: '2px solid red', padding: '10px' });
 
             // Simulate ngStyle behavior in test environment
             const contentElement = fixture.debugElement.query(By.css('.p-editor-content'));
-            if (contentElement && editorInstance.style) {
+            if (contentElement && editorInstance.style()) {
                 const element = contentElement.nativeElement;
-                Object.keys(editorInstance.style).forEach((key) => {
-                    element.style[key] = editorInstance.style![key];
+                Object.keys(editorInstance.style()!).forEach((key) => {
+                    element.style[key] = editorInstance.style()![key];
                 });
 
                 expect(element.style.border).toBe('2px solid red');
@@ -508,22 +507,7 @@ describe('Editor', () => {
             const editorEl = fixture.debugElement.query(By.css('p-editor'));
             const editorInstance = editorEl.componentInstance as Editor;
 
-            expect(editorInstance.readonly).toBe(true);
-        });
-
-        it('should disable editor when readonly is true', () => {
-            const editorEl = fixture.debugElement.query(By.css('p-editor'));
-            const editorInstance = editorEl.componentInstance as Editor;
-
-            if (editorInstance.quill) {
-                vi.spyOn(editorInstance.quill, 'disable').mockImplementation(() => {});
-                editorInstance.readonly = true;
-                expect(editorInstance.quill.disable).toHaveBeenCalled();
-            } else {
-                // Test readonly property setting if quill is not available
-                editorInstance.readonly = true;
-                expect(editorInstance.readonly).toBe(true);
-            }
+            expect(editorInstance.readonly()).toBe(true);
         });
     });
 
@@ -542,7 +526,7 @@ describe('Editor', () => {
             const editorEl = fixture.debugElement.query(By.css('p-editor'));
             const editorInstance = editorEl.componentInstance as Editor;
 
-            expect(editorInstance.modules).toEqual({
+            expect(editorInstance.modules()).toEqual({
                 toolbar: [['bold', 'italic'], ['clean']]
             });
         });
@@ -551,7 +535,7 @@ describe('Editor', () => {
             const editorEl = fixture.debugElement.query(By.css('p-editor'));
             const editorInstance = editorEl.componentInstance as Editor;
 
-            expect(editorInstance.formats).toEqual(['bold', 'italic', 'underline']);
+            expect(editorInstance.formats()).toEqual(['bold', 'italic', 'underline']);
         });
     });
 
@@ -582,15 +566,15 @@ describe('Editor', () => {
 
             editorInstance.writeControlValue(newValue);
 
-            expect(editorInstance.value).toBe(newValue);
+            expect(editorInstance.value()).toBe(newValue);
         });
 
         it('should handle null and undefined values', () => {
             editorInstance.writeControlValue(null);
-            expect(editorInstance.value).toBe(null);
+            expect(editorInstance.value()).toBe(null);
 
             editorInstance.writeControlValue(undefined);
-            expect(editorInstance.value).toBeUndefined();
+            expect(editorInstance.value()).toBeUndefined();
         });
     });
 
@@ -654,13 +638,13 @@ describe('Editor', () => {
         });
 
         it('should cleanup event listeners on destroy', () => {
-            if (editorInstance.quill && editorInstance.quill.root) {
+            if (editorInstance.quill() && editorInstance.quill().root) {
                 const mockElement = {
                     removeEventListener: vi.fn()
                 };
 
                 // Mock the quill root element
-                editorInstance.quill.root = mockElement;
+                editorInstance.quill().root = mockElement;
 
                 // Test that ngOnDestroy doesn't throw errors
                 expect(() => {
@@ -675,7 +659,7 @@ describe('Editor', () => {
         });
 
         it('should handle destroy when quill is not initialized', () => {
-            editorInstance.quill = null as any;
+            editorInstance.quill.set(null);
 
             expect(() => {
                 editorInstance.ngOnDestroy();
@@ -700,13 +684,13 @@ describe('Editor', () => {
 
         it('should handle empty content', () => {
             editorInstance.writeControlValue('');
-            expect(editorInstance.value).toBe('' as any);
+            expect(editorInstance.value()).toBe('' as any);
         });
 
         it('should handle HTML content with special characters', () => {
             const htmlContent = '<div>Test &amp; content with "quotes" and \'apostrophes\'</div>';
             editorInstance.writeControlValue(htmlContent);
-            expect(editorInstance.value).toBe(htmlContent);
+            expect(editorInstance.value()).toBe(htmlContent);
         });
 
         it('should handle rapid property changes', async () => {
@@ -722,7 +706,7 @@ describe('Editor', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(editorInstance.placeholder).toBe('Third placeholder');
+            expect(editorInstance.placeholder()).toBe('Third placeholder');
         });
 
         it('should handle invalid configuration gracefully', async () => {
@@ -743,8 +727,8 @@ describe('Editor', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(editorInstance.bounds).toBe('body');
-            expect(editorInstance.scrollingContainer).toBe('#container');
+            expect(editorInstance.bounds()).toBe('body');
+            expect(editorInstance.scrollingContainer()).toBe('#container');
         });
     });
 
@@ -752,7 +736,6 @@ describe('Editor', () => {
         describe('Case 1: Simple string classes', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Editor, FormsModule],
                 template: `<p-editor [(ngModel)]="text" [pt]="pt"></p-editor>`
             })
@@ -797,7 +780,6 @@ describe('Editor', () => {
         describe('Case 2: Objects with class, style, and attributes', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Editor, FormsModule],
                 template: `<p-editor [(ngModel)]="text" [pt]="pt"></p-editor>`
             })
@@ -868,7 +850,6 @@ describe('Editor', () => {
         describe('Case 3: Mixed object and string values', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Editor, FormsModule],
                 template: `<p-editor [(ngModel)]="text" [pt]="pt"></p-editor>`
             })
@@ -924,7 +905,6 @@ describe('Editor', () => {
         describe('Case 4: Use variables from instance', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Editor, FormsModule],
                 template: `<p-editor [(ngModel)]="text" [readonly]="isReadonly" [placeholder]="placeholder" [pt]="pt"></p-editor>`
             })
@@ -935,19 +915,19 @@ describe('Editor', () => {
                 pt = {
                     root: ({ instance }: any) => {
                         return {
-                            class: instance?.readonly ? 'READONLY_CLASS' : 'NOT_READONLY_CLASS'
+                            class: instance?.readonly() ? 'READONLY_CLASS' : 'NOT_READONLY_CLASS'
                         };
                     },
                     toolbar: ({ instance }: any) => {
                         return {
                             style: {
-                                'background-color': instance?.readonly ? 'yellow' : 'red'
+                                'background-color': instance?.readonly() ? 'yellow' : 'red'
                             } as any
                         };
                     },
                     content: ({ instance }: any) => {
                         return {
-                            'data-placeholder': instance?.placeholder
+                            'data-placeholder': instance?.placeholder()
                         };
                     }
                 };
@@ -998,7 +978,6 @@ describe('Editor', () => {
         describe('Case 5: Event binding', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Editor, FormsModule],
                 template: `<p-editor [(ngModel)]="text" [pt]="pt"></p-editor>`
             })
@@ -1060,7 +1039,6 @@ describe('Editor', () => {
             it('should apply inline string PT', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Editor, FormsModule],
                     template: `<p-editor [(ngModel)]="text" [pt]="{ root: 'INLINE_ROOT_CLASS' }"></p-editor>`
                 })
@@ -1087,7 +1065,6 @@ describe('Editor', () => {
             it('should apply inline object PT', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Editor, FormsModule],
                     template: `<p-editor [(ngModel)]="text" [pt]="{ root: { class: 'INLINE_OBJECT_CLASS', style: { border: '2px solid red' } } }"></p-editor>`
                 })
@@ -1117,7 +1094,6 @@ describe('Editor', () => {
             it('should apply global PT configuration', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Editor, FormsModule],
                     template: `<p-editor [(ngModel)]="text1"></p-editor><p-editor [(ngModel)]="text2"></p-editor>`
                 })
@@ -1176,7 +1152,6 @@ describe('Editor', () => {
             it('should apply global CSS from OptimusConfig', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Editor, FormsModule],
                     template: `<p-editor [(ngModel)]="text"></p-editor>`
                 })
@@ -1230,7 +1205,6 @@ describe('Editor', () => {
 
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Editor, FormsModule],
                     template: `<p-editor [(ngModel)]="text" [pt]="pt"></p-editor>`
                 })
@@ -1280,7 +1254,6 @@ describe('Editor', () => {
 
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Editor, FormsModule],
                     template: `<p-editor [(ngModel)]="text" [pt]="pt"></p-editor>`
                 })
@@ -1328,7 +1301,6 @@ describe('Editor', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Editor, SharedModule],
     template: `
         <p-editor>

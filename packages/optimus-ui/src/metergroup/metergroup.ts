@@ -1,5 +1,5 @@
 import { NgClass, NgStyle, NgTemplateOutlet } from '@angular/common';
-import { AfterContentInit, ChangeDetectionStrategy, Component, ElementRef, forwardRef, inject, InjectionToken, Input, NgModule, TemplateRef, ViewChild, ViewEncapsulation, contentChild, contentChildren } from '@angular/core';
+import { afterEveryRender, afterNextRender, ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, NgModule, TemplateRef, ViewEncapsulation, contentChild, contentChildren } from '@angular/core';
 import { getOuterHeight } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -7,25 +7,22 @@ import { Bind } from '@openng/optimus-ui/bind';
 import { MeterGroupIconTemplateContext, MeterGroupLabelTemplateContext, MeterGroupMeterTemplateContext, MeterGroupPassThrough, MeterItem } from '@openng/optimus-ui/types/metergroup';
 import { MeterGroupStyle } from './style/metergroupstyle';
 
-const METERGROUP_INSTANCE = new InjectionToken<MeterGroup>('METERGROUP_INSTANCE');
-
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     selector: 'p-meterGroupLabel, p-metergrouplabel',
-    standalone: true,
     imports: [NgClass, NgStyle, NgTemplateOutlet, SharedModule, Bind],
     template: `
-        <ol [class]="cx('labelList')" [pBind]="ptm('labelList')" [attr.data-p]="dataP">
-            @for (labelItem of value; track $index) {
+        <ol [class]="cx('labelList')" [pBind]="ptm('labelList')" [attr.data-p]="dataP()">
+            @for (labelItem of value(); track $index) {
                 <li [class]="cx('label')" [pBind]="ptm('label')">
-                    @if (!iconTemplate) {
+                    @if (!iconTemplate()) {
                         @if (labelItem.icon) {
                             <i [class]="labelItem.icon" [ngClass]="cx('labelIcon')" [pBind]="ptm('labelIcon')" [ngStyle]="{ color: labelItem.color }"></i>
                         } @else {
                             <span [class]="cx('labelMarker')" [pBind]="ptm('labelMarker')" [ngStyle]="{ backgroundColor: labelItem.color }"></span>
                         }
                     }
-                    <ng-container *ngTemplateOutlet="iconTemplate; context: { $implicit: labelItem, icon: labelItem.icon }"></ng-container>
+                    <ng-container *ngTemplateOutlet="iconTemplate(); context: { $implicit: labelItem, icon: labelItem.icon }"></ng-container>
                     <span [class]="cx('labelText')" [pBind]="ptm('labelText')">{{ labelItem.label }} ({{ parentInstance.percentValue(labelItem.value) }})</span>
                 </li>
             }
@@ -33,27 +30,21 @@ const METERGROUP_INSTANCE = new InjectionToken<MeterGroup>('METERGROUP_INSTANCE'
     `
 })
 export class MeterGroupLabel extends BaseComponent<MeterGroupPassThrough> {
-    @Input() value: any[] = [];
+    readonly value = input<any[]>([]);
 
-    @Input() labelPosition: 'start' | 'end' = 'end';
+    readonly labelOrientation = input<'horizontal' | 'vertical'>('horizontal');
 
-    @Input() labelOrientation: 'horizontal' | 'vertical' = 'horizontal';
-
-    @Input() min: number;
-
-    @Input() max: number;
-
-    @Input() iconTemplate: TemplateRef<MeterGroupIconTemplateContext> | undefined;
+    readonly iconTemplate = input<TemplateRef<MeterGroupIconTemplateContext> | undefined>();
 
     parentInstance: MeterGroup = inject(forwardRef(() => MeterGroup));
 
     _componentStyle = inject(MeterGroupStyle);
 
-    get dataP() {
-        return this.cn({
-            [this.labelOrientation]: this.labelOrientation
-        });
-    }
+    dataP = computed(() =>
+        this.cn({
+            [this.labelOrientation()]: this.labelOrientation()
+        })
+    );
 }
 /**
  * MeterGroup displays scalar measurements within a known range.
@@ -61,66 +52,63 @@ export class MeterGroupLabel extends BaseComponent<MeterGroupPassThrough> {
  */
 @Component({
     selector: 'p-meterGroup, p-metergroup, p-meter-group',
-    standalone: true,
     imports: [NgStyle, NgTemplateOutlet, MeterGroupLabel, SharedModule, Bind],
     template: `
-        @let resolvedLabelTemplate = labelTemplate() || _labelTemplate;
-        @let resolvedIconTemplate = iconTemplate() || _iconTemplate;
-        @let resolvedMeterTemplate = meterTemplate() || _meterTemplate;
-        @if (labelPosition === 'start') {
+        @let resolvedLabelTemplate = labelTemplate() || _labelTemplate();
+        @let resolvedIconTemplate = iconTemplate() || _iconTemplate();
+        @let resolvedMeterTemplate = meterTemplate() || _meterTemplate();
+        @if (labelPosition() === 'start') {
             @if (!resolvedLabelTemplate) {
-                <p-meterGroupLabel [value]="value" [labelPosition]="labelPosition" [labelOrientation]="labelOrientation" [min]="min" [max]="max" [iconTemplate]="resolvedIconTemplate" [pt]="pt" [unstyled]="unstyled()" />
+                <p-meterGroupLabel [value]="value()" [labelOrientation]="labelOrientation()" [iconTemplate]="resolvedIconTemplate" [pt]="pt" [unstyled]="unstyled()" />
             }
-            <ng-container *ngTemplateOutlet="resolvedLabelTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
+            <ng-container *ngTemplateOutlet="resolvedLabelTemplate; context: { $implicit: value(), totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
         }
-        <ng-container *ngTemplateOutlet="startTemplate() || _startTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
-        <div [class]="cx('meters')" [pBind]="ptm('meters')" [attr.data-p]="dataP">
-            @for (meterItem of value; track $index) {
+        <ng-container *ngTemplateOutlet="startTemplate() || _startTemplate(); context: { $implicit: value(), totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
+        <div [class]="cx('meters')" [pBind]="ptm('meters')" [attr.data-p]="dataP()">
+            @for (meterItem of value(); track $index) {
                 <ng-container
                     *ngTemplateOutlet="
                         resolvedMeterTemplate;
                         context: {
                             $implicit: meterItem,
                             index: $index,
-                            orientation: this.orientation,
+                            orientation: orientation(),
                             class: cx('meter'),
                             size: percentValue(meterItem.value),
                             totalPercent: totalPercent(),
-                            dataP: dataP
+                            dataP: dataP()
                         }
                     "
                 >
                 </ng-container>
                 @if (!resolvedMeterTemplate && meterItem.value > 0) {
-                    <span [class]="cx('meter')" [attr.data-p]="dataP" [pBind]="ptm('meter')" [ngStyle]="meterStyle(meterItem)"></span>
+                    <span [class]="cx('meter')" [attr.data-p]="dataP()" [pBind]="ptm('meter')" [ngStyle]="meterStyle(meterItem)"></span>
                 }
             }
         </div>
-        <ng-container *ngTemplateOutlet="endTemplate() || _endTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
-        @if (labelPosition === 'end') {
+        <ng-container *ngTemplateOutlet="endTemplate() || _endTemplate(); context: { $implicit: value(), totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
+        @if (labelPosition() === 'end') {
             @if (!resolvedLabelTemplate) {
-                <p-meterGroupLabel [value]="value" [labelPosition]="labelPosition" [labelOrientation]="labelOrientation" [min]="min" [max]="max" [iconTemplate]="resolvedIconTemplate" [pt]="pt" [unstyled]="unstyled()" />
+                <p-meterGroupLabel [value]="value()" [labelOrientation]="labelOrientation()" [iconTemplate]="resolvedIconTemplate" [pt]="pt" [unstyled]="unstyled()" />
             }
-            <ng-container *ngTemplateOutlet="resolvedLabelTemplate; context: { $implicit: value, totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
+            <ng-container *ngTemplateOutlet="resolvedLabelTemplate; context: { $implicit: value(), totalPercent: totalPercent(), percentages: percentages() }"></ng-container>
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [MeterGroupStyle, { provide: METERGROUP_INSTANCE, useExisting: MeterGroup }, { provide: PARENT_INSTANCE, useExisting: MeterGroup }],
+    providers: [MeterGroupStyle, { provide: PARENT_INSTANCE, useExisting: MeterGroup }],
     host: {
-        '[attr.aria-valuemin]': 'min',
+        '[attr.aria-valuemin]': 'min()',
         '[attr.role]': '"meter"',
-        '[attr.aria-valuemax]': 'max',
+        '[attr.aria-valuemax]': 'max()',
         '[attr.aria-valuenow]': 'totalPercent()',
-        '[attr.data-p]': 'dataP',
-        '[class]': "cn(cx('root'), styleClass)"
+        '[attr.data-p]': 'dataP()',
+        '[class]': "cx('root')"
     },
     hostDirectives: [Bind]
 })
 export class MeterGroup extends BaseComponent<MeterGroupPassThrough> {
     componentName = 'MeterGroup';
-
-    $pcMeterGroup: MeterGroup | undefined = inject(METERGROUP_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
@@ -128,42 +116,34 @@ export class MeterGroup extends BaseComponent<MeterGroupPassThrough> {
      * Current value of the metergroup.
      * @group Props
      */
-    @Input() value: MeterItem[] | undefined;
+    readonly value = input<MeterItem[] | undefined>();
     /**
      * Mininum boundary value.
      * @group Props
      */
-    @Input() min: number = 0;
+    readonly min = input<number>(0);
     /**
      * Maximum boundary value.
      * @group Props
      */
-    @Input() max: number = 100;
+    readonly max = input<number>(100);
     /**
      * Specifies the layout of the component, valid values are 'horizontal' and 'vertical'.
      * @group Props
      */
-    @Input() orientation: 'horizontal' | 'vertical' = 'horizontal';
+    readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
     /**
      * Specifies the label position of the component, valid values are 'start' and 'end'.
      * @group Props
      */
-    @Input() labelPosition: 'start' | 'end' = 'end';
+    readonly labelPosition = input<'start' | 'end'>('end');
     /**
      * Specifies the label orientation of the component, valid values are 'horizontal' and 'vertical'.
      * @group Props
      */
-    @Input() labelOrientation: 'horizontal' | 'vertical' | undefined = 'horizontal';
-    /**
-     * Style class of the element.
-     * @deprecated since v20.0.0, use `class` instead.
-     * @group Props
-     */
-    @Input() styleClass: string | undefined;
+    readonly labelOrientation = input<'horizontal' | 'vertical' | undefined>('horizontal');
 
-    get vertical(): boolean {
-        return this.orientation === 'vertical';
-    }
+    vertical = computed<boolean>(() => this.orientation() === 'vertical');
 
     /**
      * Custom label template.
@@ -207,59 +187,62 @@ export class MeterGroup extends BaseComponent<MeterGroupPassThrough> {
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    _labelTemplate: TemplateRef<MeterGroupLabelTemplateContext> | undefined;
+    _labelTemplate = computed<TemplateRef<MeterGroupLabelTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'label')
+                .at(-1)?.template
+    );
 
-    _meterTemplate: TemplateRef<MeterGroupMeterTemplateContext> | undefined;
+    _meterTemplate = computed<TemplateRef<MeterGroupMeterTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'meter')
+                .at(-1)?.template
+    );
 
-    _endTemplate: TemplateRef<MeterGroupLabelTemplateContext> | undefined;
+    _endTemplate = computed<TemplateRef<MeterGroupLabelTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'end')
+                .at(-1)?.template
+    );
 
-    _startTemplate: TemplateRef<MeterGroupLabelTemplateContext> | undefined;
+    _startTemplate = computed<TemplateRef<MeterGroupLabelTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'start')
+                .at(-1)?.template
+    );
 
-    _iconTemplate: TemplateRef<MeterGroupIconTemplateContext> | undefined;
+    _iconTemplate = computed<TemplateRef<MeterGroupIconTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'icon')
+                .at(-1)?.template
+    );
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        afterNextRender(() => {
+            const _container = this.el.nativeElement;
+            const height = getOuterHeight(_container);
+            this.vertical() && (_container.style.height = height + 'px');
+        });
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
     }
 
     _componentStyle = inject(MeterGroupStyle);
 
-    onAfterViewInit() {
-        const _container = this.el.nativeElement;
-        const height = getOuterHeight(_container);
-        this.vertical && (_container.style.height = height + 'px');
-    }
-
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'label':
-                    this._labelTemplate = item.template;
-                    break;
-
-                case 'meter':
-                    this._meterTemplate = item.template;
-                    break;
-
-                case 'icon':
-                    this._iconTemplate = item.template;
-                    break;
-
-                case 'start':
-                    this._startTemplate = item.template;
-                    break;
-
-                case 'end':
-                    this._endTemplate = item.template;
-                    break;
-            }
-        });
-    }
-
     percent(meter = 0) {
-        if (this.max === this.min) {
+        if (this.max() === this.min()) {
             return 100; // When min = max, any value should be 100%
         }
-        const percentOfItem = ((meter - this.min) / (this.max - this.min)) * 100;
+        const percentOfItem = ((meter - this.min()) / (this.max() - this.min())) * 100;
 
         return Math.round(Math.max(0, Math.min(100, percentOfItem)));
     }
@@ -271,43 +254,43 @@ export class MeterGroup extends BaseComponent<MeterGroupPassThrough> {
     meterStyle(val: MeterItem) {
         return {
             backgroundColor: val.color,
-            width: this.orientation === 'horizontal' && this.percentValue(val.value || 0),
-            height: this.orientation === 'vertical' && this.percentValue(val.value || 0)
+            width: this.orientation() === 'horizontal' && this.percentValue(val.value || 0),
+            height: this.orientation() === 'vertical' && this.percentValue(val.value || 0)
         };
     }
 
-    totalPercent() {
-        if (!this.value) {
+    totalPercent = computed(() => {
+        const value = this.value();
+
+        if (!value) {
             return 0;
         }
-        return this.percent(this.value.reduce((total, val) => total + (val.value || 0), 0));
-    }
+        return this.percent(value.reduce((total, val) => total + (val.value || 0), 0));
+    });
 
-    percentages() {
-        if (!this.value) {
+    percentages = computed(() => {
+        const value = this.value();
+
+        if (!value) {
             return [];
         }
 
         let sum = 0;
         const sumsArray: number[] = [];
 
-        this.value.forEach((item) => {
+        value.forEach((item) => {
             sum += item.value || 0;
             sumsArray.push(sum);
         });
 
         return sumsArray;
-    }
+    });
 
-    trackByFn(index: number): number {
-        return index;
-    }
-
-    get dataP() {
-        return this.cn({
-            [this.orientation]: this.orientation
-        });
-    }
+    dataP = computed(() =>
+        this.cn({
+            [this.orientation()]: this.orientation()
+        })
+    );
 }
 
 @NgModule({

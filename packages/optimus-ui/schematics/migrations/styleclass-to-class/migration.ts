@@ -38,7 +38,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-icon-field',
     'p-inputicon',
     'p-inputIcon',
-    'p-terminal'
+    'p-terminal',
+    'p-metergroup',
+    'p-meterGroup',
+    'p-meter-group'
 ];
 
 /**

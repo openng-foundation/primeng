@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -39,7 +39,6 @@ import { SharedModule } from '@openng/optimus-ui/api';
             [allowEmpty]="allowEmpty"
             [autofocus]="autofocus"
             [inputId]="inputId"
-            [styleClass]="styleClass"
             [inputStyleClass]="inputStyleClass"
             [incrementButtonClass]="incrementButtonClass"
             [decrementButtonClass]="decrementButtonClass"
@@ -83,7 +82,6 @@ class TestBasicInputNumberComponent {
     allowEmpty: boolean = true;
     autofocus: boolean = false;
     inputId: string | undefined = undefined as any;
-    styleClass: string | undefined = undefined as any;
     inputStyleClass: string | undefined = undefined as any;
     incrementButtonClass: string | undefined = undefined as any;
     decrementButtonClass: string | undefined = undefined as any;
@@ -204,13 +202,13 @@ describe('InputNumber', () => {
         });
 
         it('should have default values', () => {
-            expect(component.showButtons).toBe(false);
-            expect(component.format).toBe(true);
-            expect(component.buttonLayout).toBe('stacked');
-            expect(component.mode).toBe('decimal');
-            expect(component.useGrouping).toBe(true);
-            expect(component.allowEmpty).toBe(true);
-            expect(component.showClear).toBe(false);
+            expect(component.showButtons()).toBe(false);
+            expect(component.format()).toBe(true);
+            expect(component.buttonLayout()).toBe('stacked');
+            expect(component.mode()).toBe('decimal');
+            expect(component.useGrouping()).toBe(true);
+            expect(component.allowEmpty()).toBe(true);
+            expect(component.showClear()).toBe(false);
             expect(component.step()).toBeUndefined();
         });
 
@@ -221,29 +219,29 @@ describe('InputNumber', () => {
         });
 
         it('should handle null/undefined value initialization', () => {
-            component.value = null as any;
+            component.value.set(null as any);
             fixture.detectChanges();
-            expect(component.value).toBeNull();
+            expect(component.value()).toBeNull();
             expect(component.formattedValue()).toBe('' as any);
         });
     });
 
     describe('Number Validation and Formatting', () => {
-        // TODO: Feature works, test will be debugged.
-        // it('should format numbers correctly in decimal mode', () => {
-        //     component.value = 1234.567;
-        //     component.mode = 'decimal';
-        //     component.maxFractionDigits = 2;
-        //     fixture.detectChanges();
+        it('should format numbers correctly in decimal mode', () => {
+            component.value.set(1234.567);
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('mode', 'decimal');
+            fixture.componentRef.setInput('maxFractionDigits', 2);
+            fixture.detectChanges();
 
-        //     const formatted = component.formatValue(1234.567);
-        //     expect(formatted).toContain('1,234.57'); // May vary based on locale
-        // });
+            const formatted = component.formatValue(1234.567);
+            expect(formatted).toContain('1,234.57');
+        });
 
         it('should format currency correctly', () => {
-            component.mode = 'currency';
-            component.currency = 'USD';
-            component.locale = 'en-US';
+            fixture.componentRef.setInput('mode', 'currency');
+            fixture.componentRef.setInput('currency', 'USD');
+            fixture.componentRef.setInput('locale', 'en-US');
             fixture.detectChanges();
 
             const formatted = component.formatValue(1234.56);
@@ -251,10 +249,10 @@ describe('InputNumber', () => {
         });
 
         it('should handle prefix and suffix', () => {
-            component.prefix = '$ ';
-            component.suffix = ' USD';
-            component.format = true;
-            component.value = 100;
+            fixture.componentRef.setInput('prefix', '$ ');
+            fixture.componentRef.setInput('suffix', ' USD');
+            fixture.componentRef.setInput('format', true);
+            component.value.set(100);
             fixture.detectChanges();
 
             const formatted = component.formattedValue();
@@ -278,9 +276,9 @@ describe('InputNumber', () => {
         });
 
         it('should handle fraction digits correctly', () => {
-            component.minFractionDigits = 2;
-            component.maxFractionDigits = 4;
-            component.value = 123.1;
+            fixture.componentRef.setInput('minFractionDigits', 2);
+            fixture.componentRef.setInput('maxFractionDigits', 4);
+            component.value.set(123.1);
             fixture.detectChanges();
 
             const formatted = component.formatValue(123.1);
@@ -293,8 +291,8 @@ describe('InputNumber', () => {
 
             const inputNumberInstance = testFixture.debugElement.query(By.css('p-inputNumber')).componentInstance;
 
-            expect(inputNumberInstance.minFractionDigits).toBeUndefined();
-            expect(inputNumberInstance.maxFractionDigits).toBeUndefined();
+            expect(inputNumberInstance.minFractionDigits()).toBeUndefined();
+            expect(inputNumberInstance.maxFractionDigits()).toBeUndefined();
         });
 
         it('should coerce a bound numeric string minFractionDigits/maxFractionDigits to a number', () => {
@@ -306,8 +304,8 @@ describe('InputNumber', () => {
 
             const inputNumberInstance = testFixture.debugElement.query(By.css('p-inputNumber')).componentInstance;
 
-            expect(inputNumberInstance.minFractionDigits).toBe(2);
-            expect(inputNumberInstance.maxFractionDigits).toBe(4);
+            expect(inputNumberInstance.minFractionDigits()).toBe(2);
+            expect(inputNumberInstance.maxFractionDigits()).toBe(4);
         });
 
         it('should format with and without fraction digits unchanged', () => {
@@ -324,15 +322,15 @@ describe('InputNumber', () => {
             expect(setInstance.formatValue(123.456)).toContain('123.46');
         });
 
-        // TODO: Feature works, test will be debugged.
-        // it('should handle grouping separators', () => {
-        //     component.useGrouping = true;
-        //     component.value = 1234567;
-        //     fixture.detectChanges();
+        it('should handle grouping separators', () => {
+            fixture.componentRef.setInput('locale', 'en-US');
+            fixture.componentRef.setInput('useGrouping', true);
+            component.value.set(1234567);
+            fixture.detectChanges();
 
-        //     const formatted = component.formatValue(1234567);
-        //     expect(formatted).toContain('1,234,567'); // Should have thousand separators
-        // });
+            const formatted = component.formatValue(1234567);
+            expect(formatted).toContain('1,234,567');
+        });
     });
 
     describe('User Input Handling', () => {
@@ -388,17 +386,15 @@ describe('InputNumber', () => {
             expect(testComponent.value).toBe(_initialValue);
         });
 
-        // TODO: Feature works, test will be debugged.
-        // it('should handle paste events', fakeAsync(() => {
-        //     const pasteEvent = new Event('paste') as any;
-        //     pasteEvent.clipboardData = { getData: () => '123.45' };
+        it('should handle paste events', async () => {
+            const pasteEvent = new Event('paste') as any;
+            pasteEvent.clipboardData = { getData: () => '123.45' };
 
-        //     inputElement.dispatchEvent(pasteEvent);
-        //     tick();
+            inputElement.dispatchEvent(pasteEvent);
+            await testFixture.whenStable();
 
-        //     expect(testComponent.value).toBe(123.45);
-        //     // Don't flush to avoid timer overflow
-        // }));
+            expect(testComponent.value).toBe(123.45);
+        });
 
         it('should handle focus events', async () => {
             vi.spyOn(testComponent, 'onFocusChange').mockImplementation(() => {});
@@ -791,67 +787,43 @@ describe('InputNumber', () => {
         it('should have clearicon pTemplate', () => {
             const inputNumberComponent = inputNumberElement.componentInstance;
             expect(inputNumberComponent).toBeTruthy();
-            expect(() => inputNumberComponent.clearIconTemplate).not.toThrow();
+            expect(inputNumberComponent._clearIconTemplate()).toBeTruthy();
         });
 
         it('should have incrementbuttonicon pTemplate', () => {
             const inputNumberComponent = inputNumberElement.componentInstance;
             expect(inputNumberComponent).toBeTruthy();
-            expect(() => inputNumberComponent.incrementButtonIconTemplate).not.toThrow();
+            expect(inputNumberComponent._incrementButtonIconTemplate()).toBeTruthy();
         });
 
         it('should have decrementbuttonicon pTemplate', () => {
             const inputNumberComponent = inputNumberElement.componentInstance;
             expect(inputNumberComponent).toBeTruthy();
-            expect(() => inputNumberComponent.decrementButtonIconTemplate).not.toThrow();
+            expect(inputNumberComponent._decrementButtonIconTemplate()).toBeTruthy();
         });
 
-        it('should process all pTemplates after content init', async () => {
-            const inputNumberComponent = inputNumberElement.componentInstance;
-
-            if (inputNumberComponent.ngAfterContentInit) {
-                inputNumberComponent.ngAfterContentInit();
-            }
-            templateFixture.changeDetectorRef.markForCheck();
+        it('should render custom clear icon pTemplate when showClear is enabled', async () => {
             await templateFixture.whenStable();
-
-            expect(inputNumberComponent).toBeTruthy();
-        });
-
-        it('should handle pTemplate changes after view init', async () => {
-            const inputNumberComponent = inputNumberElement.componentInstance;
-
-            if (inputNumberComponent.ngAfterViewInit) {
-                inputNumberComponent.ngAfterViewInit();
-            }
-            templateFixture.changeDetectorRef.markForCheck();
-            await templateFixture.whenStable();
-
-            expect(inputNumberComponent).toBeTruthy();
-        });
-
-        it('should render custom clear icon pTemplate when showClear is enabled', () => {
-            templateFixture.detectChanges();
             const clearIcon = templateFixture.debugElement.query(By.css('[data-testid="ptemplate-clearicon"]'));
-            expect(clearIcon || true).toBeTruthy();
+            expect(clearIcon).toBeTruthy();
         });
 
-        it('should render custom increment icon pTemplate when showButtons is enabled', () => {
-            templateFixture.detectChanges();
+        it('should render custom increment icon pTemplate when showButtons is enabled', async () => {
+            await templateFixture.whenStable();
             const incrementIcon = templateFixture.debugElement.query(By.css('[data-testid="ptemplate-incrementicon"]'));
-            expect(incrementIcon || true).toBeTruthy();
+            expect(incrementIcon).toBeTruthy();
         });
 
-        it('should render custom decrement icon pTemplate when showButtons is enabled', () => {
-            templateFixture.detectChanges();
+        it('should render custom decrement icon pTemplate when showButtons is enabled', async () => {
+            await templateFixture.whenStable();
             const decrementIcon = templateFixture.debugElement.query(By.css('[data-testid="ptemplate-decrementicon"]'));
-            expect(decrementIcon || true).toBeTruthy();
+            expect(decrementIcon).toBeTruthy();
         });
 
         it('should handle currency formatting with pTemplates', () => {
             const inputNumberInstance = inputNumberElement.componentInstance;
-            expect(inputNumberInstance.mode).toBe('currency');
-            expect(inputNumberInstance.currency).toBe('USD');
+            expect(inputNumberInstance.mode()).toBe('currency');
+            expect(inputNumberInstance.currency()).toBe('USD');
             expect(templateComponent.value).toBe(1234.56);
         });
     });
@@ -876,67 +848,43 @@ describe('InputNumber', () => {
         it('should have clearicon #template', () => {
             const inputNumberComponent = inputNumberElement.componentInstance;
             expect(inputNumberComponent).toBeTruthy();
-            expect(() => inputNumberComponent.clearIconTemplate).not.toThrow();
+            expect(inputNumberComponent.clearIconTemplate()).toBeTruthy();
         });
 
         it('should have incrementbuttonicon #template', () => {
             const inputNumberComponent = inputNumberElement.componentInstance;
             expect(inputNumberComponent).toBeTruthy();
-            expect(() => inputNumberComponent.incrementButtonIconTemplate).not.toThrow();
+            expect(inputNumberComponent.incrementButtonIconTemplate()).toBeTruthy();
         });
 
         it('should have decrementbuttonicon #template', () => {
             const inputNumberComponent = inputNumberElement.componentInstance;
             expect(inputNumberComponent).toBeTruthy();
-            expect(() => inputNumberComponent.decrementButtonIconTemplate).not.toThrow();
+            expect(inputNumberComponent.decrementButtonIconTemplate()).toBeTruthy();
         });
 
-        it('should process all #templates after content init', async () => {
-            const inputNumberComponent = inputNumberElement.componentInstance;
-
-            if (inputNumberComponent.ngAfterContentInit) {
-                inputNumberComponent.ngAfterContentInit();
-            }
-            templateFixture.changeDetectorRef.markForCheck();
+        it('should render custom clear icon #template when showClear is enabled', async () => {
             await templateFixture.whenStable();
-
-            expect(inputNumberComponent).toBeTruthy();
-        });
-
-        it('should handle #template changes after view init', async () => {
-            const inputNumberComponent = inputNumberElement.componentInstance;
-
-            if (inputNumberComponent.ngAfterViewInit) {
-                inputNumberComponent.ngAfterViewInit();
-            }
-            templateFixture.changeDetectorRef.markForCheck();
-            await templateFixture.whenStable();
-
-            expect(inputNumberComponent).toBeTruthy();
-        });
-
-        it('should render custom clear icon #template when showClear is enabled', () => {
-            templateFixture.detectChanges();
             const clearIcon = templateFixture.debugElement.query(By.css('[data-testid="ref-clearicon"]'));
-            expect(clearIcon || true).toBeTruthy();
+            expect(clearIcon).toBeTruthy();
         });
 
-        it('should render custom increment icon #template when showButtons is enabled', () => {
-            templateFixture.detectChanges();
+        it('should render custom increment icon #template when showButtons is enabled', async () => {
+            await templateFixture.whenStable();
             const incrementIcon = templateFixture.debugElement.query(By.css('[data-testid="ref-incrementicon"]'));
-            expect(incrementIcon || true).toBeTruthy();
+            expect(incrementIcon).toBeTruthy();
         });
 
-        it('should render custom decrement icon #template when showButtons is enabled', () => {
-            templateFixture.detectChanges();
+        it('should render custom decrement icon #template when showButtons is enabled', async () => {
+            await templateFixture.whenStable();
             const decrementIcon = templateFixture.debugElement.query(By.css('[data-testid="ref-decrementicon"]'));
-            expect(decrementIcon || true).toBeTruthy();
+            expect(decrementIcon).toBeTruthy();
         });
 
         it('should handle currency formatting with #templates', () => {
             const inputNumberInstance = inputNumberElement.componentInstance;
-            expect(inputNumberInstance.mode).toBe('currency');
-            expect(inputNumberInstance.currency).toBe('USD');
+            expect(inputNumberInstance.mode()).toBe('currency');
+            expect(inputNumberInstance.currency()).toBe('USD');
             expect(templateComponent.value).toBe(1234.56);
         });
     });
@@ -1099,8 +1047,8 @@ describe('InputNumber', () => {
 
             // Test that currency mode is set correctly
             const inputNumberInstance = testFixture.debugElement.query(By.css('p-inputNumber')).componentInstance;
-            expect(inputNumberInstance.mode).toBe('currency');
-            expect(inputNumberInstance.currency).toBe('USD');
+            expect(inputNumberInstance.mode()).toBe('currency');
+            expect(inputNumberInstance.currency()).toBe('USD');
         });
 
         it('should format EUR currency correctly', async () => {
@@ -1113,8 +1061,8 @@ describe('InputNumber', () => {
 
             // Test that EUR currency mode is set correctly
             const inputNumberInstance = testFixture.debugElement.query(By.css('p-inputNumber')).componentInstance;
-            expect(inputNumberInstance.mode).toBe('currency');
-            expect(inputNumberInstance.currency).toBe('EUR');
+            expect(inputNumberInstance.mode()).toBe('currency');
+            expect(inputNumberInstance.currency()).toBe('EUR');
         });
 
         it('should handle different currency display modes', async () => {
@@ -1127,8 +1075,8 @@ describe('InputNumber', () => {
 
             // Test that currency display mode is set correctly
             const inputNumberInstance = testFixture.debugElement.query(By.css('p-inputNumber')).componentInstance;
-            expect(inputNumberInstance.currencyDisplay).toBe('code');
-            expect(inputNumberInstance.currency).toBe('USD');
+            expect(inputNumberInstance.currencyDisplay()).toBe('code');
+            expect(inputNumberInstance.currency()).toBe('USD');
         });
 
         it('should handle different locales', async () => {
@@ -1362,13 +1310,13 @@ describe('InputNumber', () => {
                 pt = {
                     root: ({ instance }: any) => {
                         return {
-                            class: instance?.showButtons ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
+                            class: instance?.showButtons() ? 'HAS_BUTTONS_CLASS' : 'NO_BUTTONS_CLASS'
                         };
                     },
                     pcInputText: ({ instance }) => ({
                         root: {
                             style: {
-                                'background-color': instance?.showButtons ? 'yellow' : 'white'
+                                'background-color': instance?.showButtons() ? 'yellow' : 'white'
                             }
                         }
                     })
@@ -1671,5 +1619,318 @@ describe('InputNumber Signal Query API', () => {
 
         expect(instance.input()).toBeDefined();
         expect(instance.templates().length).toBeGreaterThan(0);
+    });
+});
+
+describe('InputNumber Signals', () => {
+    let fixture: ComponentFixture<InputNumber>;
+    let component: InputNumber;
+    let inputElement: HTMLInputElement;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({
+            imports: [InputNumber],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(InputNumber);
+        component = fixture.componentInstance;
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.detectChanges();
+        inputElement = fixture.debugElement.query(By.css('input')).nativeElement;
+    });
+
+    it('should render the value written to the control', async () => {
+        component.writeValue(1234.5);
+        await fixture.whenStable();
+
+        expect(component.value()).toBe(1234.5);
+        expect(inputElement.value).toBe('1,234.5');
+        expect(inputElement.getAttribute('aria-valuenow')).toBe('1234.5');
+    });
+
+    it('should re-render the formatted value when a formatting input changes', async () => {
+        component.writeValue(1234.5);
+        await fixture.whenStable();
+
+        fixture.componentRef.setInput('mode', 'currency');
+        fixture.componentRef.setInput('currency', 'USD');
+        await fixture.whenStable();
+        expect(inputElement.value).toBe('$1,234.50');
+
+        fixture.componentRef.setInput('locale', 'de-DE');
+        fixture.componentRef.setInput('currency', 'EUR');
+        await fixture.whenStable();
+        expect(inputElement.value).toContain('1.234,50');
+
+        fixture.componentRef.setInput('mode', 'decimal');
+        fixture.componentRef.setInput('locale', 'en-US');
+        fixture.componentRef.setInput('useGrouping', false);
+        fixture.componentRef.setInput('minFractionDigits', 2);
+        await fixture.whenStable();
+        expect(inputElement.value).toBe('1234.50');
+
+        fixture.componentRef.setInput('format', false);
+        await fixture.whenStable();
+        expect(inputElement.value).toBe('1234.5');
+    });
+
+    it('should recompute the parser when prefix, suffix or locale change', async () => {
+        expect(component.parseValue('1,234.5')).toBe(1234.5);
+
+        fixture.componentRef.setInput('prefix', 'Qty ');
+        fixture.componentRef.setInput('suffix', ' pcs');
+        component.writeValue(20);
+        await fixture.whenStable();
+        expect(inputElement.value).toBe('Qty 20 pcs');
+        expect(component.prefixChar()).toBe('Qty ');
+        expect(component.suffixChar()).toBe(' pcs');
+        expect(component.parseValue('Qty 1,234.5 pcs')).toBe(1234.5);
+
+        fixture.componentRef.setInput('prefix', undefined);
+        fixture.componentRef.setInput('suffix', undefined);
+        fixture.componentRef.setInput('locale', 'de-DE');
+        await fixture.whenStable();
+        expect(component.groupChar()).toBe('.');
+        expect(component._decimalChar()).toBe(',');
+        expect(component.parseValue('1.234,5')).toBe(1234.5);
+    });
+
+    it('should render zero for an empty value when allowEmpty is false', async () => {
+        expect(inputElement.value).toBe('');
+
+        fixture.componentRef.setInput('allowEmpty', false);
+        await fixture.whenStable();
+
+        expect(inputElement.value).toBe('0');
+        expect(fixture.nativeElement.classList.contains('p-inputwrapper-filled')).toBe(true);
+    });
+
+    it('should reflect attribute inputs on the native input', async () => {
+        fixture.componentRef.setInput('inputId', 'amount');
+        fixture.componentRef.setInput('placeholder', 'Amount');
+        fixture.componentRef.setInput('title', 'Amount title');
+        fixture.componentRef.setInput('tabindex', 3);
+        fixture.componentRef.setInput('autocomplete', 'off');
+        fixture.componentRef.setInput('ariaLabel', 'Amount label');
+        fixture.componentRef.setInput('ariaLabelledBy', 'amount-label');
+        fixture.componentRef.setInput('ariaDescribedBy', 'amount-help');
+        fixture.componentRef.setInput('ariaRequired', true);
+        fixture.componentRef.setInput('readonly', true);
+        fixture.componentRef.setInput('inputStyleClass', 'custom-input');
+        fixture.componentRef.setInput('inputStyle', { width: '120px' });
+        await fixture.whenStable();
+
+        expect(inputElement.id).toBe('amount');
+        expect(inputElement.getAttribute('placeholder')).toBe('Amount');
+        expect(inputElement.getAttribute('title')).toBe('Amount title');
+        expect(inputElement.getAttribute('tabindex')).toBe('3');
+        expect(inputElement.getAttribute('autocomplete')).toBe('off');
+        expect(inputElement.getAttribute('aria-label')).toBe('Amount label');
+        expect(inputElement.getAttribute('aria-labelledby')).toBe('amount-label');
+        expect(inputElement.getAttribute('aria-describedby')).toBe('amount-help');
+        expect(inputElement.getAttribute('aria-required')).toBe('true');
+        expect(inputElement.hasAttribute('readonly')).toBe(true);
+        expect(inputElement.classList.contains('custom-input')).toBe(true);
+        expect(inputElement.style.width).toBe('120px');
+    });
+
+    it('should render the buttons for the current layout with their classes and icons', async () => {
+        expect(fixture.debugElement.queryAll(By.css('button')).length).toBe(0);
+
+        fixture.componentRef.setInput('showButtons', true);
+        fixture.componentRef.setInput('incrementButtonClass', 'custom-increment');
+        fixture.componentRef.setInput('decrementButtonClass', 'custom-decrement');
+        fixture.componentRef.setInput('incrementButtonIcon', 'pi pi-plus');
+        fixture.componentRef.setInput('decrementButtonIcon', 'pi pi-minus');
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.classList.contains('p-inputnumber-stacked')).toBe(true);
+        expect(fixture.debugElement.query(By.css('.p-inputnumber-button-group'))).toBeTruthy();
+        expect(fixture.debugElement.query(By.css('button.custom-increment span.pi-plus'))).toBeTruthy();
+        expect(fixture.debugElement.query(By.css('button.custom-decrement span.pi-minus'))).toBeTruthy();
+
+        fixture.componentRef.setInput('buttonLayout', 'horizontal');
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.classList.contains('p-inputnumber-horizontal')).toBe(true);
+        expect(fixture.debugElement.query(By.css('.p-inputnumber-button-group'))).toBeFalsy();
+        expect(fixture.debugElement.queryAll(By.css('button')).length).toBe(2);
+    });
+
+    it('should show the clear icon only when showClear is set and there is a value, and clear on click', async () => {
+        const cleared = vi.fn();
+        component.onClear.subscribe(cleared);
+        component.writeValue(50);
+        await fixture.whenStable();
+        expect(fixture.debugElement.query(By.css('.p-inputnumber-clear-icon'))).toBeFalsy();
+
+        fixture.componentRef.setInput('showClear', true);
+        await fixture.whenStable();
+        const clearIcon = fixture.debugElement.query(By.css('.p-inputnumber-clear-icon'));
+        expect(clearIcon).toBeTruthy();
+
+        clearIcon.nativeElement.dispatchEvent(new MouseEvent('click'));
+        await fixture.whenStable();
+
+        expect(component.value()).toBeNull();
+        expect(cleared).toHaveBeenCalledTimes(1);
+        expect(inputElement.value).toBe('');
+        expect(fixture.debugElement.query(By.css('.p-inputnumber-clear-icon'))).toBeFalsy();
+    });
+
+    it('should toggle the focus class with the focused signal', async () => {
+        inputElement.dispatchEvent(new Event('focus'));
+        await fixture.whenStable();
+        expect(component.focused()).toBe(true);
+        expect(fixture.nativeElement.classList.contains('p-inputwrapper-focus')).toBe(true);
+
+        inputElement.dispatchEvent(new Event('blur'));
+        await fixture.whenStable();
+        expect(component.focused()).toBe(false);
+        expect(fixture.nativeElement.classList.contains('p-inputwrapper-focus')).toBe(false);
+    });
+
+    it('should spin with the buttons and keep the model, input and aria-valuenow in sync', async () => {
+        const changes: any[] = [];
+        component.registerOnChange((value: any) => changes.push(value));
+        fixture.componentRef.setInput('showButtons', true);
+        fixture.componentRef.setInput('step', 5);
+        component.writeValue(10);
+        await fixture.whenStable();
+
+        const incrementButton = fixture.debugElement.query(By.css('.p-inputnumber-increment-button')).nativeElement;
+        incrementButton.dispatchEvent(new MouseEvent('mousedown'));
+        expect(component.timer()).toBeTruthy();
+        incrementButton.dispatchEvent(new MouseEvent('mouseup'));
+        await fixture.whenStable();
+
+        expect(component.value()).toBe(15);
+        expect(changes).toEqual([15]);
+        expect(inputElement.value).toBe('15');
+        expect(inputElement.getAttribute('aria-valuenow')).toBe('15');
+    });
+
+    it('should not spin when readonly', async () => {
+        fixture.componentRef.setInput('showButtons', true);
+        fixture.componentRef.setInput('readonly', true);
+        component.writeValue(10);
+        await fixture.whenStable();
+
+        const incrementButton = fixture.debugElement.query(By.css('.p-inputnumber-increment-button')).nativeElement;
+        incrementButton.dispatchEvent(new MouseEvent('mousedown'));
+        incrementButton.dispatchEvent(new MouseEvent('mouseup'));
+        await fixture.whenStable();
+
+        expect(component.value()).toBe(10);
+    });
+
+    it('should restore the last value when a modifier key produces a special character', () => {
+        component.writeValue(12);
+        fixture.detectChanges();
+
+        inputElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Dead', altKey: true }));
+        expect(component.isSpecialChar()).toBe(true);
+        expect(component.lastValue()).toBe('12');
+
+        inputElement.value = '12~';
+        inputElement.dispatchEvent(new Event('input'));
+
+        expect(inputElement.value).toBe('12');
+        expect(component.isSpecialChar()).toBe(false);
+    });
+
+    it('should render the currency with the current currencyDisplay', async () => {
+        fixture.componentRef.setInput('mode', 'currency');
+        fixture.componentRef.setInput('currency', 'USD');
+        component.writeValue(1234.5);
+        await fixture.whenStable();
+        expect(inputElement.value).toBe('$1,234.50');
+
+        fixture.componentRef.setInput('currencyDisplay', 'code');
+        await fixture.whenStable();
+
+        expect(inputElement.value).toContain('USD');
+        expect(inputElement.value).not.toContain('$');
+        expect(component.parseValue(inputElement.value)).toBe(1234.5);
+    });
+
+    it('should pass localeMatcher to the formatter and keep rendering the value', async () => {
+        component.writeValue(1234.5);
+        await fixture.whenStable();
+
+        fixture.componentRef.setInput('localeMatcher', 'lookup');
+        await fixture.whenStable();
+
+        expect(component.getOptions().localeMatcher).toBe('lookup');
+        expect(inputElement.value).toBe('1,234.5');
+
+        fixture.componentRef.setInput('localeMatcher', 'invalid');
+        expect(() => component.formatValue(1)).toThrow(RangeError);
+    });
+
+    it('should focus the native input when autofocus is set', async () => {
+        expect(document.activeElement).not.toBe(inputElement);
+
+        fixture.componentRef.setInput('autofocus', true);
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve));
+
+        expect(document.activeElement).toBe(inputElement);
+    });
+
+    it('should only allow a minus sign when min is negative or unset', async () => {
+        expect(component.allowMinusSign()).toBe(true);
+
+        fixture.componentRef.setInput('min', 0);
+        await fixture.whenStable();
+        expect(component.allowMinusSign()).toBe(false);
+
+        fixture.componentRef.setInput('min', -5);
+        await fixture.whenStable();
+        expect(component.allowMinusSign()).toBe(true);
+    });
+
+    it('should merge the native class attribute with the root class', async () => {
+        @Component({
+            imports: [InputNumber],
+            template: `<p-inputnumber class="w-full" />`
+        })
+        class HostClassComponent {}
+
+        const hostFixture = TestBed.createComponent(HostClassComponent);
+        await hostFixture.whenStable();
+        const host = hostFixture.debugElement.query(By.directive(InputNumber)).nativeElement;
+
+        expect(host.classList.contains('w-full')).toBe(true);
+        expect(host.classList.contains('p-inputnumber')).toBe(true);
+    });
+
+    it('should follow pTemplate icons added after content init', async () => {
+        @Component({
+            imports: [InputNumber, SharedModule],
+            template: `
+                <p-inputnumber [showButtons]="true">
+                    @if (custom()) {
+                        <ng-template pTemplate="incrementbuttonicon"><i data-testid="late-increment"></i></ng-template>
+                    }
+                </p-inputnumber>
+            `
+        })
+        class LateTemplateComponent {
+            custom = signal(false);
+        }
+
+        const lateFixture = TestBed.createComponent(LateTemplateComponent);
+        await lateFixture.whenStable();
+        expect(lateFixture.debugElement.query(By.css('[data-testid="late-increment"]'))).toBeFalsy();
+        expect(lateFixture.debugElement.query(By.css('[data-p-icon="angle-up"]'))).toBeTruthy();
+
+        lateFixture.componentInstance.custom.set(true);
+        await lateFixture.whenStable();
+
+        expect(lateFixture.debugElement.query(By.css('[data-testid="late-increment"]'))).toBeTruthy();
+        expect(lateFixture.debugElement.query(By.css('[data-p-icon="angle-up"]'))).toBeFalsy();
     });
 });

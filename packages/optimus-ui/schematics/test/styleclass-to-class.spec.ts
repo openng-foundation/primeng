@@ -841,6 +841,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-scrollpanel class="mb-8 my-scrollpanel"></p-scrollpanel>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-inputnumber', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inputnumber [(ngModel)]="value" styleClass="w-full"></p-inputnumber>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inputnumber [(ngModel)]="value" class="w-full"></p-inputnumber>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-inputNumber', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inputNumber [(ngModel)]="value" [styleClass]="myClass"></p-inputNumber>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inputNumber [(ngModel)]="value" [class]="myClass"></p-inputNumber>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-input-number', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-input-number class="mb-8" styleClass="w-full" [(ngModel)]="value"></p-input-number>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

@@ -46,7 +46,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-accordion',
     'p-scroll-panel',
     'p-scrollPanel',
-    'p-scrollpanel'
+    'p-scrollpanel',
+    'p-inputnumber',
+    'p-inputNumber',
+    'p-input-number'
 ];
 
 /**

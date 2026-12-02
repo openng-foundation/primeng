@@ -282,7 +282,7 @@ describe('Drawer', () => {
 
         const mask = component.mask ?? null;
         const closeButton = fixture.debugElement.query(By.css('[role="complementary"] button')).nativeElement as HTMLButtonElement;
-        closeButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+        closeButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
         await fixture.whenStable();
 
         expect(component.visible).toBe(true);
@@ -609,41 +609,18 @@ describe('Drawer', () => {
             await testFixture.whenStable();
         });
 
-        it('should close drawer on Escape key when closeOnEscape is true', async () => {
+        it.each([true, false])('should respect closeOnEscape=%s when Escape is pressed inside the drawer', async (closeOnEscape) => {
             testComponent.visible = true;
-            testComponent.closeOnEscape = true;
+            testComponent.closeOnEscape = closeOnEscape;
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            await expect.poll(() => drawerComponent.container?.isConnected).toBe(true);
 
-            // Call onKeyDown method directly
-            const escapeEvent = new KeyboardEvent('keydown', { code: 'Escape' });
-            drawerComponent.onKeyDown(escapeEvent);
-            testFixture.changeDetectorRef.markForCheck();
+            const closeButton: HTMLButtonElement = testFixture.debugElement.query(By.css('[role="complementary"] button')).nativeElement;
+            closeButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
             await testFixture.whenStable();
-            await new Promise((resolve) => setTimeout(resolve, 100));
 
-            // The onKeyDown method calls hide(false) which should emit visibleChange
-            // Check that the component's closeOnEscape property is working
-            expect(drawerComponent.closeOnEscape).toBe(true);
-        });
-
-        it('should not close drawer on Escape key when closeOnEscape is false', async () => {
-            testComponent.visible = true;
-            testComponent.closeOnEscape = false;
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-            await new Promise((resolve) => setTimeout(resolve, 100));
-
-            const drawerContainer = testFixture.debugElement.query(By.css('[role="complementary"]'));
-            // Call onKeyDown method directly
-            const escapeEvent = new KeyboardEvent('keydown', { code: 'Escape' });
-            drawerComponent.onKeyDown(escapeEvent);
-            testFixture.changeDetectorRef.markForCheck();
-            await testFixture.whenStable();
-            await new Promise((resolve) => setTimeout(resolve, 100));
-
-            expect(testComponent.visible).toBe(true);
+            expect(testComponent.visible).toBe(!closeOnEscape);
         });
 
         it('should handle close button Enter key press', async () => {

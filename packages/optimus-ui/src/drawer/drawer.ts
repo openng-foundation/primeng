@@ -63,7 +63,6 @@ const drawerScrollLocks = new WeakMap<Document, Set<Drawer>>();
                 [class]="cn(cx('root'), styleClass)"
                 [style]="style"
                 role="complementary"
-                (keydown)="onKeyDown($event)"
                 pFocusTrap
                 [attr.data-p]="dataP"
                 [attr.data-p-open]="visible"
@@ -363,12 +362,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
                     break;
             }
         });
-    }
-
-    onKeyDown(event: KeyboardEvent) {
-        if (event.code === 'Escape' && this.closeOnEscape) {
-            this.hide(false);
-        }
     }
 
     show() {

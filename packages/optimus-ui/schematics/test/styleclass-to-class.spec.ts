@@ -814,6 +814,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion class="mb-8 my-accordion"></p-accordion>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-scrollpanel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-scrollpanel styleClass="my-scrollpanel" [step]="10"></p-scrollpanel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-scrollpanel class="my-scrollpanel" [step]="10"></p-scrollpanel>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on the p-scrollPanel and p-scroll-panel aliases', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-scrollPanel [styleClass]="myClass"></p-scrollPanel>\n<p-scroll-panel [styleClass]="myClass"></p-scroll-panel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-scrollPanel [class]="myClass"></p-scrollPanel>\n<p-scroll-panel [class]="myClass"></p-scroll-panel>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-scrollpanel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-scrollpanel class="mb-8" styleClass="my-scrollpanel"></p-scrollpanel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-scrollpanel class="mb-8 my-scrollpanel"></p-scrollpanel>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

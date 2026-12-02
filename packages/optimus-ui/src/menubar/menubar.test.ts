@@ -1510,7 +1510,7 @@ describe('Menubar pointer type', () => {
     })
     class TestSubmenuMenubarComponent {
         model: MenuItem[] = [
-            { label: 'File', items: [{ label: 'New' }, { label: 'Open' }] },
+            { label: 'File', items: [{ label: 'New', items: [{ label: 'Bookmark' }, { label: 'Video' }] }, { label: 'Open' }] },
             { label: 'Edit', items: [{ label: 'Copy' }, { label: 'Paste' }] }
         ];
     }
@@ -1593,6 +1593,28 @@ describe('Menubar pointer type', () => {
         await fixture.whenStable();
 
         expect(activeLabels()).toEqual(['File']);
+    });
+
+    it('should open a submenu on pen hover once the menubar has been activated', async () => {
+        await tap(rootItems()[1]);
+
+        enter(rootItems()[0], 'pen');
+        await fixture.whenStable();
+
+        expect(activeLabels()).toEqual(['File']);
+    });
+
+    it('should use the pointer type of a nested item, not the one last seen by its parent list', async () => {
+        await tap(rootItems()[0]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const nestedItem = fixture.nativeElement.querySelector('.p-menubar-submenu li[role="menuitem"] > .p-menubar-item-content') as HTMLElement;
+
+        enter(nestedItem, 'mouse');
+        await fixture.whenStable();
+
+        expect(activeLabels()).toEqual(['File', 'New']);
     });
 
     it('should keep hover working for a mouse on a device that also supports touch', async () => {

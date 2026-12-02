@@ -73,7 +73,7 @@
         "eslint-plugin-prefer-arrow": "^1.2.3",
         "eslint-plugin-prettier": "^5.5.7",
         "fs-extra": "^11.4.0",
-        "glob": "^13.0.6",
+        "glob": "^14.0.6",
         "lefthook": "^2.2.4",
         "ng-packagr": "catalog:angular22",
         "prettier": "^3.9.6",

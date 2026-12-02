@@ -41,7 +41,8 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-terminal',
     'p-metergroup',
     'p-meterGroup',
-    'p-meter-group'
+    'p-meter-group',
+    'p-dock'
 ];
 
 /**

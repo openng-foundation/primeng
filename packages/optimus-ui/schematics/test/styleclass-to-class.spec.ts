@@ -761,6 +761,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-metergroup class="mb-8 my-metergroup" [value]="value"></p-metergroup>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-dock', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-dock [model]="items" styleClass="my-dock"></p-dock>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-dock [model]="items" class="my-dock"></p-dock>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-dock', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-dock [model]="items" [styleClass]="myClass"></p-dock>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-dock [model]="items" [class]="myClass"></p-dock>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-dock', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-dock class="mb-8" styleClass="my-dock" [model]="items"></p-dock>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-dock class="mb-8 my-dock" [model]="items"></p-dock>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

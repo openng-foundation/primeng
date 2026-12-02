@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { booleanAttribute, Directive, Input, NgModule, numberAttribute } from '@angular/core';
+import { afterNextRender, booleanAttribute, computed, Directive, input, NgModule, numberAttribute, signal } from '@angular/core';
 import { addClass, removeClass } from '@openng/optimus-ui-utils';
 import { BaseComponent } from '@openng/optimus-ui/basecomponent';
 
@@ -15,7 +15,6 @@ interface AnimateOnScrollOptions {
  */
 @Directive({
     selector: '[pAnimateOnScroll]',
-    standalone: true,
     host: {
         '[class.p-animateonscroll]': 'true'
     }
@@ -25,66 +24,66 @@ export class AnimateOnScroll extends BaseComponent {
      * Selector to define the CSS class for enter animation.
      * @group Props
      */
-    @Input() enterClass: string | undefined;
+    readonly enterClass = input<string | undefined>(undefined);
     /**
      * Selector to define the CSS class for leave animation.
      * @group Props
      */
-    @Input() leaveClass: string | undefined;
+    readonly leaveClass = input<string | undefined>(undefined);
     /**
      * Specifies the root option of the IntersectionObserver API.
      * @group Props
      */
-    @Input() root: HTMLElement | undefined | null;
+    readonly root = input<HTMLElement | undefined | null>(undefined);
     /**
      * Specifies the rootMargin option of the IntersectionObserver API.
      * @group Props
      */
-    @Input() rootMargin: string | undefined;
+    readonly rootMargin = input<string | undefined>(undefined);
     /**
      * Specifies the threshold option of the IntersectionObserver API
      * @group Props
      */
-    @Input({ transform: numberAttribute }) threshold: number | undefined = 0.5;
+    readonly threshold = input<number | undefined, unknown>(0.5, { transform: numberAttribute });
     /**
      * Whether the scroll event listener should be removed after initial run.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) once: boolean = false;
+    readonly once = input<boolean, unknown>(false, { transform: booleanAttribute });
 
-    observer: IntersectionObserver | undefined;
+    observer = signal<IntersectionObserver | undefined>(undefined);
 
-    resetObserver: any;
+    resetObserver = signal<any>(undefined);
 
-    isObserverActive: boolean = false;
+    isObserverActive = signal<boolean>(false);
 
-    animationState: any;
+    animationState = signal<any>(undefined);
 
-    animationEndListener: VoidFunction | null | undefined;
+    animationEndListener = signal<VoidFunction | null | undefined>(undefined);
+
+    constructor() {
+        super();
+
+        afterNextRender(() => {
+            this.bindIntersectionObserver();
+        });
+    }
 
     onInit() {
         if (isPlatformBrowser(this.platformId)) {
-            this.renderer.setStyle(this.el.nativeElement, 'opacity', this.enterClass ? '0' : '');
+            this.renderer.setStyle(this.el.nativeElement, 'opacity', this.enterClass() ? '0' : '');
         }
     }
 
-    onAfterViewInit() {
-        if (isPlatformBrowser(this.platformId)) {
-            this.bindIntersectionObserver();
-        }
-    }
-
-    get options(): AnimateOnScrollOptions {
-        return {
-            root: this.root,
-            rootMargin: this.rootMargin,
-            threshold: this.threshold || 0.5
-        };
-    }
+    options = computed<AnimateOnScrollOptions>(() => ({
+        root: this.root(),
+        rootMargin: this.rootMargin(),
+        threshold: this.threshold() || 0.5
+    }));
 
     bindIntersectionObserver() {
-        this.observer = new IntersectionObserver(([entry]) => {
-            if (this.isObserverActive) {
+        const observer = new IntersectionObserver(([entry]) => {
+            if (this.isObserverActive()) {
                 if (entry.boundingClientRect.top > 0) {
                     entry.isIntersecting ? this.enter() : this.leave();
                 }
@@ -92,73 +91,81 @@ export class AnimateOnScroll extends BaseComponent {
                 this.enter();
             }
 
-            this.isObserverActive = true;
-        }, this.options);
+            this.isObserverActive.set(true);
+        }, this.options());
 
-        setTimeout(() => this.observer?.observe(this.el.nativeElement), 0);
+        this.observer.set(observer);
+
+        setTimeout(() => this.observer()?.observe(this.el.nativeElement), 0);
 
         // Reset
 
-        this.resetObserver = new IntersectionObserver(
+        const resetObserver = new IntersectionObserver(
             ([entry]) => {
                 if (entry.boundingClientRect.top > 0 && !entry.isIntersecting) {
-                    this.el.nativeElement.style.opacity = this.enterClass ? '0' : '';
-                    removeClass(this.el.nativeElement, [this.enterClass, this.leaveClass]);
+                    this.el.nativeElement.style.opacity = this.enterClass() ? '0' : '';
+                    removeClass(this.el.nativeElement, [this.enterClass(), this.leaveClass()]);
 
-                    this.resetObserver.unobserve(this.el.nativeElement);
+                    this.resetObserver().unobserve(this.el.nativeElement);
                 }
 
-                this.animationState = undefined;
+                this.animationState.set(undefined);
             },
-            { ...this.options, threshold: 0 }
+            { ...this.options(), threshold: 0 }
         );
+
+        this.resetObserver.set(resetObserver);
     }
 
     enter() {
-        if (this.animationState !== 'enter' && this.enterClass) {
+        if (this.animationState() !== 'enter' && this.enterClass()) {
             this.el.nativeElement.style.opacity = '';
-            removeClass(this.el.nativeElement, this.leaveClass);
-            addClass(this.el.nativeElement, this.enterClass);
+            removeClass(this.el.nativeElement, this.leaveClass());
+            addClass(this.el.nativeElement, this.enterClass());
 
-            this.once && this.unbindIntersectionObserver();
+            this.once() && this.unbindIntersectionObserver();
 
             this.bindAnimationEvents();
-            this.animationState = 'enter';
+            this.animationState.set('enter');
         }
     }
 
     leave() {
-        if (this.animationState !== 'leave' && this.leaveClass) {
-            this.el.nativeElement.style.opacity = this.enterClass ? '0' : '';
-            removeClass(this.el.nativeElement, this.enterClass);
-            addClass(this.el.nativeElement, this.leaveClass);
+        if (this.animationState() !== 'leave' && this.leaveClass()) {
+            this.el.nativeElement.style.opacity = this.enterClass() ? '0' : '';
+            removeClass(this.el.nativeElement, this.enterClass());
+            addClass(this.el.nativeElement, this.leaveClass());
 
             this.bindAnimationEvents();
-            this.animationState = 'leave';
+            this.animationState.set('leave');
         }
     }
 
     bindAnimationEvents() {
-        if (!this.animationEndListener) {
-            this.animationEndListener = this.renderer.listen(this.el.nativeElement, 'animationend', () => {
-                removeClass(this.el.nativeElement, [this.enterClass, this.leaveClass]);
-                !this.once && this.resetObserver.observe(this.el.nativeElement);
+        if (!this.animationEndListener()) {
+            const animationEndListener = this.renderer.listen(this.el.nativeElement, 'animationend', () => {
+                removeClass(this.el.nativeElement, [this.enterClass(), this.leaveClass()]);
+                !this.once() && this.resetObserver().observe(this.el.nativeElement);
                 this.unbindAnimationEvents();
             });
+
+            this.animationEndListener.set(animationEndListener);
         }
     }
 
     unbindAnimationEvents() {
-        if (this.animationEndListener) {
-            this.animationEndListener();
-            this.animationEndListener = null;
+        const animationEndListener = this.animationEndListener();
+
+        if (animationEndListener) {
+            animationEndListener();
+            this.animationEndListener.set(null);
         }
     }
 
     unbindIntersectionObserver() {
-        this.observer?.unobserve(this.el.nativeElement);
-        this.resetObserver?.unobserve(this.el.nativeElement);
-        this.isObserverActive = false;
+        this.observer()?.unobserve(this.el.nativeElement);
+        this.resetObserver()?.unobserve(this.el.nativeElement);
+        this.isObserverActive.set(false);
     }
 
     onDestroy() {

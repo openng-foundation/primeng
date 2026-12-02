@@ -42,7 +42,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-metergroup',
     'p-meterGroup',
     'p-meter-group',
-    'p-dock'
+    'p-dock',
+    'p-blockUI',
+    'p-blockui',
+    'p-block-ui'
 ];
 
 /**

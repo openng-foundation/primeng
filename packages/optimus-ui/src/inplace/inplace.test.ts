@@ -1284,7 +1284,6 @@ describe('Inplace', () => {
     describe('PassThrough API', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [Inplace, InplaceDisplay, InplaceContent],
             template: `<p-inplace [active]="active()" [closable]="closable()" [disabled]="disabled()" [closeIcon]="closeIcon()" [pt]="pt()">
                 <p-inplacedisplay>
@@ -1689,7 +1688,6 @@ describe('Inplace', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Inplace, PrimeTemplate],
     template: `
         <p-inplace>

@@ -290,7 +290,7 @@ describe('Button', () => {
                 TestBadgeButtonComponent,
                 TestIconButtonComponent
             ],
-            imports: [Button, ButtonDirective, ButtonIcon, ButtonLabel],
+            imports: [Button, ButtonDirective, ButtonIcon, ButtonLabel, SharedModule],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
 
@@ -308,16 +308,16 @@ describe('Button', () => {
         });
 
         it('should have correct default values', () => {
-            expect(buttonInstance.type).toBe('button');
-            expect(buttonInstance.iconPos).toBe('left');
-            expect(buttonInstance.disabled).toBe(false);
-            expect(buttonInstance.loading).toBe(false);
-            expect(buttonInstance.raised).toBe(false);
-            expect(buttonInstance.rounded).toBe(false);
-            expect(buttonInstance.text).toBe(false);
-            expect(buttonInstance.outlined).toBe(false);
-            expect(buttonInstance.plain).toBe(false);
-            expect(buttonInstance.autofocus).toBe(false);
+            expect(buttonInstance.type()).toBe('button');
+            expect(buttonInstance.iconPos()).toBe('left');
+            expect(buttonInstance.disabled()).toBe(false);
+            expect(buttonInstance.loading()).toBe(false);
+            expect(buttonInstance.raised()).toBe(false);
+            expect(buttonInstance.rounded()).toBe(false);
+            expect(buttonInstance.text()).toBe(false);
+            expect(buttonInstance.outlined()).toBe(false);
+            expect(buttonInstance.plain()).toBe(false);
+            expect(buttonInstance.autofocus()).toBe(false);
         });
 
         it('should render with correct attributes', () => {
@@ -340,7 +340,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.label).toBe('Updated Label');
+            expect(buttonInstance.label()).toBe('Updated Label');
             const labelElement = buttonElement.querySelector('.p-button-label');
             expect(labelElement?.textContent?.trim()).toBe('Updated Label');
         });
@@ -351,7 +351,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.icon).toBe('pi pi-search');
+            expect(buttonInstance.icon()).toBe('pi pi-search');
             const iconElement = buttonElement.querySelector('.p-button-icon');
             expect(iconElement).toBeTruthy();
         });
@@ -362,7 +362,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.disabled).toBe(true);
+            expect(buttonInstance.disabled()).toBe(true);
             expect(buttonElement.disabled).toBe(true);
         });
 
@@ -372,7 +372,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.loading).toBe(true);
+            expect(buttonInstance.loading()).toBe(true);
             const loadingIcon = buttonElement.querySelector('[data-pc-section="loadingicon"]');
             expect(loadingIcon).toBeTruthy();
         });
@@ -383,7 +383,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.type).toBe('submit');
+            expect(buttonInstance.type()).toBe('submit');
             expect(buttonElement.type).toBe('submit');
         });
 
@@ -403,12 +403,12 @@ describe('Button', () => {
             fixture.detectChanges();
 
             // Check that component received the style input
-            expect(buttonInstance.style).toEqual({ backgroundColor: 'red', color: 'white' });
+            expect(buttonInstance.style()).toEqual({ backgroundColor: 'red', color: 'white' });
 
             // Manually apply styles to test the style binding works as expected
-            if (buttonInstance.style) {
-                Object.keys(buttonInstance.style).forEach((key) => {
-                    buttonElement.style[key] = buttonInstance.style![key];
+            if (buttonInstance.style()) {
+                Object.keys(buttonInstance.style()!).forEach((key) => {
+                    buttonElement.style[key] = buttonInstance.style()![key];
                 });
             }
 
@@ -423,7 +423,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.ariaLabel).toBe('Custom Button Label');
+            expect(buttonInstance.ariaLabel()).toBe('Custom Button Label');
             expect(buttonElement.getAttribute('aria-label')).toBe('Custom Button Label');
         });
 
@@ -433,7 +433,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.tabindex).toBe(5);
+            expect(buttonInstance.tabindex()).toBe(5);
             expect(buttonElement.getAttribute('tabindex')).toBe('5');
         });
     });
@@ -491,7 +491,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.raised).toBe(true);
+            expect(buttonInstance.raised()).toBe(true);
             expect(buttonElement.classList.contains('p-button-raised')).toBe(true);
         });
 
@@ -501,7 +501,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.rounded).toBe(true);
+            expect(buttonInstance.rounded()).toBe(true);
             expect(buttonElement.classList.contains('p-button-rounded')).toBe(true);
         });
 
@@ -511,7 +511,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.text).toBe(true);
+            expect(buttonInstance.text()).toBe(true);
             expect(buttonElement.classList.contains('p-button-text')).toBe(true);
         });
 
@@ -521,7 +521,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.outlined).toBe(true);
+            expect(buttonInstance.outlined()).toBe(true);
             expect(buttonElement.classList.contains('p-button-outlined')).toBe(true);
         });
 
@@ -531,9 +531,9 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.plain).toBe(true);
+            expect(buttonInstance.plain()).toBe(true);
             // Plain buttons may not always add p-button-text class in test environment
-            expect(buttonInstance.plain).toBe(true);
+            expect(buttonInstance.plain()).toBe(true);
         });
 
         it('should apply size variations', async () => {
@@ -543,7 +543,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.size).toBe('small');
+            expect(buttonInstance.size()).toBe('small');
 
             // Large size
             component.size = 'large';
@@ -551,7 +551,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.size).toBe('large');
+            expect(buttonInstance.size()).toBe('large');
         });
 
         it('should apply fluid styling', async () => {
@@ -572,7 +572,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.severity).toBe('primary');
+            expect(buttonInstance.severity()).toBe('primary');
             expect(buttonElement.classList.contains('p-button-primary')).toBe(true);
         });
 
@@ -582,7 +582,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.severity).toBe('secondary');
+            expect(buttonInstance.severity()).toBe('secondary');
             expect(buttonElement.classList.contains('p-button-secondary')).toBe(true);
         });
 
@@ -592,7 +592,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.severity).toBe('success');
+            expect(buttonInstance.severity()).toBe('success');
             expect(buttonElement.classList.contains('p-button-success')).toBe(true);
         });
 
@@ -602,7 +602,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.severity).toBe('danger');
+            expect(buttonInstance.severity()).toBe('danger');
             expect(buttonElement.classList.contains('p-button-danger')).toBe(true);
         });
     });
@@ -885,7 +885,9 @@ describe('Button', () => {
 
                 const pTemplateButton = pTemplateFixture.debugElement.query(By.directive(Button)).componentInstance;
                 expect(pTemplateButton.templates).toBeDefined();
-                expect(() => pTemplateButton.ngAfterContentInit()).not.toThrow();
+                expect(pTemplateButton._iconTemplate()).toBeDefined();
+                expect(pTemplateButton._loadingIconTemplate()).toBeDefined();
+                expect(pTemplateButton._iconTemplate()).not.toBe(pTemplateButton._loadingIconTemplate());
 
                 // Test #content template rendering
                 const contentTemplateFixture = TestBed.createComponent(TestContentTemplateButtonComponent);
@@ -944,8 +946,8 @@ describe('Button', () => {
             fixture.detectChanges();
 
             // Check that icon property is set correctly
-            expect(buttonInstance.icon).toBe('pi pi-search');
-            expect(buttonInstance.label).toBeUndefined();
+            expect(buttonInstance.icon()).toBe('pi pi-search');
+            expect(buttonInstance.label()).toBeUndefined();
         });
 
         it('should handle tabindex correctly', async () => {
@@ -955,7 +957,7 @@ describe('Button', () => {
             fixture.detectChanges();
 
             // Check that component received the tabindex input
-            expect(buttonInstance.tabindex).toBe(0);
+            expect(buttonInstance.tabindex()).toBe(0);
         });
 
         it('should be focusable when not disabled', async () => {
@@ -992,7 +994,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.loading).toBe(true);
+            expect(buttonInstance.loading()).toBe(true);
 
             // Test disabled state
             component.loading = false;
@@ -1005,7 +1007,7 @@ describe('Button', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonInstance.disabled).toBe(true);
+            expect(buttonInstance.disabled()).toBe(true);
         });
 
         it('should apply custom styleClass', async () => {
@@ -1439,7 +1441,7 @@ describe('Button', () => {
             fixture.detectChanges();
 
             expect(() => fixture.detectChanges()).not.toThrow();
-            expect(buttonInstance.label).toBe('' as any);
+            expect(buttonInstance.label()).toBe('' as any);
         });
 
         it('should handle undefined label', async () => {
@@ -1497,7 +1499,7 @@ describe('ButtonDirective', () => {
 
         fixture = TestBed.createComponent(TestButtonDirectiveComponent);
         component = fixture.componentInstance;
-        buttonDirective = fixture.debugElement.query(By.directive(ButtonDirective)).componentInstance;
+        buttonDirective = fixture.debugElement.query(By.directive(ButtonDirective)).injector.get(ButtonDirective);
         buttonElement = fixture.debugElement.query(By.css('button')).nativeElement;
         fixture.detectChanges();
     });
@@ -1521,7 +1523,7 @@ describe('ButtonDirective', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonDirective.severity).toBe('success');
+            expect(buttonDirective.severity()).toBe('success');
             expect(buttonElement.classList.contains('p-button-success')).toBe(true);
         });
 
@@ -1531,7 +1533,7 @@ describe('ButtonDirective', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonDirective.loading).toBe(true);
+            expect(buttonDirective.loading()).toBe(true);
             expect(buttonElement.classList.contains('p-button-loading')).toBe(true);
         });
 
@@ -1541,9 +1543,7 @@ describe('ButtonDirective', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(buttonDirective.raised).toBe(true);
-            // CSS class application may vary in test environment
-            expect(buttonDirective.raised).toBe(true);
+            expect(buttonDirective.raised()).toBe(true);
         });
     });
 
@@ -1571,19 +1571,120 @@ describe('ButtonDirective', () => {
         it('should have basic directive functionality', () => {
             // Test that directive exists and has basic properties
             expect(buttonDirective).toBeTruthy();
-            expect(buttonDirective.raised).toBe(false);
-            expect(buttonDirective.rounded).toBe(false);
+            expect(buttonDirective.raised()).toBe(false);
+            expect(buttonDirective.rounded()).toBe(false);
         });
 
-        it('should update styles when properties change', () => {
-            // Test that severity property can be set
-            buttonDirective.severity = 'danger';
-            expect(buttonDirective.severity).toBe('danger');
+        it('should swap the severity class when severity changes after init', async () => {
+            component.severity = 'success';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
-            // Test that raised property can be changed
-            buttonDirective.raised = true;
-            expect(buttonDirective.raised).toBe(true);
+            expect(buttonElement.classList.contains('p-button-success')).toBe(true);
+
+            component.severity = 'danger';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(buttonElement.classList.contains('p-button-danger')).toBe(true);
+            expect(buttonElement.classList.contains('p-button-success')).toBe(false);
         });
+
+        it('should add and remove the loading icon and classes when loading changes after init', async () => {
+            expect(buttonElement.querySelector('[data-pc-section="buttonicon"]')).toBeNull();
+
+            component.loading = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(buttonElement.classList.contains('p-button-loading')).toBe(true);
+            expect(buttonElement.classList.contains('p-disabled')).toBe(true);
+            expect(buttonElement.querySelector('[data-pc-section="buttonicon"] svg')).toBeTruthy();
+
+            component.loading = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(buttonElement.classList.contains('p-button-loading')).toBe(false);
+            expect(buttonElement.classList.contains('p-disabled')).toBe(false);
+            expect(buttonElement.querySelector('[data-pc-section="buttonicon"] svg')).toBeNull();
+        });
+    });
+});
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ButtonDirective],
+    template: `<button pButton [label]="label" [icon]="icon" [buttonProps]="buttonProps"></button>`
+})
+class TestButtonDirectiveLabelIconComponent {
+    label: string | undefined = 'Save';
+    icon: string | undefined = 'pi pi-check';
+    buttonProps: any;
+}
+
+describe('ButtonDirective label, icon and buttonProps inputs', () => {
+    let fixture: ComponentFixture<TestButtonDirectiveLabelIconComponent>;
+    let component: TestButtonDirectiveLabelIconComponent;
+    let buttonElement: HTMLButtonElement;
+    const labelElement = () => buttonElement.querySelector('[data-pc-section="buttonlabel"]');
+    const iconElement = () => buttonElement.querySelector('[data-pc-section="buttonicon"]');
+
+    const render = async () => {
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({
+            imports: [TestButtonDirectiveLabelIconComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestButtonDirectiveLabelIconComponent);
+        component = fixture.componentInstance;
+    });
+
+    it('should render the label and icon and update them when the inputs change', async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        buttonElement = fixture.debugElement.query(By.css('button')).nativeElement;
+
+        expect(labelElement()?.textContent).toBe('Save');
+        expect(iconElement()?.classList.contains('pi-check')).toBe(true);
+
+        component.label = 'Saved';
+        component.icon = 'pi pi-times';
+        await render();
+
+        expect(labelElement()?.textContent).toBe('Saved');
+        expect(iconElement()?.classList.contains('pi-times')).toBe(true);
+        expect(iconElement()?.classList.contains('pi-check')).toBe(false);
+
+        component.label = undefined;
+        await render();
+
+        expect(labelElement()).toBeNull();
+        expect(buttonElement.classList.contains('p-button-icon-only')).toBe(true);
+    });
+
+    it('should take label and icon from buttonProps and let a later input change win', async () => {
+        component.buttonProps = { label: 'From props', icon: 'pi pi-user' };
+        fixture.detectChanges();
+        await fixture.whenStable();
+        buttonElement = fixture.debugElement.query(By.css('button')).nativeElement;
+        const directive = fixture.debugElement.query(By.directive(ButtonDirective)).injector.get(ButtonDirective);
+
+        expect(directive._label()).toBe('From props');
+        expect(labelElement()?.textContent).toBe('From props');
+        expect(iconElement()?.classList.contains('pi-user')).toBe(true);
+
+        component.label = 'From input';
+        await render();
+
+        expect(directive._label()).toBe('From input');
+        expect(labelElement()?.textContent).toBe('From input');
     });
 });
 
@@ -1592,7 +1693,6 @@ describe('ButtonDirective', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [ButtonDirective, ButtonIcon, ButtonLabel, SharedModule],
     template: `
         <button pButton>

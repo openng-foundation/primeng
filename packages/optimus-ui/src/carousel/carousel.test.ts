@@ -41,7 +41,7 @@ const mockProducts = [
             [showIndicators]="showIndicators"
             [showNavigators]="showNavigators"
             [autoplayInterval]="autoplayInterval"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [prevButtonProps]="prevButtonProps"
             [nextButtonProps]="nextButtonProps"
             (onPage)="onPage($event)"
@@ -228,15 +228,15 @@ describe('Carousel', () => {
         });
 
         it('should have default values', () => {
-            expect(carouselInstance.page).toBe(0);
-            expect(carouselInstance.numVisible).toBe(3);
-            expect(carouselInstance.numScroll).toBe(3); // Note: numScroll getter returns _numVisible by default
-            expect(carouselInstance.orientation).toBe('horizontal');
-            expect(carouselInstance.verticalViewPortHeight).toBe('300px');
-            expect(carouselInstance.circular).toBe(false);
-            expect(carouselInstance.showIndicators).toBe(true);
-            expect(carouselInstance.showNavigators).toBe(true);
-            expect(carouselInstance.autoplayInterval).toBe(0);
+            expect(carouselInstance._page()).toBe(0);
+            expect(carouselInstance._numVisible()).toBe(3);
+            expect(carouselInstance._numScroll()).toBe(1);
+            expect(carouselInstance.orientation()).toBe('horizontal');
+            expect(carouselInstance.verticalViewPortHeight()).toBe('300px');
+            expect(carouselInstance.circular()).toBe(false);
+            expect(carouselInstance.showIndicators()).toBe(true);
+            expect(carouselInstance.showNavigators()).toBe(true);
+            expect(carouselInstance.autoplayInterval()).toBe(0);
         });
 
         it('should accept input values', async () => {
@@ -249,17 +249,17 @@ describe('Carousel', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(carouselInstance.page).toBe(1);
-            expect(carouselInstance.numVisible).toBe(2);
-            expect(carouselInstance.numScroll).toBe(2);
-            expect(carouselInstance.circular).toBe(true);
-            expect(carouselInstance.orientation).toBe('vertical');
-            expect(carouselInstance.autoplayInterval).toBe(2000);
+            expect(carouselInstance._page()).toBe(1);
+            expect(carouselInstance._numVisible()).toBe(2);
+            expect(carouselInstance._numScroll()).toBe(2);
+            expect(carouselInstance.circular()).toBe(true);
+            expect(carouselInstance.orientation()).toBe('vertical');
+            expect(carouselInstance.autoplayInterval()).toBe(2000);
         });
 
         it('should initialize with value array', () => {
-            expect(carouselInstance.value).toEqual(mockProducts);
-            expect(carouselInstance.value.length).toBe(5);
+            expect(carouselInstance.value()).toEqual(mockProducts);
+            expect(carouselInstance.value().length).toBe(5);
         });
 
         it('should generate unique id', () => {
@@ -287,35 +287,45 @@ describe('Carousel', () => {
             expect(carouselInstance.totalDots()).toBe(3);
         });
 
-        it('should check if carousel is vertical', () => {
+        it('should check if carousel is vertical', async () => {
             expect(carouselInstance.isVertical()).toBe(false);
 
-            carouselInstance.orientation = 'vertical';
+            component.orientation = 'vertical';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             expect(carouselInstance.isVertical()).toBe(true);
         });
 
-        it('should check if carousel is circular', () => {
+        it('should check if carousel is circular', async () => {
             expect(carouselInstance.isCircular()).toBe(false);
 
-            carouselInstance.circular = true;
+            component.circular = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             expect(carouselInstance.isCircular()).toBe(true);
         });
 
-        it('should check if autoplay is enabled', () => {
+        it('should check if autoplay is enabled', async () => {
             expect(carouselInstance.isAutoplay()).toBeFalsy();
 
-            carouselInstance.autoplayInterval = 1000;
-            carouselInstance.allowAutoplay = true;
+            component.autoplayInterval = 1000;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            carouselInstance.allowAutoplay.set(true);
             expect(carouselInstance.isAutoplay()).toBeTruthy();
         });
 
-        it('should check if carousel is empty', () => {
+        it('should check if carousel is empty', async () => {
             expect(carouselInstance.isEmpty()).toBe(false);
 
-            carouselInstance.value = [];
+            component.products = [];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             expect(carouselInstance.isEmpty()).toBe(true);
 
-            carouselInstance.value = null as any;
+            component.products = null as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             expect(carouselInstance.isEmpty()).toBe(true);
         });
 
@@ -349,6 +359,70 @@ describe('Carousel', () => {
             carouselInstance = carouselEl.componentInstance as Carousel;
         });
 
+        it('should navigate and emit onPage when the page input changes after creation', async () => {
+            expect(carouselInstance.isCreated()).toBe(true);
+            component.pageEvent = undefined;
+
+            component.page = 2;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(carouselInstance._page()).toBe(2);
+            expect(component.pageEvent).toEqual({ page: 2 });
+            expect(carouselInstance.totalShiftedItems()).toBe(-2);
+
+            component.page = 0;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(carouselInstance._page()).toBe(0);
+            expect(component.pageEvent).toEqual({ page: 0 });
+            expect(carouselInstance.totalShiftedItems()).toBeCloseTo(0);
+        });
+
+        it('should keep the page reached by navigation when an unrelated input changes', async () => {
+            carouselInstance.navForward(new MouseEvent('click'));
+            await fixture.whenStable();
+
+            expect(carouselInstance._page()).toBe(1);
+
+            component.showIndicators = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            component.showIndicators = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(carouselInstance._page()).toBe(1);
+            expect(carouselInstance.totalShiftedItems()).toBe(-1);
+        });
+
+        it('should start on the bound page without emitting onPage', async () => {
+            const pageFixture = TestBed.createComponent(TestBasicCarouselComponent);
+            const pageComponent = pageFixture.componentInstance;
+            pageComponent.page = 1;
+            pageFixture.changeDetectorRef.markForCheck();
+            await pageFixture.whenStable();
+            const pageCarousel = pageFixture.debugElement.query(By.css('p-carousel')).componentInstance as Carousel;
+
+            expect(pageCarousel._page()).toBe(1);
+            expect(pageComponent.pageEvent).toBeUndefined();
+            expect(pageFixture.debugElement.queryAll(By.css('[data-pc-section="indicator"]'))[1].nativeElement.getAttribute('data-p-active')).toBe('true');
+        });
+
+        it('should follow a numVisible change after creation', async () => {
+            expect(carouselInstance.totalDots()).toBe(4);
+            expect(fixture.debugElement.queryAll(By.css('[data-pc-section="indicator"]')).length).toBe(4);
+
+            component.numVisible = 3;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(carouselInstance._numVisible()).toBe(3);
+            expect(carouselInstance.totalDots()).toBe(3);
+            expect(fixture.debugElement.queryAll(By.css('[data-pc-section="indicator"]')).length).toBe(3);
+        });
+
         it('should navigate forward', () => {
             const mockEvent = new MouseEvent('click');
             vi.spyOn(component, 'onPage').mockImplementation(() => {});
@@ -363,7 +437,7 @@ describe('Carousel', () => {
             vi.spyOn(component, 'onPage').mockImplementation(() => {});
 
             // Move to page 1 first
-            carouselInstance._page = 1;
+            carouselInstance._page.set(1);
             carouselInstance.navBackward(mockEvent);
 
             expect(component.onPage).toHaveBeenCalled();
@@ -405,15 +479,15 @@ describe('Carousel', () => {
         });
 
         it('should enable circular mode', () => {
-            expect(carouselInstance.circular).toBe(true);
+            expect(carouselInstance.circular()).toBe(true);
             expect(carouselInstance.isCircular()).toBe(true);
         });
 
         it('should set clone items for circular mode', () => {
             carouselInstance.ngAfterContentInit();
 
-            expect(carouselInstance.clonedItemsForStarting).toBeDefined();
-            expect(carouselInstance.clonedItemsForFinishing).toBeDefined();
+            expect(carouselInstance.clonedItemsForStarting()).toBeDefined();
+            expect(carouselInstance.clonedItemsForFinishing()).toBeDefined();
         });
 
         it('should handle circular navigation differently', () => {
@@ -438,12 +512,12 @@ describe('Carousel', () => {
         });
 
         it('should set vertical orientation', () => {
-            expect(carouselInstance.orientation).toBe('vertical');
+            expect(carouselInstance.orientation()).toBe('vertical');
             expect(carouselInstance.isVertical()).toBe(true);
         });
 
         it('should apply vertical viewport height', () => {
-            expect(carouselInstance.verticalViewPortHeight).toBe('400px');
+            expect(carouselInstance.verticalViewPortHeight()).toBe('400px');
         });
 
         it('should render appropriate icons for vertical mode', () => {
@@ -470,8 +544,8 @@ describe('Carousel', () => {
         });
 
         it('should accept responsive options', () => {
-            expect(carouselInstance.responsiveOptions).toEqual(component.responsiveOptions);
-            expect(carouselInstance.responsiveOptions?.length).toBe(3);
+            expect(carouselInstance.responsiveOptions()).toEqual(component.responsiveOptions);
+            expect(carouselInstance.responsiveOptions()?.length).toBe(3);
         });
 
         it('should calculate position based on window size', () => {
@@ -481,7 +555,7 @@ describe('Carousel', () => {
             carouselInstance.calculatePosition();
 
             // Should use the smallest breakpoint settings
-            expect(carouselInstance.numVisible).toBe(1);
+            expect(carouselInstance._numVisible()).toBe(1);
         });
 
         it('should bind document listeners for responsive mode', () => {
@@ -508,11 +582,11 @@ describe('Carousel', () => {
         });
 
         it('should enable autoplay with interval', () => {
-            expect(carouselInstance.autoplayInterval).toBe(1000);
+            expect(carouselInstance.autoplayInterval()).toBe(1000);
         });
 
         it('should start autoplay when conditions are met', async () => {
-            carouselInstance.allowAutoplay = true;
+            carouselInstance.allowAutoplay.set(true);
             carouselInstance.startAutoplay();
 
             expect(carouselInstance.isPlaying()).toBe(true);
@@ -628,7 +702,7 @@ describe('Carousel', () => {
 
             carouselInstance.onTouchStart(mockTouchEvent);
 
-            expect(carouselInstance.startPos).toEqual({ x: 100, y: 50 });
+            expect(carouselInstance.startPos()).toEqual({ x: 100, y: 50 });
         });
 
         it('should handle touch move event', () => {
@@ -643,7 +717,7 @@ describe('Carousel', () => {
         });
 
         it('should handle touch end with swipe detection', () => {
-            carouselInstance.startPos = { x: 100, y: 50 };
+            carouselInstance.startPos.set({ x: 100, y: 50 });
             carouselInstance.swipeThreshold = 20;
 
             const mockTouchEvent = {
@@ -719,9 +793,9 @@ describe('Carousel', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(carouselInstance.styleClass).toBe('custom-carousel-class');
-            expect(carouselInstance.contentClass).toBe('custom-content-class');
-            expect(carouselInstance.indicatorsContentClass).toBe('custom-indicators-class');
+            expect(fixture.debugElement.query(By.directive(Carousel)).nativeElement.classList.contains('custom-carousel-class')).toBe(true);
+            expect(carouselInstance.contentClass()).toBe('custom-content-class');
+            expect(carouselInstance.indicatorsContentClass()).toBe('custom-indicators-class');
         });
 
         it('should apply custom styles', async () => {
@@ -730,8 +804,8 @@ describe('Carousel', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(carouselInstance.indicatorsContentStyle).toEqual({ marginTop: '10px' });
-            expect(carouselInstance.indicatorStyle).toEqual({ backgroundColor: 'red' });
+            expect(carouselInstance.indicatorsContentStyle()).toEqual({ marginTop: '10px' });
+            expect(carouselInstance.indicatorStyle()).toEqual({ backgroundColor: 'red' });
         });
 
         it('should have proper CSS structure', () => {
@@ -855,19 +929,24 @@ describe('Carousel', () => {
             expect(carouselInstance.unbindDocumentListeners).toHaveBeenCalled();
         });
 
-        it('should stop autoplay on destroy', () => {
-            carouselInstance.autoplayInterval = 1000;
-            carouselInstance.startAutoplay();
+        it('should stop autoplay on destroy', async () => {
+            const autoplayFixture = TestBed.createComponent(TestAutoplayCarouselComponent);
+            autoplayFixture.changeDetectorRef.markForCheck();
+            await autoplayFixture.whenStable();
+            const autoplayCarousel = autoplayFixture.debugElement.query(By.css('p-carousel')).componentInstance as Carousel;
 
-            vi.spyOn(carouselInstance, 'stopAutoplay');
+            autoplayCarousel.startAutoplay();
+            expect(autoplayCarousel.interval()).toBeDefined();
 
-            carouselInstance.ngOnDestroy();
+            autoplayCarousel.ngOnDestroy();
 
-            expect(carouselInstance.stopAutoplay).toHaveBeenCalled();
+            expect(autoplayCarousel.interval()).toBeUndefined();
         });
 
-        it('should handle destroy when no responsive options', () => {
-            carouselInstance.responsiveOptions = undefined as any;
+        it('should handle destroy when no responsive options', async () => {
+            component.responsiveOptions = undefined as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
             expect(() => {
                 carouselInstance.ngOnDestroy();
@@ -916,13 +995,15 @@ describe('Carousel', () => {
             expect(carouselInstance.totalDots()).toBe(-1);
         });
 
-        it('should handle page setter with invalid values', () => {
-            const initialPage = carouselInstance.page;
+        it('should handle page setter with invalid values', async () => {
+            const initialPage = carouselInstance._page();
 
             // Try to set page beyond bounds
-            carouselInstance.page = 999;
+            component.page = 999;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
-            expect(carouselInstance.page).toBe(999); // Should still set the value but not trigger navigation
+            expect(carouselInstance._page()).toBe(999); // Should still set the value but not trigger navigation
         });
 
         it('should handle step with different directions', () => {
@@ -941,8 +1022,8 @@ describe('Carousel', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(carouselInstance.prevButtonProps).toEqual({ severity: 'primary', icon: 'pi-custom' });
-            expect(carouselInstance.nextButtonProps).toEqual({ severity: 'secondary', text: false });
+            expect(carouselInstance.prevButtonProps()).toEqual({ severity: 'primary', icon: 'pi-custom' });
+            expect(carouselInstance.nextButtonProps()).toEqual({ severity: 'secondary', text: false });
         });
     });
 
@@ -954,9 +1035,9 @@ describe('Carousel', () => {
             beforeEach(() => {
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
             });
 
             it('should accept string class PT for root', () => {
@@ -1050,9 +1131,9 @@ describe('Carousel', () => {
             beforeEach(() => {
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
             });
 
             it('should apply object with class, style, and data attributes to root', () => {
@@ -1110,9 +1191,9 @@ describe('Carousel', () => {
             beforeEach(() => {
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
             });
 
             it('should apply mixed PT values', () => {
@@ -1153,13 +1234,13 @@ describe('Carousel', () => {
             beforeEach(() => {
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
             });
 
             it('should accept PT functions based on instance properties', () => {
-                carouselInstance.circular = true;
+                fixture.componentRef.setInput('circular', true);
                 fixture.componentRef.setInput('pt', {
                     root: ({ instance }: any) => ({
                         class: {
@@ -1187,7 +1268,7 @@ describe('Carousel', () => {
                         }
                     })
                 });
-                carouselInstance.showIndicators = true;
+                fixture.componentRef.setInput('showIndicators', true);
                 fixture.detectChanges();
 
                 // Function-based PT with dynamic values may not be fully supported
@@ -1203,9 +1284,9 @@ describe('Carousel', () => {
             beforeEach(() => {
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
             });
 
             it('should bind click event through PT', () => {
@@ -1235,7 +1316,7 @@ describe('Carousel', () => {
                         }
                     })
                 });
-                carouselInstance._page = 2;
+                carouselInstance._page.set(2);
                 fixture.detectChanges();
 
                 // Event binding through PT functions may not be fully supported
@@ -1267,9 +1348,9 @@ describe('Carousel', () => {
 
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
                 fixture.detectChanges();
             });
 
@@ -1294,9 +1375,9 @@ describe('Carousel', () => {
             beforeEach(() => {
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
             });
 
             it('should call PT hooks during lifecycle', () => {
@@ -1325,9 +1406,9 @@ describe('Carousel', () => {
             beforeEach(() => {
                 fixture = TestBed.createComponent(Carousel);
                 carouselInstance = fixture.componentInstance;
-                carouselInstance.value = mockProducts;
-                carouselInstance.numVisible = 3;
-                carouselInstance.numScroll = 1;
+                fixture.componentRef.setInput('value', mockProducts);
+                fixture.componentRef.setInput('numVisible', 3);
+                fixture.componentRef.setInput('numScroll', 1);
             });
 
             it('should apply PT to items with context', () => {
@@ -1377,7 +1458,6 @@ describe('Carousel', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Carousel, SharedModule],
     template: `
         <p-carousel [value]="items" [numVisible]="1" [numScroll]="1">

@@ -47,7 +47,9 @@
     **After**
 
     ```ts
-    // Nothing to call: the total follows the `value` and `totalRecords` inputs.
+    // Nothing to call when `value` is replaced: the total follows the `value` and `totalRecords` inputs.
+    // After mutating the bound array in place, replace it so the total is refreshed:
+    this.products = [...this.products];
     ```
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.

@@ -557,6 +557,8 @@ export class DataView extends BaseComponent<DataViewPassThrough> implements Bloc
                 this._first.set(0);
                 this._totalRecords.set(filteredValue ? filteredValue.length : value ? value.length : 0);
             }
+
+            this.cd.markForCheck();
         }
     }
 

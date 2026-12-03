@@ -596,6 +596,22 @@ describe('DataView', () => {
             expect(dataview.filteredValue()![1]).toBe(secondCopy);
         });
 
+        it('should re-render items added in place when filter() is called again with the same value', async () => {
+            await fixture.whenStable();
+            const renderedItems = () => fixture.debugElement.queryAll(By.css('.list-item')).length;
+            const initialCount = renderedItems();
+
+            dataview.filter('');
+            await fixture.whenStable();
+
+            component.products.push({ id: 99, name: 'Added in place', price: 1, category: 'New', inventoryStatus: 'INSTOCK' } as any);
+            dataview.filter('');
+            await fixture.whenStable();
+
+            expect(initialCount).toBeGreaterThan(0);
+            expect(renderedItems()).toBe(initialCount + 1);
+        });
+
         it('should update the empty state when the bound array is mutated in place', async () => {
             component.products = [];
             fixture.changeDetectorRef.markForCheck();

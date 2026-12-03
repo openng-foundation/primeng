@@ -1,5 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, inject, InjectionToken, input, Input, NgModule, numberAttribute, TemplateRef, ViewEncapsulation, contentChild, contentChildren, output } from '@angular/core';
+import {
+    afterEveryRender,
+    booleanAttribute,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    ElementRef,
+    inject,
+    input,
+    linkedSignal,
+    NgModule,
+    numberAttribute,
+    signal,
+    TemplateRef,
+    ViewEncapsulation,
+    contentChild,
+    contentChildren,
+    output
+} from '@angular/core';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
 import { addClass, appendChild, removeClass, setAttribute } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
@@ -15,62 +33,59 @@ import { DrawerPassThrough } from '@openng/optimus-ui/types/drawer';
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { DrawerStyle } from './style/drawerstyle';
 
-const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
-
 /**
  * Sidebar is a panel component displayed as an overlay at the edges of the screen.
  * @group Components
  */
 @Component({
     selector: 'p-drawer',
-    standalone: true,
     imports: [CommonModule, Button, TimesIcon, SharedModule, Bind, FocusTrapModule, MotionModule],
-    providers: [DrawerStyle, { provide: DRAWER_INSTANCE, useExisting: Drawer }, { provide: PARENT_INSTANCE, useExisting: Drawer }],
+    providers: [DrawerStyle, { provide: PARENT_INSTANCE, useExisting: Drawer }],
     hostDirectives: [Bind],
     template: `
-        @if (modalVisible) {
+        @if (modalVisible()) {
             <div
                 #container
                 [pBind]="ptm('root')"
-                [pMotion]="visible"
+                [pMotion]="visible()"
                 [pMotionAppear]="true"
                 [pMotionEnterActiveClass]="$enterAnimation()"
                 [pMotionLeaveActiveClass]="$leaveAnimation()"
                 [pMotionOptions]="computedMotionOptions()"
                 (pMotionOnBeforeEnter)="onBeforeEnter($event)"
                 (pMotionOnAfterLeave)="onAfterLeave($event)"
-                [class]="cn(cx('root'), styleClass)"
-                [style]="style"
+                [class]="cn(cx('root'), styleClass())"
+                [style]="style()"
                 role="complementary"
                 (keydown)="onKeyDown($event)"
                 pFocusTrap
-                [attr.data-p]="dataP"
-                [attr.data-p-open]="visible"
+                [attr.data-p]="dataP()"
+                [attr.data-p-open]="visible()"
             >
-                @if (headlessTemplate() || _headlessTemplate) {
-                    <ng-container *ngTemplateOutlet="headlessTemplate() || _headlessTemplate"></ng-container>
+                @if (headlessTemplate() || _headlessTemplate()) {
+                    <ng-container *ngTemplateOutlet="headlessTemplate() || _headlessTemplate()"></ng-container>
                 } @else {
                     <div [pBind]="ptm('header')" [ngClass]="cx('header')" [attr.data-pc-section]="'header'">
-                        <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate"></ng-container>
-                        @if (header) {
-                            <div [pBind]="ptm('title')" [class]="cx('title')">{{ header }}</div>
+                        <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate()"></ng-container>
+                        @if (header()) {
+                            <div [pBind]="ptm('title')" [class]="cx('title')">{{ header() }}</div>
                         }
-                        @if (showCloseIcon && closable) {
+                        @if (showCloseIcon() && closable()) {
                             <p-button
                                 [pt]="ptm('pcCloseButton')"
                                 [ngClass]="cx('pcCloseButton')"
                                 (onClick)="close($event)"
                                 (keydown.enter)="close($event)"
-                                [buttonProps]="closeButtonProps"
-                                [ariaLabel]="ariaCloseLabel"
+                                [buttonProps]="closeButtonProps()"
+                                [ariaLabel]="ariaCloseLabel()"
                                 [attr.data-pc-group-section]="'iconcontainer'"
                                 [unstyled]="unstyled()"
                             >
                                 <ng-template #icon>
-                                    @if (!closeIconTemplate() && !_closeIconTemplate) {
+                                    @if (!closeIconTemplate() && !_closeIconTemplate()) {
                                         <svg data-p-icon="times" [attr.data-pc-section]="'closeicon'" />
                                     }
-                                    <ng-template *ngTemplateOutlet="closeIconTemplate() || _closeIconTemplate"></ng-template>
+                                    <ng-template *ngTemplateOutlet="closeIconTemplate() || _closeIconTemplate()"></ng-template>
                                 </ng-template>
                             </p-button>
                         }
@@ -78,12 +93,12 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
 
                     <div [pBind]="ptm('content')" [ngClass]="cx('content')" [attr.data-pc-section]="'content'">
                         <ng-content></ng-content>
-                        <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate"></ng-container>
+                        <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate()"></ng-container>
                     </div>
 
-                    @if (footerTemplate() || _footerTemplate) {
+                    @if (footerTemplate() || _footerTemplate()) {
                         <div [pBind]="ptm('footer')" [ngClass]="cx('footer')" [attr.data-pc-section]="'footer'">
-                            <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate"></ng-container>
+                            <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate()"></ng-container>
                         </div>
                     }
                 }
@@ -96,12 +111,14 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
 export class Drawer extends BaseComponent<DrawerPassThrough> {
     componentName = 'Drawer';
 
-    $pcDrawer: Drawer | undefined = inject(DRAWER_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+        });
     }
     /**
      * Target element to attach the overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
@@ -125,79 +142,64 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
      * Whether to block scrolling of the document when drawer is active.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) blockScroll: boolean = false;
+    readonly blockScroll = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Inline style of the component.
      * @group Props
      */
-    @Input() style: { [klass: string]: any } | null | undefined;
+    readonly style = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the component.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    readonly styleClass = input<string | undefined>(undefined);
     /**
      * Aria label of the close icon.
      * @group Props
      */
-    @Input() ariaCloseLabel: string | undefined;
+    readonly ariaCloseLabel = input<string | undefined>(undefined);
     /**
      * Whether to automatically manage layering.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) autoZIndex: boolean = true;
+    readonly autoZIndex = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Base zIndex value to use in layering.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) baseZIndex: number = 0;
+    readonly baseZIndex = input<number, unknown>(0, { transform: numberAttribute });
     /**
      * Whether an overlay mask is displayed behind the drawer.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) modal: boolean = true;
+    readonly modal = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Used to pass all properties of the ButtonProps to the Button component.
      * @group Props
      */
-    @Input() closeButtonProps: ButtonProps = { severity: 'secondary', text: true, rounded: true };
+    readonly closeButtonProps = input<ButtonProps>({ severity: 'secondary', text: true, rounded: true });
     /**
      * Whether to dismiss drawer on click of the mask.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) dismissible: boolean = true;
+    readonly dismissible = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether to display the close icon.
      * @group Props
      * @deprecated use 'closable' instead.
      */
-    @Input({ transform: booleanAttribute }) showCloseIcon: boolean = true;
+    readonly showCloseIcon = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Specifies if pressing escape key should hide the drawer.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) closeOnEscape: boolean = true;
-    /**
-     * Transition options of the animation.
-     * @group Props
-     * @deprecated since v21.0.0. Use `motionOptions` instead.
-     */
-    @Input() transitionOptions: string = '150ms cubic-bezier(0, 0, 0.2, 1)';
+    readonly closeOnEscape = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * The visible property is an input that determines the visibility of the component.
      * @defaultValue false
      * @group Props
      */
-    @Input() get visible(): boolean {
-        return this._visible ?? false;
-    }
-    set visible(value: boolean) {
-        this._visible = value;
-
-        if (this._visible && !this.modalVisible) {
-            this.modalVisible = true;
-        }
-    }
+    readonly visible = input<boolean, boolean | null | undefined>(false, { transform: (value) => value ?? false });
 
     /**
      * Specifies the position of the drawer, valid values are "left", "right", "bottom" and "top".
@@ -220,18 +222,18 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
      * Title content of the dialog.
      * @group Props
      */
-    @Input() header: string | undefined;
+    readonly header = input<string | undefined>(undefined);
     /**
      * Style of the mask.
      * @group Props
      */
-    @Input() maskStyle: { [klass: string]: any } | null | undefined;
+    readonly maskStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Whether to display close button.
      * @group Props
      * @defaultValue true
      */
-    @Input({ transform: booleanAttribute }) closable: boolean = true;
+    readonly closable = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Callback to invoke when dialog is shown.
      * @group Emits
@@ -249,31 +251,22 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
      */
     readonly visibleChange = output<boolean>();
 
-    initialized: boolean | undefined;
+    modalVisible = linkedSignal<boolean, boolean>({
+        source: this.visible,
+        computation: (visible, previous) => visible || (previous?.value ?? false)
+    });
 
-    _visible: boolean | undefined;
+    container = signal<Nullable<HTMLDivElement>>(undefined);
 
-    _position: string = 'left';
+    mask = signal<Nullable<HTMLDivElement>>(undefined);
 
-    _fullScreen: boolean = false;
+    maskClickListener = signal<VoidListener>(undefined);
 
-    modalVisible: boolean = false;
+    documentEscapeListener = signal<VoidListener>(undefined);
 
-    container: Nullable<HTMLDivElement>;
-
-    mask: Nullable<HTMLDivElement>;
-
-    maskClickListener: VoidListener;
-
-    documentEscapeListener: VoidListener;
-
-    animationEndListener: VoidListener;
+    animationEndListener = signal<VoidListener>(undefined);
 
     _componentStyle = inject(DrawerStyle);
-
-    onAfterViewInit() {
-        this.initialized = true;
-    }
     /**
      * Custom header template.
      * @group Templates
@@ -302,42 +295,27 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
-    _headerTemplate: TemplateRef<void> | undefined;
+    _headerTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('header'));
 
-    _footerTemplate: TemplateRef<void> | undefined;
+    _footerTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('footer'));
 
-    _contentTemplate: TemplateRef<void> | undefined;
+    _contentTemplate = computed<TemplateRef<void> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => !['header', 'footer', 'closeicon', 'headless'].includes(item.getType()))
+                .at(-1)?.template
+    );
 
-    _closeIconTemplate: TemplateRef<void> | undefined;
+    _closeIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('closeicon'));
 
-    _headlessTemplate: TemplateRef<void> | undefined;
+    _headlessTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('headless'));
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'content':
-                    this._contentTemplate = item.template;
-                    break;
-                case 'header':
-                    this._headerTemplate = item.template;
-                    break;
-                case 'footer':
-                    this._footerTemplate = item.template;
-                    break;
-                case 'closeicon':
-                    this._closeIconTemplate = item.template;
-                    break;
-                case 'headless':
-                    this._headlessTemplate = item.template;
-                    break;
-
-                default:
-                    this._contentTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            ?.filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
     onKeyDown(event: KeyboardEvent) {
@@ -347,13 +325,13 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     show() {
-        this.container?.setAttribute(this.$attrSelector, '');
+        this.container()?.setAttribute(this.$attrSelector, '');
 
-        if (this.autoZIndex) {
-            ZIndexUtils.set('modal', this.container, this.baseZIndex || this.config.zIndex.modal);
+        if (this.autoZIndex()) {
+            ZIndexUtils.set('modal', this.container(), this.baseZIndex() || this.config.zIndex.modal);
         }
 
-        if (this.modal) {
+        if (this.modal()) {
             this.enableModality();
         }
 
@@ -366,7 +344,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.onHide.emit({});
         }
 
-        if (this.modal) {
+        if (this.modal()) {
             this.disableModality();
         }
     }
@@ -381,88 +359,95 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     enableModality() {
         const activeDrawers = this.document.querySelectorAll('[data-p-open="true"]');
         const activeDrawersLength = activeDrawers.length;
-        const zIndex = activeDrawersLength == 1 ? String(parseInt((this.container as HTMLDivElement).style.zIndex) - 1) : String(parseInt((activeDrawers[activeDrawersLength - 1] as HTMLElement).style.zIndex) - 1);
+        const zIndex = activeDrawersLength == 1 ? String(parseInt((this.container() as HTMLDivElement).style.zIndex) - 1) : String(parseInt((activeDrawers[activeDrawersLength - 1] as HTMLElement).style.zIndex) - 1);
 
-        if (!this.mask) {
-            this.mask = this.renderer.createElement('div');
+        if (!this.mask()) {
+            const mask: Nullable<HTMLDivElement> = this.renderer.createElement('div');
+            this.mask.set(mask);
 
-            if (this.mask) {
+            if (mask) {
                 const style = `z-index: ${zIndex};${this.getMaskStyle()}`;
-                setAttribute(this.mask, 'style', style);
-                setAttribute(this.mask, 'data-p', this.dataP);
-                addClass(this.mask, this.cx('mask'));
+                setAttribute(mask, 'style', style);
+                setAttribute(mask, 'data-p', this.dataP());
+                addClass(mask, this.cx('mask'));
             }
 
-            if (this.dismissible) {
-                this.maskClickListener = this.renderer.listen(this.mask, 'click', (event: any) => {
-                    if (this.dismissible) {
-                        this.close(event);
-                    }
-                });
+            if (this.dismissible()) {
+                this.maskClickListener.set(
+                    this.renderer.listen(mask, 'click', (event: any) => {
+                        if (this.dismissible()) {
+                            this.close(event);
+                        }
+                    })
+                );
             }
 
-            this.renderer.appendChild(this.document.body, this.mask);
-            if (this.blockScroll) {
+            this.renderer.appendChild(this.document.body, mask);
+            if (this.blockScroll()) {
                 blockBodyScroll();
             }
         }
     }
 
     getMaskStyle() {
-        return this.maskStyle
-            ? Object.entries(this.maskStyle)
+        const maskStyle = this.maskStyle();
+
+        return maskStyle
+            ? Object.entries(maskStyle)
                   .map(([key, value]) => `${key}: ${value}`)
                   .join('; ')
             : '';
     }
 
     disableModality() {
-        if (this.mask) {
-            !this.$unstyled() && removeClass(this.mask, 'p-overlay-mask-enter-active');
-            !this.$unstyled() && addClass(this.mask, 'p-overlay-mask-leave-active');
-            this.animationEndListener = this.renderer.listen(this.mask, 'animationend', this.destroyModal.bind(this));
+        const mask = this.mask();
+
+        if (mask) {
+            !this.$unstyled() && removeClass(mask, 'p-overlay-mask-enter-active');
+            !this.$unstyled() && addClass(mask, 'p-overlay-mask-leave-active');
+            this.animationEndListener.set(this.renderer.listen(mask, 'animationend', this.destroyModal.bind(this)));
         }
     }
 
     destroyModal() {
         this.unbindMaskClickListener();
 
-        if (this.mask) {
-            this.renderer.removeChild(this.document.body, this.mask);
+        if (this.mask()) {
+            this.renderer.removeChild(this.document.body, this.mask());
         }
 
-        if (this.blockScroll) {
+        if (this.blockScroll()) {
             unblockBodyScroll();
         }
 
         this.unbindAnimationEndListener();
-        this.mask = null;
+        this.mask.set(null);
     }
 
     onBeforeEnter(event: MotionEvent) {
-        this.container = event.element as HTMLDivElement;
+        this.container.set(event.element as HTMLDivElement);
         this.appendContainer();
         this.show();
 
-        if (this.closeOnEscape) {
+        if (this.closeOnEscape()) {
             this.bindDocumentEscapeListener();
         }
     }
 
     onAfterLeave() {
         this.hide(false);
-        ZIndexUtils.clear(this.container);
+        ZIndexUtils.clear(this.container());
         this.unbindGlobalListeners();
-        this.modalVisible = false;
-        this.container = null;
+        this.modalVisible.set(false);
+        this.container.set(null);
     }
 
     appendContainer() {
         if (this.$appendTo() && this.$appendTo() !== 'self') {
             if (this.$appendTo() === 'body') {
-                appendChild(this.document.body, this.container!);
+                appendChild(this.document.body, this.container()!);
             } else {
-                appendChild(this.$appendTo(), this.container!);
+                appendChild(this.$appendTo(), this.container()!);
             }
         }
     }
@@ -470,26 +455,28 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     bindDocumentEscapeListener() {
         const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : this.document;
 
-        this.documentEscapeListener = this.renderer.listen(documentTarget, 'keydown', (event) => {
-            if (event.which == 27) {
-                if (parseInt((this.container as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container)) {
-                    this.close(event);
+        this.documentEscapeListener.set(
+            this.renderer.listen(documentTarget, 'keydown', (event) => {
+                if (event.which == 27) {
+                    if (parseInt((this.container() as HTMLDivElement)?.style.zIndex) === ZIndexUtils.get(this.container())) {
+                        this.close(event);
+                    }
                 }
-            }
-        });
+            })
+        );
     }
 
     unbindDocumentEscapeListener() {
-        if (this.documentEscapeListener) {
-            this.documentEscapeListener();
-            this.documentEscapeListener = null;
+        if (this.documentEscapeListener()) {
+            this.documentEscapeListener()?.();
+            this.documentEscapeListener.set(null);
         }
     }
 
     unbindMaskClickListener() {
-        if (this.maskClickListener) {
-            this.maskClickListener();
-            this.maskClickListener = null;
+        if (this.maskClickListener()) {
+            this.maskClickListener()?.();
+            this.maskClickListener.set(null);
         }
     }
 
@@ -499,40 +486,38 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     unbindAnimationEndListener() {
-        if (this.animationEndListener && this.mask) {
-            this.animationEndListener();
-            this.animationEndListener = null;
+        if (this.animationEndListener() && this.mask()) {
+            this.animationEndListener()?.();
+            this.animationEndListener.set(null);
         }
     }
 
     onDestroy() {
-        this.initialized = false;
-
-        if (this.visible && this.modal) {
+        if (this.visible() && this.modal()) {
             this.destroyModal();
         }
 
-        if (this.$appendTo() && this.container) {
-            this.renderer.appendChild(this.el.nativeElement, this.container);
+        if (this.$appendTo() && this.container()) {
+            this.renderer.appendChild(this.el.nativeElement, this.container());
         }
 
-        if (this.container && this.autoZIndex) {
-            ZIndexUtils.clear(this.container);
+        if (this.container() && this.autoZIndex()) {
+            ZIndexUtils.clear(this.container());
         }
 
-        this.container = null;
+        this.container.set(null);
         this.unbindGlobalListeners();
         this.unbindAnimationEndListener();
     }
 
-    get dataP() {
+    dataP = computed(() => {
         return this.cn({
             'full-screen': this.position() === 'full',
             [this.position()]: this.position(),
-            open: this.visible,
-            modal: this.modal
+            open: this.visible(),
+            modal: this.modal()
         });
-    }
+    });
 }
 
 @NgModule({

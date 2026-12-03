@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-editor', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-editor [(ngModel)]="text" styleClass="my-editor"></p-editor>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-editor [(ngModel)]="text" class="my-editor"></p-editor>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-editor', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-editor [(ngModel)]="text" [styleClass]="myClass" [readonly]="true"></p-editor>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-editor [(ngModel)]="text" [class]="myClass" [readonly]="true"></p-editor>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-editor', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-editor class="mb-8" styleClass="my-editor" [(ngModel)]="text"></p-editor>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-editor class="mb-8 my-editor" [(ngModel)]="text"></p-editor>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-dataview, leaving paginatorStyleClass and gridStyleClass alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-dataview [value]="products" styleClass="my-dataview" paginatorStyleClass="my-paginator" gridStyleClass="my-grid"></p-dataview>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-dataview [value]="products" class="my-dataview" paginatorStyleClass="my-paginator" gridStyleClass="my-grid"></p-dataview>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-dataView', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-dataView [value]="products" [styleClass]="myClass" layout="grid"></p-dataView>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-dataView [value]="products" [class]="myClass" layout="grid"></p-dataView>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-data-view', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-data-view class="mb-8" styleClass="my-dataview" [value]="products"></p-data-view>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-data-view class="mb-8 my-dataview" [value]="products"></p-data-view>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

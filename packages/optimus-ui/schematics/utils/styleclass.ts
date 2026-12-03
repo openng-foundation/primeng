@@ -34,7 +34,9 @@ const TAG_OPENER = /^<(?:\/?[a-zA-Z]|[!?])/;
  * for a real opening tag, and an apostrophe inside a comment (e.g. `<!-- don't -->`) can never be
  * mistaken for the start of a quoted attribute value that swallows a real tag further on. A `<`
  * only opens a tag when a tag name, a closing slash, or a declaration follows it, so a comparison
- * operator in an interpolation (e.g. `{{ count < 10 }}`) never starts tag state.
+ * operator in an interpolation (e.g. `{{ count < 10 }}`) never starts tag state. An interpolation
+ * in text content (`{{ ... }}`) is skipped as a whole, so a comparison written without whitespace
+ * (e.g. `{{count<limit}}`), which does look like a tag opener, cannot start tag state either.
  */
 function maskQuotedAttributeValuesGlobally(html: string): string {
     const MASK = ' ';
@@ -70,6 +72,13 @@ function maskQuotedAttributeValuesGlobally(html: string): string {
             }
             i = commentEnd;
             continue;
+        }
+        if (html.startsWith('{{', i)) {
+            const closeIndex = html.indexOf('}}', i + 2);
+            if (closeIndex !== -1) {
+                i = closeIndex + 2;
+                continue;
+            }
         }
         if (ch === '<' && TAG_OPENER.test(html.slice(i, i + 3))) {
             inTag = true;

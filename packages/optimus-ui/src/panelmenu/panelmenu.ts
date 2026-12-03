@@ -44,7 +44,7 @@ const PANELMENUSUB_INSTANCE = new InjectionToken<PanelMenuSub>('PANELMENUSUB_INS
     imports: [CommonModule, RouterModule, TooltipModule, ChevronDownIcon, ChevronRightIcon, SharedModule, BindModule, MotionModule],
     standalone: true,
     template: `
-        @for (processedItem of items; track processedItem; let index = $index) {
+        @for (processedItem of items; track processedItem.key; let index = $index) {
             @if (processedItem.separator) {
                 <li [class]="cn(cx('separator'), getItemProp(processedItem, 'styleClass'))" role="separator" [pBind]="ptm('separator')"></li>
             }
@@ -818,7 +818,7 @@ export class PanelMenuList extends BaseComponent {
     imports: [CommonModule, PanelMenuList, RouterModule, TooltipModule, ChevronDownIcon, ChevronRightIcon, SharedModule, BindModule, MotionModule],
     standalone: true,
     template: `
-        @for (item of model; track item; let f = $first; let l = $last; let i = $index) {
+        @for (item of model; track item.id ?? item; let f = $first; let l = $last; let i = $index) {
             @if (isItemVisible(item)) {
                 <div [class]="cn(cx('panel'), getItemProp(item, 'headerClass'))" [ngStyle]="getItemProp(item, 'style')" [pBind]="ptm('panel')">
                     <div

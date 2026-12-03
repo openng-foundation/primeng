@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-carousel, leaving indicatorStyleClass alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-carousel [value]="products" styleClass="my-carousel" indicatorStyleClass="my-indicator"></p-carousel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-carousel [value]="products" class="my-carousel" indicatorStyleClass="my-indicator"></p-carousel>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-carousel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-carousel [value]="products" [styleClass]="myClass" [numVisible]="3"></p-carousel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-carousel [value]="products" [class]="myClass" [numVisible]="3"></p-carousel>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-carousel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-carousel class="mb-8" styleClass="my-carousel" [value]="products"></p-carousel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-carousel class="mb-8 my-carousel" [value]="products"></p-carousel>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

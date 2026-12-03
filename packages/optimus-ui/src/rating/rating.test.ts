@@ -13,7 +13,6 @@ import { PrimeTemplate } from '@openng/optimus-ui/api';
 // Basic Rating test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Rating, FormsModule],
     template: `
         <p-rating
@@ -63,7 +62,6 @@ class TestBasicRatingComponent {
 // Reactive form test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Rating, ReactiveFormsModule],
     template: `
         <form [formGroup]="ratingForm">
@@ -82,7 +80,6 @@ class TestReactiveRatingComponent {
 // Template test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Rating, FormsModule],
     template: `
         <p-rating [(ngModel)]="value">
@@ -102,7 +99,6 @@ class TestTemplateRatingComponent {
 // Advanced features test component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Rating, FormsModule],
     template: ` <p-rating [(ngModel)]="value" [stars]="numberOfStars" [readonly]="isReadonly" [disabled]="isDisabled" [name]="name" [required]="required" (onRate)="onAdvancedRate($event)" /> `
 })
@@ -124,7 +120,6 @@ class TestAdvancedRatingComponent {
 // Rating pTemplate component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Rating, FormsModule, CommonModule, SharedModule],
     template: `
         <p-rating [(ngModel)]="value" [stars]="stars">
@@ -148,7 +143,6 @@ class TestRatingPTemplateComponent {
 // Rating #template reference component
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Rating, FormsModule, CommonModule, SharedModule],
     template: `
         <p-rating [(ngModel)]="value" [stars]="stars">
@@ -1485,7 +1479,6 @@ describe('Rating', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Rating, PrimeTemplate],
     template: `
         <p-rating>

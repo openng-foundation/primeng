@@ -69,20 +69,20 @@
 
     `OrganizationChartNode` is an internal building block that is rarely used directly, so this is not covered by an automated codemod: delete the bindings.
 
-- **Changed**: `value`, `selectionMode`, `collapsible` and `preserveSpace` on `OrganizationChart` and `node` and `collapsible` on `OrganizationChartNode` are now signal inputs; `root`, `templateMap` and `_togglerIconTemplate` on `OrganizationChart` and `leaf` and `colspan` on `OrganizationChartNode` are now `computed()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and they can no longer be assigned.
+- **Changed**: `value`, `selectionMode`, `collapsible` and `preserveSpace` on `OrganizationChart` and `node` and `collapsible` on `OrganizationChartNode` are now signal inputs, and `templateMap` and `_togglerIconTemplate` on `OrganizationChart` are now `computed()`s. `root`, `leaf` and `colspan` stay getters, because they read `TreeNode` data that can be mutated in place. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and they can no longer be assigned.
 
     **Before**
 
     ```ts
     const mode = chart.selectionMode;
-    const rootNode = chart.root;
+    const templates = chart.templateMap;
     ```
 
     **After**
 
     ```ts
     const mode = chart.selectionMode();
-    const rootNode = chart.root();
+    const templates = chart.templateMap();
     ```
 
     This depends on how each member is used, so it is not suited to an automated codemod.

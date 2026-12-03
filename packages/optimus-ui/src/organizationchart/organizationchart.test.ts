@@ -206,20 +206,20 @@ describe('OrganizationChart', () => {
         });
 
         it('should correctly identify root node', () => {
-            expect(organizationChart.root()).toBeNull();
+            expect(organizationChart.root).toBeNull();
 
             component.data = [{ label: 'Root Node' }];
             fixture.detectChanges();
 
-            expect(organizationChart.root()).toBeDefined();
-            expect(organizationChart.root()?.label).toBe('Root Node');
+            expect(organizationChart.root).toBeDefined();
+            expect(organizationChart.root?.label).toBe('Root Node');
         });
 
         it('should handle empty data array', () => {
             component.data = [];
             fixture.detectChanges();
 
-            expect(organizationChart.root()).toBeNull();
+            expect(organizationChart.root).toBeNull();
             const table = fixture.debugElement.query(By.css('table'));
             expect(table).toBeNull();
         });
@@ -474,13 +474,46 @@ describe('OrganizationChart', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             expect(() => fixture.detectChanges()).not.toThrow();
-            expect(organizationChart.root()).toBeNull();
+            expect(organizationChart.root).toBeNull();
 
             component.data = undefined as any;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             expect(() => fixture.detectChanges()).not.toThrow();
-            expect(organizationChart.root()).toBeNull();
+            expect(organizationChart.root).toBeNull();
+        });
+
+        it('should render a root node pushed into the bound array in place', async () => {
+            component.data = [];
+            fixture.detectChanges();
+
+            expect(organizationChart.root).toBeNull();
+            expect(fixture.debugElement.query(By.css('.p-organizationchart-node'))).toBeNull();
+
+            component.data.push({ label: 'Added Root' });
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(organizationChart.root?.label).toBe('Added Root');
+            expect(fixture.debugElement.query(By.css('.p-organizationchart-node')).nativeElement.textContent).toContain('Added Root');
+        });
+
+        it('should render children pushed into a node in place', async () => {
+            component.data = [{ label: 'Root', expanded: true, children: [] }];
+            fixture.detectChanges();
+
+            const rootNode = fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]'))[0].componentInstance as OrganizationChartNode;
+
+            expect(rootNode.leaf).toBe(true);
+            expect(rootNode.colspan).toBeNull();
+
+            component.data[0].children!.push({ label: 'Child 1' }, { label: 'Child 2' });
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(rootNode.leaf).toBe(false);
+            expect(rootNode.colspan).toBe(4);
+            expect(fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]')).length).toBe(3);
         });
 
         it('should re-render the selected state when the selection changes', async () => {
@@ -511,8 +544,8 @@ describe('OrganizationChart', () => {
             const nodeElements = fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]'));
             const nodeComponent = nodeElements[0].componentInstance as OrganizationChartNode;
 
-            expect(nodeComponent.leaf()).toBe(true);
-            expect(nodeComponent.colspan()).toBeNull();
+            expect(nodeComponent.leaf).toBe(true);
+            expect(nodeComponent.colspan).toBeNull();
         });
 
         it('should handle nodes with leaf property set to false', () => {
@@ -522,7 +555,7 @@ describe('OrganizationChart', () => {
             const nodeElements = fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]'));
             const nodeComponent = nodeElements[0].componentInstance as OrganizationChartNode;
 
-            expect(nodeComponent.leaf()).toBe(false);
+            expect(nodeComponent.leaf).toBe(false);
         });
 
         it('should calculate colspan correctly', () => {
@@ -537,7 +570,7 @@ describe('OrganizationChart', () => {
             const nodeElements = fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]'));
             const nodeComponent = nodeElements[0].componentInstance as OrganizationChartNode;
 
-            expect(nodeComponent.colspan()).toBe(6); // 3 children * 2
+            expect(nodeComponent.colspan).toBe(6); // 3 children * 2
         });
 
         it('should handle rapid selection changes', async () => {

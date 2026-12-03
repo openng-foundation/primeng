@@ -16,7 +16,7 @@ import { OrganizationChartStyle } from './style/organizationchartstyle';
         @if (node(); as node) {
             <tbody [pBind]="ptm('body')">
                 <tr [pBind]="ptm('row')">
-                    <td [attr.colspan]="colspan()" [pBind]="ptm('cell')">
+                    <td [attr.colspan]="colspan" [pBind]="ptm('cell')">
                         <div [class]="cn(cx('node'), node.styleClass)" (click)="onNodeClick($event, node)" [pBind]="getPTOptions('node')">
                             @if (!chart.getTemplateForNode(node)) {
                                 <div>{{ node.label }}</div>
@@ -27,7 +27,7 @@ import { OrganizationChartStyle } from './style/organizationchartstyle';
                                 </div>
                             }
                             @if (collapsible()) {
-                                @if (!leaf()) {
+                                @if (!leaf) {
                                     <a tabindex="0" [class]="cx('nodeToggleButton')" (click)="toggleNode($event, node)" (keydown.enter)="toggleNode($event, node)" (keydown.space)="toggleNode($event, node)" [pBind]="getPTOptions('nodeToggleButton')">
                                         @if (!chart.togglerIconTemplate() && !chart._togglerIconTemplate()) {
                                             @if (node.expanded) {
@@ -49,13 +49,13 @@ import { OrganizationChartStyle } from './style/organizationchartstyle';
                     </td>
                 </tr>
                 <tr [ngStyle]="getChildStyle(node)" [class]="cx('connectors')" [pBind]="ptm('connectors')">
-                    <td [pBind]="ptm('lineCell')" [attr.colspan]="colspan()">
+                    <td [pBind]="ptm('lineCell')" [attr.colspan]="colspan">
                         <div [pBind]="ptm('connectorDown')" [class]="cx('connectorDown')"></div>
                     </td>
                 </tr>
                 <tr [ngStyle]="getChildStyle(node)" [class]="cx('connectors')" [pBind]="ptm('connectors')">
                     @if (node.children && node.children.length === 1) {
-                        <td [pBind]="ptm('lineCell')" [attr.colspan]="colspan()">
+                        <td [pBind]="ptm('lineCell')" [attr.colspan]="colspan">
                             <div [pBind]="ptm('connectorDown')" [class]="cx('connectorDown')"></div>
                         </td>
                     }
@@ -91,25 +91,25 @@ export class OrganizationChartNode extends BaseComponent {
 
     _componentStyle = inject(OrganizationChartStyle);
 
-    leaf = computed<boolean | undefined>(() => {
+    get leaf(): boolean | undefined {
         const node = this.node();
 
         if (node) {
             return node.leaf == false ? false : !(node.children && node.children.length);
         }
-    });
+    }
 
-    colspan = computed(() => {
+    get colspan() {
         const node = this.node();
 
         if (node) {
             return node.children && node.children.length ? node.children.length * 2 : null;
         }
-    });
+    }
 
     getChildStyle(node: TreeNode<any>) {
         return {
-            visibility: !this.leaf() && node.expanded ? 'inherit' : 'hidden'
+            visibility: !this.leaf && node.expanded ? 'inherit' : 'hidden'
         };
     }
 
@@ -119,7 +119,7 @@ export class OrganizationChartNode extends BaseComponent {
                 expanded: this.node()?.expanded,
                 selectable: this.node()?.selectable !== false && this.chart.selectionMode(),
                 selected: this.isSelected(),
-                toggleable: this.collapsible() && !this.leaf(),
+                toggleable: this.collapsible() && !this.leaf,
                 active: this.isSelected()
             }
         });
@@ -157,7 +157,7 @@ export class OrganizationChartNode extends BaseComponent {
     selector: 'p-organizationChart, p-organization-chart, p-organizationchart',
     imports: [CommonModule, OrganizationChartNode, SharedModule, BindModule],
     template: `
-        @if (root(); as root) {
+        @if (root; as root) {
             <table [class]="cx('table')" [collapsible]="collapsible()" pOrganizationChartNode [pt]="pt" [unstyled]="unstyled()" [node]="root" [pBind]="ptm('table')"></table>
         }
     `,
@@ -266,11 +266,11 @@ export class OrganizationChart extends BaseComponent<OrganizationChartPassThroug
         });
     }
 
-    root = computed<TreeNode<any> | null>(() => {
+    get root(): TreeNode<any> | null {
         const value = this.value();
 
         return value && value.length ? value[0] : null;
-    });
+    }
 
     getTemplateForNode(node: TreeNode): TemplateRef<any> | null {
         const templateMap = this.templateMap();

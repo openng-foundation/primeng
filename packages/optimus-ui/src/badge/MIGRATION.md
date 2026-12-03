@@ -42,7 +42,7 @@
 
   Delete the usage; there is no direct replacement. Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `badgeDisabled` (class member `disabled`), `badgeSize`, `size`, `severity`, `value`, `badgeStyle` and `badgeStyleClass` are now signal inputs. Template bindings (`[value]="x"`, `value="x"`) are unchanged, but reading them from code now requires a call, and they can no longer be assigned on the instance. `size` is no longer a getter/setter and its `_size` backing field was removed; it stays deprecated in favor of `badgeSize` and still logs its deprecation message when bound.
+- **Changed**: `badgeDisabled` (class member `disabled`), `badgeSize`, `size`, `severity`, `value`, `badgeStyle` and `badgeStyleClass` are now signal inputs. Template bindings (`[value]="x"`, `value="x"`) are unchanged, but reading them from code now requires a call, and they can no longer be assigned on the instance. `size` is no longer a getter/setter and its `_size` backing field was removed; it stays deprecated in favor of `badgeSize` and logs its deprecation message each time it receives a value other than `undefined`.
 
   **Before**
   ```ts

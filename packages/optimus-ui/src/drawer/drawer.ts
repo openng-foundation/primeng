@@ -435,6 +435,10 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     }
 
     onAfterLeave() {
+        if (this.visible()) {
+            return;
+        }
+
         this.hide(false);
         ZIndexUtils.clear(this.container());
         this.unbindGlobalListeners();

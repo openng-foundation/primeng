@@ -778,6 +778,24 @@ describe('Drawer', () => {
             expect(panel()).toBeTruthy();
         });
 
+        it('should stay open when a leave animation finishes after the drawer was reopened', async () => {
+            const reopenFixture = TestBed.createComponent(TestDrawerBasicComponent);
+            const drawer = reopenFixture.debugElement.query(By.directive(Drawer)).componentInstance as Drawer;
+            const panel = () => reopenFixture.debugElement.query(By.css('[role="complementary"]'));
+
+            reopenFixture.componentInstance.visible = true;
+            reopenFixture.changeDetectorRef.markForCheck();
+            await reopenFixture.whenStable();
+            const container = drawer.container();
+
+            drawer.onAfterLeave();
+            await reopenFixture.whenStable();
+
+            expect(drawer.modalVisible()).toBe(true);
+            expect(drawer.container()).toBe(container);
+            expect(panel()).toBeTruthy();
+        });
+
         it('should treat an undefined visible binding as closed', async () => {
             fixture.componentRef.setInput('visible', undefined);
             await fixture.whenStable();

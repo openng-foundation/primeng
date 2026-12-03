@@ -1679,6 +1679,7 @@ describe('ButtonDirective label, icon and buttonProps inputs', () => {
         expect(directive._label()).toBe('From props');
         expect(labelElement()?.textContent).toBe('From props');
         expect(iconElement()?.classList.contains('pi-user')).toBe(true);
+        expect(iconElement()?.classList.contains('pi-check')).toBe(false);
 
         component.label = 'From input';
         await render();

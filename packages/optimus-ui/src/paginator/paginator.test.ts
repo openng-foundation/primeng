@@ -886,6 +886,23 @@ describe('Paginator', () => {
             expect(pageChanges[0].page).toBe(8);
         });
 
+        it('should not build jump-to-page options when the page count is not finite', async () => {
+            component.rows = 0;
+            component.totalRecords = 100;
+            component.showJumpToPageDropdown = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(paginator.getPageCount()).toBe(Infinity);
+            expect(paginator.pageItems()).toEqual([]);
+
+            component.rows = 10;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(paginator.pageItems()?.length).toBe(10);
+        });
+
         it('should derive the page links from the current state without a manual refresh', async () => {
             expect(paginator.pageLinks()).toEqual([1, 2, 3, 4, 5]);
 

@@ -390,7 +390,13 @@ export class Paginator extends BaseComponent<PaginatorPassThrough> {
         }
 
         const pageItems: SelectItem[] = [];
-        for (let i = 0; i < this.getPageCount(); i++) {
+        const pageCount = this.getPageCount();
+
+        if (!Number.isFinite(pageCount)) {
+            return pageItems;
+        }
+
+        for (let i = 0; i < pageCount; i++) {
             pageItems.push({ label: String(i + 1), value: i });
         }
 

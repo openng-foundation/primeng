@@ -14,7 +14,8 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * show/hide animation is driven by `motionOptions` too. `autofocus`/`inputId` on ToggleButton were
  * declared but never read: the host element is never focused on load and never gets an `id` from
  * them. `transitionOptions` on Fieldset was dead because its toggle animation is driven by
- * `motionOptions` too. These names are inputs on many other components (e.g. `transitionOptions` on
+ * `motionOptions` too. `autofocus` on Checkbox was declared but never read: its input element is
+ * never focused on load. These names are inputs on many other components (e.g. `transitionOptions` on
  * Dialog), so their programmatic usages are not reported as leftovers.
  * `showTransitionOptions`/`hideTransitionOptions` on ScrollTop were deprecated and never read: its
  * show/hide animation is driven by `motionOptions` as well. `labelPosition`/`min`/`max` on
@@ -41,7 +42,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-meterGroupLabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
     { selector: 'p-metergrouplabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
     { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'] },
-    { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false }
+    { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false },
+    { selector: 'p-checkbox', names: ['autofocus'], reportLeftovers: false },
+    { selector: 'p-checkBox', names: ['autofocus'], reportLeftovers: false },
+    { selector: 'p-check-box', names: ['autofocus'], reportLeftovers: false }
 ];
 
 /**
@@ -55,9 +59,10 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; MeterGroupLabel's
  * labelPosition, min and max, bound but never read; Galleria's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; and Accordion's
- * transitionOptions, deprecated and never read.
+ * transitionOptions, deprecated and never read; and Checkbox's autofocus,
+ * declared but never read.
  *
- * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion` are removed
+ * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-checkbox` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.

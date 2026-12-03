@@ -19,7 +19,7 @@ import { PrimeTemplate } from '@openng/optimus-ui/api';
             [selection]="selection"
             [collapsible]="collapsible"
             [preserveSpace]="preserveSpace"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             (selectionChange)="onSelectionChange($event)"
             (onNodeSelect)="onNodeSelect($event)"
             (onNodeUnselect)="onNodeUnselect($event)"
@@ -157,7 +157,7 @@ describe('OrganizationChart', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             declarations: [TestBasicOrganizationChartComponent, TestTemplateOrganizationChartComponent, TestTogglerIconTemplateComponent, TestKeyboardNavigationComponent],
-            imports: [OrganizationChart, OrganizationChartNode],
+            imports: [OrganizationChart, OrganizationChartNode, PrimeTemplate],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
 
@@ -175,11 +175,11 @@ describe('OrganizationChart', () => {
         it('should have default values', () => {
             fixture.detectChanges();
 
-            expect(organizationChart.value).toEqual([]);
-            expect(organizationChart.selectionMode).toBeNull();
-            expect(organizationChart.collapsible).toBe(false);
-            expect(organizationChart.preserveSpace).toBe(true);
-            expect(organizationChart.selection).toBeUndefined();
+            expect(organizationChart.value()).toEqual([]);
+            expect(organizationChart.selectionMode()).toBeNull();
+            expect(organizationChart.collapsible()).toBe(false);
+            expect(organizationChart.preserveSpace()).toBe(true);
+            expect(organizationChart.selection()).toBeUndefined();
         });
 
         it('should accept custom values', () => {
@@ -198,11 +198,11 @@ describe('OrganizationChart', () => {
 
             fixture.detectChanges();
 
-            expect(organizationChart.value).toBe(testData);
-            expect(organizationChart.selectionMode).toBe('single');
-            expect(organizationChart.collapsible).toBe(true);
-            expect(organizationChart.preserveSpace).toBe(false);
-            expect(organizationChart.styleClass).toBe('custom-class');
+            expect(organizationChart.value()).toBe(testData);
+            expect(organizationChart.selectionMode()).toBe('single');
+            expect(organizationChart.collapsible()).toBe(true);
+            expect(organizationChart.preserveSpace()).toBe(false);
+            expect(fixture.debugElement.query(By.directive(OrganizationChart)).nativeElement.classList.contains('custom-class')).toBe(true);
         });
 
         it('should correctly identify root node', () => {
@@ -243,7 +243,7 @@ describe('OrganizationChart', () => {
 
             expect(organizationChart.findIndexInSelection(node)).toBe(-1);
 
-            organizationChart.selection = node;
+            organizationChart.selection.set(node);
             expect(organizationChart.findIndexInSelection(node)).toBe(0);
 
             const otherNode = component.data[0].children![1];
@@ -259,7 +259,7 @@ describe('OrganizationChart', () => {
             const node1 = component.data[0].children![0];
             const node2 = component.data[0].children![2];
 
-            organizationChart.selection = [node1, node2];
+            organizationChart.selection.set([node1, node2]);
 
             expect(organizationChart.findIndexInSelection(node1)).toBe(0);
             expect(organizationChart.findIndexInSelection(node2)).toBe(1);
@@ -271,26 +271,29 @@ describe('OrganizationChart', () => {
 
             expect(organizationChart.isSelected(node)).toBe(false);
 
-            organizationChart.selection = node;
+            organizationChart.selection.set(node);
             expect(organizationChart.isSelected(node)).toBe(true);
         });
 
         it('should get template for node based on type', () => {
             fixture.detectChanges();
-            organizationChart.ngAfterContentInit();
 
             expect(organizationChart.getTemplateForNode({ type: 'person' } as TreeNode)).toBeNull();
 
-            organizationChart.templateMap = {
-                person: {} as TemplateRef<any>,
-                default: {} as TemplateRef<any>
-            };
+            const templateFixture = TestBed.createComponent(TestTemplateOrganizationChartComponent);
+            templateFixture.detectChanges();
+            const templateChart: OrganizationChart = templateFixture.debugElement.query(By.directive(OrganizationChart)).componentInstance;
 
-            const personNode = { type: 'person' } as TreeNode;
-            const defaultNode = {} as TreeNode;
+            const personTemplate = templateChart.getTemplateForNode({ type: 'person' } as TreeNode);
+            const defaultTemplate = templateChart.getTemplateForNode({} as TreeNode);
 
-            expect(organizationChart.getTemplateForNode(personNode)).toBe(organizationChart.templateMap['person']);
-            expect(organizationChart.getTemplateForNode(defaultNode)).toBe(organizationChart.templateMap['default']);
+            expect(personTemplate).toBeInstanceOf(TemplateRef);
+            expect(defaultTemplate).toBeInstanceOf(TemplateRef);
+            expect(personTemplate).not.toBe(defaultTemplate);
+            expect(personTemplate).toBe(templateChart.templateMap()['person']);
+            expect(defaultTemplate).toBe(templateChart.templateMap()['default']);
+            expect(templateFixture.debugElement.query(By.css('.custom-person-template'))).toBeTruthy();
+            expect(templateFixture.debugElement.query(By.css('.custom-default-template'))).toBeTruthy();
         });
     });
 
@@ -321,7 +324,7 @@ describe('OrganizationChart', () => {
 
             organizationChart.onNodeClick(event, node);
 
-            expect(organizationChart.selection).toBe(node);
+            expect(organizationChart.selection()).toBe(node);
             expect(component.nodeSelectEvent).toBeDefined();
             expect(component.nodeSelectEvent.node).toBe(node);
             expect(component.selectionChangeEvent).toBe(node);
@@ -334,7 +337,7 @@ describe('OrganizationChart', () => {
             fixture.detectChanges();
 
             const node = component.data[0].children![0];
-            organizationChart.selection = node;
+            organizationChart.selection.set(node);
 
             const event = new MouseEvent('click');
             Object.defineProperty(event, 'target', {
@@ -343,7 +346,7 @@ describe('OrganizationChart', () => {
             });
             organizationChart.onNodeClick(event, node);
 
-            expect(organizationChart.selection).toBeNull();
+            expect(organizationChart.selection()).toBeNull();
             expect(component.nodeUnselectEvent).toBeDefined();
             expect(component.nodeUnselectEvent.node).toBe(node);
         });
@@ -364,7 +367,7 @@ describe('OrganizationChart', () => {
             });
             organizationChart.onNodeClick(event1, node1);
 
-            expect(organizationChart.selection).toEqual([node1]);
+            expect(organizationChart.selection()).toEqual([node1]);
 
             const event2 = new MouseEvent('click');
             Object.defineProperty(event2, 'target', {
@@ -373,7 +376,7 @@ describe('OrganizationChart', () => {
             });
             organizationChart.onNodeClick(event2, node2);
 
-            expect(organizationChart.selection).toEqual([node1, node2]);
+            expect(organizationChart.selection()).toEqual([node1, node2]);
             expect(component.selectionChangeEvent).toEqual([node1, node2]);
         });
 
@@ -385,7 +388,7 @@ describe('OrganizationChart', () => {
 
             const node1 = component.data[0].children![0];
             const node2 = component.data[0].children![2];
-            organizationChart.selection = [node1, node2];
+            organizationChart.selection.set([node1, node2]);
 
             const event = new MouseEvent('click');
             Object.defineProperty(event, 'target', {
@@ -394,7 +397,7 @@ describe('OrganizationChart', () => {
             });
             organizationChart.onNodeClick(event, node1);
 
-            expect(organizationChart.selection).toEqual([node2]);
+            expect(organizationChart.selection()).toEqual([node2]);
             expect(component.nodeUnselectEvent.node).toBe(node1);
         });
 
@@ -413,7 +416,7 @@ describe('OrganizationChart', () => {
 
             organizationChart.onNodeClick(event, nonSelectableNode);
 
-            expect(organizationChart.selection).toBeUndefined();
+            expect(organizationChart.selection()).toBeUndefined();
             expect(component.nodeSelectEvent).toBeUndefined();
         });
 
@@ -435,7 +438,7 @@ describe('OrganizationChart', () => {
 
             organizationChart.onNodeClick(event, node);
 
-            expect(organizationChart.selection).toBeUndefined();
+            expect(organizationChart.selection()).toBeUndefined();
             expect(component.nodeSelectEvent).toBeUndefined();
         });
 
@@ -480,17 +483,58 @@ describe('OrganizationChart', () => {
             expect(organizationChart.root).toBeNull();
         });
 
-        it('should handle selection setter with initialized state', () => {
+        it('should render a root node pushed into the bound array in place', async () => {
+            component.data = [];
             fixture.detectChanges();
-            organizationChart.initialized = true;
 
-            const node = { label: 'Test' };
-            const spy = vi.spyOn(organizationChart['selectionSource'], 'next').mockImplementation(() => {});
+            expect(organizationChart.root).toBeNull();
+            expect(fixture.debugElement.query(By.css('.p-organizationchart-node'))).toBeNull();
 
-            organizationChart.selection = node;
+            component.data.push({ label: 'Added Root' });
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
-            expect(organizationChart.selection).toBe(node);
-            expect(spy).toHaveBeenCalledWith(null);
+            expect(organizationChart.root?.label).toBe('Added Root');
+            expect(fixture.debugElement.query(By.css('.p-organizationchart-node')).nativeElement.textContent).toContain('Added Root');
+        });
+
+        it('should render children pushed into a node in place', async () => {
+            component.data = [{ label: 'Root', expanded: true, children: [] }];
+            fixture.detectChanges();
+
+            const rootNode = fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]'))[0].componentInstance as OrganizationChartNode;
+
+            expect(rootNode.leaf).toBe(true);
+            expect(rootNode.colspan).toBeNull();
+
+            component.data[0].children!.push({ label: 'Child 1' }, { label: 'Child 2' });
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(rootNode.leaf).toBe(false);
+            expect(rootNode.colspan).toBe(4);
+            expect(fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]')).length).toBe(3);
+        });
+
+        it('should re-render the selected state when the selection changes', async () => {
+            component.data = [{ label: 'Root', expanded: true, children: [{ label: 'Child 1' }, { label: 'Child 2' }] }];
+            component.selectionMode = 'single';
+            fixture.detectChanges();
+
+            const selectedNodes = () => fixture.debugElement.queryAll(By.css('.p-organizationchart-node-selected'));
+
+            expect(selectedNodes().length).toBe(0);
+
+            organizationChart.selection.set(component.data[0].children![1]);
+            await fixture.whenStable();
+
+            expect(selectedNodes().length).toBe(1);
+            expect(selectedNodes()[0].nativeElement.textContent).toContain('Child 2');
+
+            organizationChart.selection.set(null);
+            await fixture.whenStable();
+
+            expect(selectedNodes().length).toBe(0);
         });
 
         it('should handle nodes without children', () => {
@@ -551,7 +595,7 @@ describe('OrganizationChart', () => {
                 await fixture.whenStable();
             }
 
-            expect(organizationChart.selection).toBe(nodes[2]);
+            expect(organizationChart.selection()).toBe(nodes[2]);
             expect(component.selectionChangeEvent).toBe(nodes[2]);
         });
     });
@@ -587,24 +631,11 @@ describe('OrganizationChart', () => {
             expect(togglerIcon.nativeElement.textContent.trim()).toBe('COLLAPSED');
         });
 
-        it('should process templates in ngAfterContentInit', () => {
-            fixture.detectChanges();
-
-            const orgChart = fixture.debugElement.query(By.directive(OrganizationChart)).componentInstance;
-            vi.spyOn(orgChart, 'ngAfterContentInit');
-
-            orgChart.ngAfterContentInit();
-
-            expect(orgChart.ngAfterContentInit).toHaveBeenCalled();
-            expect(orgChart.initialized).toBe(true);
-        });
-
         it('should handle no templates gracefully', () => {
             fixture.detectChanges();
-            organizationChart.ngAfterContentInit();
 
-            expect(organizationChart.templateMap).toBeUndefined();
-            expect(organizationChart._togglerIconTemplate).toBeUndefined();
+            expect(organizationChart.templateMap()).toBeUndefined();
+            expect(organizationChart._togglerIconTemplate()).toBeUndefined();
         });
     });
 
@@ -783,22 +814,6 @@ describe('OrganizationChart', () => {
         });
     });
 
-    describe('Component Lifecycle', () => {
-        it('should unsubscribe on destroy', () => {
-            component.data = [{ label: 'Root' }];
-            fixture.detectChanges();
-
-            const nodeElements = fixture.debugElement.queryAll(By.css('[pOrganizationChartNode]'));
-            const nodeComponent = nodeElements[0].componentInstance as OrganizationChartNode;
-
-            vi.spyOn(nodeComponent.subscription, 'unsubscribe').mockImplementation(() => {});
-
-            nodeComponent.ngOnDestroy();
-
-            expect(nodeComponent.subscription.unsubscribe).toHaveBeenCalled();
-        });
-    });
-
     describe('PassThrough (PT)', () => {
         describe('Case 1: Simple string classes', () => {
             it('should apply string class to root', () => {
@@ -907,11 +922,11 @@ describe('OrganizationChart', () => {
                 ptFixture.componentRef.setInput('selectionMode', 'single');
                 ptFixture.componentRef.setInput('pt', {
                     root: ({ instance }: any) => ({
-                        'data-selection-mode': instance?.selectionMode || 'none'
+                        'data-selection-mode': instance?.selectionMode() || 'none'
                     }),
                     node: ({ instance }: any) => ({
                         style: {
-                            'border-color': instance?.selectionMode ? 'blue' : 'gray'
+                            'border-color': instance?.chart.selectionMode() ? 'blue' : 'gray'
                         }
                     })
                 });
@@ -921,7 +936,7 @@ describe('OrganizationChart', () => {
                 expect(hostElement.getAttribute('data-selection-mode')).toBe('single');
 
                 const node = ptFixture.debugElement.query(By.css('.p-organizationchart-node'));
-                expect(node).toBeTruthy(); // Verify node exists with PT configuration
+                expect(node.nativeElement.style.borderColor).toBe('blue');
             });
         });
 
@@ -1114,7 +1129,6 @@ describe('OrganizationChart', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [OrganizationChart, PrimeTemplate],
     template: `
         <p-organizationchart [value]="chartValue">

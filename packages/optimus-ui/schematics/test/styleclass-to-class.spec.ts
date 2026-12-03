@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-panel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-panel header="Details" styleClass="my-panel"></p-panel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panel header="Details" class="my-panel"></p-panel>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-panel', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-panel header="Details" [styleClass]="myClass" [toggleable]="true"></p-panel>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panel header="Details" [class]="myClass" [toggleable]="true"></p-panel>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-panel, without touching p-panelmenu', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-panel class="mb-8" styleClass="my-panel" header="Details"></p-panel>\n<p-panelmenu styleClass="my-menu"></p-panelmenu>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panel class="mb-8 my-panel" header="Details"></p-panel>\n<p-panelmenu styleClass="my-menu"></p-panelmenu>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

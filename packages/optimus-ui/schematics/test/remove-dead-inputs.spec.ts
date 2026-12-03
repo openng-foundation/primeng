@@ -117,6 +117,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion value="0"></p-accordion>\n<p-accordion [multiple]="true"><p-accordion-panel value="0"></p-accordion-panel></p-accordion>\n<p-dialog transitionOptions="150ms"></p-dialog>\n`);
     });
 
+    it('removes transitionOptions from p-panel, but not from other selectors', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-panel header="Details" transitionOptions="300ms"></p-panel>\n<p-panel [transitionOptions]="t" [toggleable]="true"></p-panel>\n<p-dialog transitionOptions="150ms"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-panel header="Details"></p-panel>\n<p-panel [toggleable]="true"></p-panel>\n<p-dialog transitionOptions="150ms"></p-dialog>\n`);
+    });
+
     it('removes showTransitionOptions/hideTransitionOptions from p-galleria', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

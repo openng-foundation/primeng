@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, inject, InjectionToken, input, Input, NgModule, TemplateRef, ViewEncapsulation, contentChild, viewChild, contentChildren, output } from '@angular/core';
+import { afterEveryRender, booleanAttribute, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, NgModule, TemplateRef, ViewEncapsulation, contentChild, viewChild, contentChildren, output } from '@angular/core';
 import { MotionEvent, MotionOptions } from '@openng/optimus-ui-motion';
 import { uuid } from '@openng/optimus-ui-utils';
 import { BlockableUI, Footer, PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
@@ -12,54 +12,51 @@ import { Nullable } from '@openng/optimus-ui/ts-helpers';
 import type { PanelAfterToggleEvent, PanelBeforeToggleEvent, PanelHeaderIconsTemplateContext, PanelPassThrough } from '@openng/optimus-ui/types/panel';
 import { PanelStyle } from './style/panelstyle';
 
-const PANEL_INSTANCE = new InjectionToken<Panel>('PANEL_INSTANCE');
-
 /**
  * Panel is a container with the optional content toggle feature.
  * @group Components
  */
 @Component({
     selector: 'p-panel',
-    standalone: true,
     imports: [CommonModule, PlusIcon, MinusIcon, ButtonModule, SharedModule, BindModule, MotionModule],
     template: `
-        @if (showHeader) {
-            <div [pBind]="ptm('header')" [class]="cx('header')" (click)="onHeaderClick($event)" [attr.id]="id + '-titlebar'" [attr.data-p]="dataP">
-                @if (_header) {
-                    <span [pBind]="ptm('title')" [class]="cx('title')" [attr.id]="id + '_header'">{{ _header }}</span>
+        @if (showHeader()) {
+            <div [pBind]="ptm('header')" [class]="cx('header')" (click)="onHeaderClick($event)" [attr.id]="id() + '-titlebar'" [attr.data-p]="dataP()">
+                @if (_header()) {
+                    <span [pBind]="ptm('title')" [class]="cx('title')" [attr.id]="id() + '_header'">{{ _header() }}</span>
                 }
                 <ng-content select="p-header"></ng-content>
-                <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate"></ng-container>
+                <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate()"></ng-container>
                 <div [pBind]="ptm('headerActions')" [class]="cx('headerActions')">
-                    <ng-template *ngTemplateOutlet="iconsTemplate() || _iconsTemplate"></ng-template>
-                    @if (toggleable) {
+                    <ng-template *ngTemplateOutlet="iconsTemplate() || _iconsTemplate()"></ng-template>
+                    @if (toggleable()) {
                         <p-button
-                            [attr.id]="id + '_header'"
+                            [attr.id]="id() + '_header'"
                             severity="secondary"
                             [text]="true"
                             [rounded]="true"
                             type="button"
                             role="button"
                             [styleClass]="cx('pcToggleButton')"
-                            [attr.aria-label]="buttonAriaLabel"
-                            [attr.aria-controls]="id + '_content'"
-                            [attr.aria-expanded]="!collapsed"
+                            [attr.aria-label]="buttonAriaLabel()"
+                            [attr.aria-controls]="id() + '_content'"
+                            [attr.aria-expanded]="!_collapsed()"
                             (click)="onIconClick($event)"
                             (keydown)="onKeyDown($event)"
-                            [buttonProps]="toggleButtonProps"
+                            [buttonProps]="toggleButtonProps()"
                             [pt]="ptm('pcToggleButton')"
                             [unstyled]="unstyled()"
                         >
                             <ng-template #icon>
-                                @if (!headerIconsTemplate() && !_headerIconsTemplate && !toggleButtonProps?.icon) {
-                                    @if (!collapsed) {
+                                @if (!headerIconsTemplate() && !_headerIconsTemplate() && !toggleButtonProps()?.icon) {
+                                    @if (!_collapsed()) {
                                         <svg data-p-icon="minus" [pBind]="ptm('pcToggleButton.icon')" />
                                     }
-                                    @if (collapsed) {
+                                    @if (_collapsed()) {
                                         <svg data-p-icon="plus" [pBind]="ptm('pcToggleButton.icon')" />
                                     }
                                 }
-                                <ng-template *ngTemplateOutlet="headerIconsTemplate() || _headerIconsTemplate; context: { $implicit: collapsed }"></ng-template>
+                                <ng-template *ngTemplateOutlet="headerIconsTemplate() || _headerIconsTemplate(); context: { $implicit: _collapsed() }"></ng-template>
                             </ng-template>
                         </p-button>
                     }
@@ -68,27 +65,27 @@ const PANEL_INSTANCE = new InjectionToken<Panel>('PANEL_INSTANCE');
         }
         <div
             [pBind]="ptm('contentContainer')"
-            [pMotion]="!toggleable || (toggleable && !collapsed)"
+            [pMotion]="!toggleable() || (toggleable() && !_collapsed())"
             pMotionName="p-collapsible"
             [pMotionOptions]="computedMotionOptions()"
             [class]="cx('contentContainer')"
-            [id]="id + '_content'"
+            [id]="id() + '_content'"
             role="region"
-            [attr.aria-labelledby]="id + '_header'"
-            [attr.aria-hidden]="collapsed"
-            [attr.tabindex]="collapsed ? '-1' : undefined"
+            [attr.aria-labelledby]="id() + '_header'"
+            [attr.aria-hidden]="_collapsed()"
+            [attr.tabindex]="_collapsed() ? '-1' : undefined"
             (pMotionOnAfterEnter)="onToggleDone($event)"
         >
             <div [pBind]="ptm('contentWrapper')" [class]="cx('contentWrapper')">
                 <div [pBind]="ptm('content')" [class]="cx('content')" #contentWrapper>
                     <ng-content></ng-content>
-                    <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate"></ng-container>
+                    <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate()"></ng-container>
                 </div>
 
-                @if (footerFacet() || footerTemplate() || _footerTemplate) {
+                @if (footerFacet() || footerTemplate() || _footerTemplate()) {
                     <div [pBind]="ptm('footer')" [class]="cx('footer')">
                         <ng-content select="p-footer"></ng-content>
-                        <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate"></ng-container>
+                        <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate()"></ng-container>
                     </div>
                 }
             </div>
@@ -96,97 +93,79 @@ const PANEL_INSTANCE = new InjectionToken<Panel>('PANEL_INSTANCE');
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [PanelStyle, { provide: PANEL_INSTANCE, useExisting: Panel }, { provide: PARENT_INSTANCE, useExisting: Panel }],
+    providers: [PanelStyle, { provide: PARENT_INSTANCE, useExisting: Panel }],
     host: {
-        '[id]': 'id',
-        '[class]': "cn(cx('root'), styleClass)",
-        '[attr.data-p]': 'dataP'
+        '[id]': 'id()',
+        '[class]': "cx('root')",
+        '[attr.data-p]': 'dataP()'
     },
     hostDirectives: [Bind]
 })
 export class Panel extends BaseComponent<PanelPassThrough> implements BlockableUI {
     componentName = 'Panel';
 
-    $pcPanel: Panel | undefined = inject(PANEL_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     _componentStyle = inject(PanelStyle);
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
     }
 
     /**
      * Id of the component.
      */
-    @Input() id: string | undefined = uuid('pn_id_');
+    readonly id = input<string | undefined>(uuid('pn_id_'));
     /**
      * Defines if content of panel can be expanded and collapsed.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) toggleable: boolean | undefined;
+    readonly toggleable = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     /**
      * Header text of the panel.
      * @group Props
      */
-    @Input('header') _header: string | undefined;
+    readonly _header = input<string | undefined>(undefined, { alias: 'header' });
 
     /**
      * Internal collapsed state
      */
-    _collapsed: boolean | undefined;
+    readonly _collapsed = linkedSignal<boolean | undefined>(() => this.collapsed());
 
     /**
      * Defines the initial state of panel content, supports one or two-way binding as well.
      * @group Props
      */
-    @Input({ transform: booleanAttribute })
-    get collapsed(): boolean | undefined {
-        return this._collapsed;
-    }
-    set collapsed(value: boolean | undefined) {
-        this._collapsed = value;
-    }
-
-    /**
-     * Style class of the component.
-     * @group Props
-     * @deprecated since v20.0.0, use `class` instead.
-     */
-    @Input() styleClass: string | undefined;
+    readonly collapsed = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     /**
      * Position of the icons.
      * @group Props
      */
-    @Input() iconPos: 'start' | 'end' | 'center' = 'end';
+    readonly iconPos = input<'start' | 'end' | 'center'>('end');
 
     /**
      * Specifies if header of panel cannot be displayed.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showHeader: boolean = true;
+    readonly showHeader = input<boolean, unknown>(true, { transform: booleanAttribute });
 
     /**
      * Specifies the toggler element to toggle the panel content.
      * @group Props
      */
-    @Input() toggler: 'icon' | 'header' = 'icon';
-
-    /**
-     * Transition options of the animation.
-     * @group Props
-     * @deprecated since v21.0.0, use `motionOptions` instead.
-     */
-    @Input() transitionOptions: string = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
+    readonly toggler = input<'icon' | 'header'>('icon');
 
     /**
      * Used to pass all properties of the ButtonProps to the Button component.
      * @group Props
      */
-    @Input() toggleButtonProps: any;
+    readonly toggleButtonProps = input<any>(undefined);
 
     /**
      * The motion options.
@@ -270,51 +249,56 @@ export class Panel extends BaseComponent<PanelPassThrough> implements BlockableU
      */
     readonly headerIconsTemplate = contentChild<TemplateRef<PanelHeaderIconsTemplateContext>>('headericons', { descendants: false });
 
-    _headerTemplate: TemplateRef<void> | undefined;
+    _headerTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('header'));
 
-    _iconsTemplate: TemplateRef<void> | undefined;
+    _iconsTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('icons'));
 
-    _contentTemplate: TemplateRef<void> | undefined;
+    _contentTemplate = computed<TemplateRef<void> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => !['header', 'footer', 'icons', 'headericons'].includes(item.getType()))
+                .at(-1)?.template
+    );
 
-    _footerTemplate: TemplateRef<void> | undefined;
+    _footerTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('footer'));
 
-    _headerIconsTemplate: TemplateRef<PanelHeaderIconsTemplateContext> | undefined;
+    _headerIconsTemplate = computed<TemplateRef<PanelHeaderIconsTemplateContext> | undefined>(() => this.findTemplate('headericons'));
 
     readonly contentWrapperViewChild = viewChild.required<ElementRef>('contentWrapper');
 
-    get buttonAriaLabel() {
-        return this._header;
-    }
+    buttonAriaLabel = computed(() => {
+        return this._header();
+    });
 
     onHeaderClick(event: MouseEvent) {
-        if (this.toggler === 'header') {
+        if (this.toggler() === 'header') {
             this.toggle(event);
         }
     }
 
     onIconClick(event: MouseEvent) {
-        if (this.toggler === 'icon') {
+        if (this.toggler() === 'icon') {
             this.toggle(event);
         }
     }
 
     toggle(event: MouseEvent) {
-        this.onBeforeToggle.emit({ originalEvent: event, collapsed: this.collapsed });
+        this.onBeforeToggle.emit({ originalEvent: event, collapsed: this._collapsed() });
 
-        if (this.collapsed) this.expand();
+        if (this._collapsed()) this.expand();
         else this.collapse();
 
         event.preventDefault();
     }
 
     expand() {
-        this._collapsed = false;
+        this._collapsed.set(false);
         this.collapsedChange.emit(false);
         this.updateTabIndex();
     }
 
     collapse() {
-        this._collapsed = true;
+        this._collapsed.set(true);
         this.collapsedChange.emit(true);
         this.updateTabIndex();
     }
@@ -326,7 +310,7 @@ export class Panel extends BaseComponent<PanelPassThrough> implements BlockableU
     updateTabIndex() {
         const focusableElements = this.contentWrapperViewChild().nativeElement.querySelectorAll('input, button, select, a, textarea, [tabindex]');
         focusableElements.forEach((element: HTMLElement) => {
-            if (this.collapsed) {
+            if (this._collapsed()) {
                 element.setAttribute('tabindex', '-1');
             } else {
                 element.removeAttribute('tabindex');
@@ -342,46 +326,22 @@ export class Panel extends BaseComponent<PanelPassThrough> implements BlockableU
     }
 
     onToggleDone(event: MotionEvent) {
-        this.onAfterToggle.emit({ originalEvent: event as any, collapsed: this.collapsed });
+        this.onAfterToggle.emit({ originalEvent: event as any, collapsed: this._collapsed() });
     }
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    onAfterContentInit() {
-        this.templates().forEach((item) => {
-            switch (item.getType()) {
-                case 'header':
-                    this._headerTemplate = item.template;
-                    break;
-
-                case 'content':
-                    this._contentTemplate = item.template;
-                    break;
-
-                case 'footer':
-                    this._footerTemplate = item.template;
-                    break;
-
-                case 'icons':
-                    this._iconsTemplate = item.template;
-                    break;
-
-                case 'headericons':
-                    this._headerIconsTemplate = item.template;
-                    break;
-
-                default:
-                    this._contentTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            .filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
-    get dataP() {
+    dataP = computed(() => {
         return this.cn({
-            toggleable: this.toggleable
+            toggleable: this.toggleable()
         });
-    }
+    });
 }
 
 @NgModule({

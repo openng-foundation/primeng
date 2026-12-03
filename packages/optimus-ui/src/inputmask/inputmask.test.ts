@@ -1,6 +1,6 @@
 import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, TemplateRef } from '@angular/core';
 import { FormsModule, FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { InputMask, InputMaskModule, InputMaskDirective } from './inputmask';
@@ -142,7 +142,8 @@ describe('InputMask', () => {
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
-            imports: [InputMask, InputMaskModule, FormsModule, CommonModule, SharedModule],
+            imports: [InputMask, InputMaskModule, FormsModule, ReactiveFormsModule, CommonModule, SharedModule],
+            declarations: [TestBasicInputMaskComponent, TestFormInputMaskComponent, TestTemplateInputMaskComponent, TestMultipleInputMaskComponent],
             providers: [provideZonelessChangeDetection()]
         }).compileComponents();
 
@@ -156,92 +157,102 @@ describe('InputMask', () => {
         });
 
         it('should have default values', () => {
-            expect(component.type).toBe('text');
-            expect(component.slotChar).toBe('_');
-            expect(component.autoClear).toBe(true);
-            expect(component.showClear).toBe(false);
-            expect(component.characterPattern).toBe('[A-Za-z]');
-            expect(component.keepBuffer).toBe(false);
-            expect(component.androidChrome).toBe(true);
+            expect(component.type()).toBe('text');
+            expect(component.slotChar()).toBe('_');
+            expect(component.autoClear()).toBe(true);
+            expect(component.showClear()).toBe(false);
+            expect(component.characterPattern()).toBe('[A-Za-z]');
+            expect(component.keepBuffer()).toBe(false);
+            expect(component.androidChrome()).toBe(true);
         });
 
         it('should initialize mask when mask property is set', () => {
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component._mask).toBe('999-99-9999');
-            expect(component.tests).toBeDefined();
-            expect(component.buffer).toBeDefined();
-            expect(component.len).toBe(11);
+            expect(component.mask()).toBe('999-99-9999');
+            expect(component.tests()).toBeDefined();
+            expect(component.buffer()).toBeDefined();
+            expect(component.len()).toBe(11);
         });
 
         it('should set input properties correctly', () => {
-            component.mask = '999-99-9999'; // Set mask first to avoid initialization errors
-            component.type = 'tel';
-            component.slotChar = '*';
-            component.placeholder = 'Enter phone';
-            component.styleClass = 'custom-mask';
-            component.inputId = 'phone-input';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
+            fixture.componentRef.setInput('type', 'tel');
+            fixture.componentRef.setInput('slotChar', '*');
+            fixture.detectChanges();
+            fixture.componentRef.setInput('placeholder', 'Enter phone');
+            fixture.componentRef.setInput('styleClass', 'custom-mask');
+            fixture.componentRef.setInput('inputId', 'phone-input');
 
             fixture.detectChanges();
 
-            expect(component.type).toBe('tel');
-            expect(component.slotChar).toBe('*');
-            expect(component.placeholder).toBe('Enter phone');
-            expect(component.styleClass).toBe('custom-mask');
-            expect(component.inputId).toBe('phone-input');
+            expect(component.type()).toBe('tel');
+            expect(component.slotChar()).toBe('*');
+            expect(component.placeholder()).toBe('Enter phone');
+            expect(component.styleClass()).toBe('custom-mask');
+            expect(component.inputId()).toBe('phone-input');
         });
     });
 
     describe('Mask Pattern Processing', () => {
         it('should process numeric mask pattern correctly', () => {
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.len).toBe(11);
-            expect(component.tests.length).toBe(11);
-            expect(component.firstNonMaskPos).toBe(0);
-            expect(component.defaultBuffer).toBe('___-__-____');
+            expect(component.len()).toBe(11);
+            expect(component.tests().length).toBe(11);
+            expect(component.firstNonMaskPos()).toBe(0);
+            expect(component.defaultBuffer()).toBe('___-__-____');
         });
 
         it('should process alpha mask pattern correctly', () => {
-            component.mask = 'aaa-aaa';
+            fixture.componentRef.setInput('mask', 'aaa-aaa');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.len).toBe(7);
-            expect(component.tests.length).toBe(7);
-            expect(component.defaultBuffer).toBe('___-___');
+            expect(component.len()).toBe(7);
+            expect(component.tests().length).toBe(7);
+            expect(component.defaultBuffer()).toBe('___-___');
         });
 
         it('should process mixed mask pattern correctly', () => {
-            component.mask = '***-999';
+            fixture.componentRef.setInput('mask', '***-999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.len).toBe(7);
-            expect(component.defaultBuffer).toBe('___-___');
+            expect(component.len()).toBe(7);
+            expect(component.defaultBuffer()).toBe('___-___');
         });
 
         it('should handle optional characters with ? correctly', () => {
-            component.mask = '999-99-9999?';
+            fixture.componentRef.setInput('mask', '999-99-9999?');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.len).toBe(11); // Original length before '?' processing
-            expect(component.partialPosition).toBe(11); // Position of '?' character
+            expect(component.len()).toBe(11); // Original length before '?' processing
+            expect(component.partialPosition()).toBe(11); // Position of '?' character
         });
 
         it('should handle custom character pattern', () => {
-            component.characterPattern = '[0-9A-Fa-f]';
-            component.mask = 'aaa';
+            fixture.componentRef.setInput('characterPattern', '[0-9A-Fa-f]');
+            fixture.detectChanges();
+            fixture.componentRef.setInput('mask', 'aaa');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.characterPattern).toBe('[0-9A-Fa-f]');
-            expect(component.defs!['a']).toBe('[0-9A-Fa-f]');
+            expect(component.characterPattern()).toBe('[0-9A-Fa-f]');
+            expect(component.defs()!['a']).toBe('[0-9A-Fa-f]');
         });
     });
 
     describe('Public Methods', () => {
         beforeEach(() => {
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             const mockInputElement = {
                 nativeElement: {
                     value: '',
@@ -260,7 +271,8 @@ describe('InputMask', () => {
         it('should get placeholder character correctly', () => {
             expect(component.getPlaceholder(0)).toBe('_');
 
-            component.slotChar = '***';
+            fixture.componentRef.setInput('slotChar', '***');
+            fixture.detectChanges();
             expect(component.getPlaceholder(0)).toBe('*');
             expect(component.getPlaceholder(1)).toBe('*');
             expect(component.getPlaceholder(2)).toBe('*');
@@ -285,22 +297,24 @@ describe('InputMask', () => {
 
         it('should check if mask is completed', () => {
             // Ensure mask is initialized properly first
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            component.buffer = ['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9'];
+            component.buffer.set(['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9']);
             expect(component.isCompleted()).toBe(true);
 
-            component.buffer = ['1', '2', '_', '-', '4', '5', '-', '6', '7', '8', '9'];
+            component.buffer.set(['1', '2', '_', '-', '4', '5', '-', '6', '7', '8', '9']);
             expect(component.isCompleted()).toBe(false);
         });
 
         it('should get unmasked value correctly', () => {
             // Ensure mask is initialized properly first
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            component.buffer = ['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9'];
+            component.buffer.set(['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9']);
             const unmaskedValue = component.getUnmaskedValue();
             expect(unmaskedValue).toBe('123456789'); // Only actual input characters, not separators
         });
@@ -317,7 +331,7 @@ describe('InputMask', () => {
             component.clear();
 
             expect(component.inputViewChild()?.nativeElement.value).toBe('' as any);
-            expect(component.value).toBeNull();
+            expect(component.value()).toBeNull();
             expect(component.onModelChange).toHaveBeenCalledWith(null);
             expect(component.onClear.emit).toHaveBeenCalled();
         });
@@ -360,7 +374,8 @@ describe('InputMask', () => {
         it('should emit onKeydown via the real onInputKeydown handler', () => {
             // Drive the real onInputKeydown() handler (which is what actually emits onKeydown)
             // instead of calling emit() directly, so the test exercises real component logic.
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             (component as any).inputViewChild = () =>
                 ({
                     nativeElement: {
@@ -400,7 +415,8 @@ describe('InputMask', () => {
             // A single-character mask completes after exactly one accepted keypress, letting the
             // real onKeyPress() handler (which is what actually emits onComplete) drive the test,
             // instead of calling emit() directly.
-            component.mask = '9';
+            fixture.componentRef.setInput('mask', '9');
+            fixture.detectChanges();
             (component as any).inputViewChild = () =>
                 ({
                     nativeElement: {
@@ -445,7 +461,8 @@ describe('InputMask', () => {
 
     describe('Keyboard Input Processing', () => {
         beforeEach(() => {
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             const mockInputElement = {
                 nativeElement: {
                     value: '',
@@ -470,12 +487,12 @@ describe('InputMask', () => {
             const keyEvent = new KeyboardEvent('keypress', { keyCode: 49 }); // '1'
             component.onKeyPress(keyEvent as any);
 
-            expect(component.buffer[0]).toBe('1');
+            expect(component.buffer()[0]).toBe('1');
             expect(component.onInput.emit).toHaveBeenCalled();
         });
 
         it('should handle backspace correctly', () => {
-            component.buffer = ['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_'];
+            component.buffer.set(['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_']);
             vi.spyOn(component, 'caret').mockReturnValue({ begin: 6, end: 6 });
             vi.spyOn(component, 'updateModel').mockImplementation(() => {});
             vi.spyOn(component, 'clearBuffer').mockImplementation(() => {});
@@ -489,7 +506,7 @@ describe('InputMask', () => {
         });
 
         it('should handle delete key correctly', () => {
-            component.buffer = ['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_'];
+            component.buffer.set(['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_']);
             vi.spyOn(component, 'caret').mockReturnValue({ begin: 4, end: 4 });
             vi.spyOn(component, 'updateModel').mockImplementation(() => {});
             vi.spyOn(component, 'clearBuffer').mockImplementation(() => {});
@@ -503,7 +520,7 @@ describe('InputMask', () => {
         });
 
         it('should handle escape key correctly', () => {
-            component.focusText = '123-45-';
+            component.focusText.set('123-45-');
             vi.spyOn(component, 'caret').mockImplementation(() => {});
             vi.spyOn(component, 'checkVal').mockReturnValue(7);
             vi.spyOn(component, 'updateModel').mockImplementation(() => {});
@@ -529,7 +546,7 @@ describe('InputMask', () => {
         it('should ignore invalid characters', () => {
             vi.spyOn(component, 'caret').mockReturnValue({ begin: 0, end: 0 });
             vi.spyOn(component, 'updateModel').mockImplementation(() => {}); // Spy on updateModel to avoid null target error
-            const initialBuffer = component.buffer.slice();
+            const initialBuffer = component.buffer().slice();
 
             const mockEvent = {
                 target: { value: 'test' },
@@ -540,11 +557,11 @@ describe('InputMask', () => {
             component.onKeyPress(mockEvent);
 
             // Test that invalid character doesn't change buffer significantly
-            expect(component.buffer.length).toBe(initialBuffer.length);
+            expect(component.buffer().length).toBe(initialBuffer.length);
         });
 
         it('should not process input when readonly', () => {
-            component.readonly = true;
+            fixture.componentRef.setInput('readonly', true);
             vi.spyOn(component, 'updateModel').mockImplementation(() => {});
 
             const keyEvent = new KeyboardEvent('keypress', { keyCode: 49 });
@@ -610,7 +627,8 @@ describe('InputMask', () => {
 
             const inputMaskInstance = templateComponent.debugElement.query(By.css('p-inputmask')).componentInstance;
             expect(inputMaskInstance).toBeTruthy();
-            expect(inputMaskInstance._clearIconTemplate !== undefined || inputMaskInstance._clearIconTemplate === undefined).toBe(true);
+            expect(inputMaskInstance).toBeInstanceOf(InputMask);
+            expect(inputMaskInstance._clearIconTemplate()).toBeDefined();
         });
 
         it('should show custom clear icon when template is provided and showClear is true', async () => {
@@ -622,7 +640,7 @@ describe('InputMask', () => {
 
             // Clear icon should be visible when value exists and showClear is true
             const inputMaskInstance = templateComponent.debugElement.query(By.css('p-inputmask')).componentInstance;
-            expect(inputMaskInstance.showClear).toBe(true);
+            expect(inputMaskInstance.showClear()).toBe(true);
         });
     });
 
@@ -656,27 +674,32 @@ describe('InputMask', () => {
     describe('Edge Cases and Error Handling', () => {
         it('should handle null/undefined mask gracefully', () => {
             // Initially set a valid mask, then set to null
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            component.mask = null as any;
+            fixture.componentRef.setInput('mask', null as any);
+            fixture.detectChanges();
             expect(() => component.initMask()).not.toThrow(); // Now gracefully handled
 
-            component.mask = undefined as any;
+            fixture.componentRef.setInput('mask', undefined as any);
+            fixture.detectChanges();
             expect(() => component.initMask()).not.toThrow(); // Now gracefully handled
         });
 
         it('should handle empty mask string', () => {
-            component.mask = '';
+            fixture.componentRef.setInput('mask', '');
+            fixture.detectChanges();
             expect(() => component.initMask()).not.toThrow(); // Empty string is handled gracefully
         });
 
         it('should handle invalid mask patterns', () => {
-            component.mask = 'invalid-pattern-with-no-valid-chars';
+            fixture.componentRef.setInput('mask', 'invalid-pattern-with-no-valid-chars');
+            fixture.detectChanges();
             fixture.detectChanges();
 
             // With no valid mask chars, firstNonMaskPos might be set to a position
-            expect(component.firstNonMaskPos).toBeDefined();
+            expect(component.firstNonMaskPos()).toBeDefined();
         });
 
         it('should handle component destruction', () => {
@@ -701,7 +724,7 @@ describe('InputMask', () => {
         });
 
         it('should handle android chrome specific behavior', () => {
-            component.androidChrome = true;
+            component.androidChrome.set(true);
             const mockInputElement2 = {
                 nativeElement: {
                     value: '123'
@@ -719,38 +742,41 @@ describe('InputMask', () => {
         });
 
         it('should handle shift operations correctly', () => {
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            component.buffer = ['1', '2', '3', '-', '_', '_', '-', '_', '_', '_', '_'];
+            component.buffer.set(['1', '2', '3', '-', '_', '_', '-', '_', '_', '_', '_']);
 
             // Test shiftL
             component.shiftL(4, 6);
-            expect(component.buffer[4]).toBe('_');
+            expect(component.buffer()[4]).toBe('_');
 
             // Test shiftR
-            component.buffer = ['_', '_', '_', '-', '_', '_', '-', '_', '_', '_', '_'];
+            component.buffer.set(['_', '_', '_', '-', '_', '_', '-', '_', '_', '_', '_']);
             component.shiftR(0);
-            expect(component.buffer[0]).toBe('_');
+            expect(component.buffer()[0]).toBe('_');
         });
 
         it('should handle keepBuffer option correctly', () => {
-            component.mask = '999-99-9999';
-            component.keepBuffer = true;
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
+            fixture.componentRef.setInput('keepBuffer', true);
             fixture.detectChanges();
 
-            component.buffer = ['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9'];
+            component.buffer.set(['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9']);
             component.clearBuffer(0, 3);
 
             // With keepBuffer true, characters should remain
-            expect(component.buffer[0]).toBe('1');
-            expect(component.buffer[1]).toBe('2');
-            expect(component.buffer[2]).toBe('3');
+            expect(component.buffer()[0]).toBe('1');
+            expect(component.buffer()[1]).toBe('2');
+            expect(component.buffer()[2]).toBe('3');
         });
 
         it('should handle autoClear behavior on blur', () => {
-            component.mask = '999-99-9999';
-            component.autoClear = true;
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
+            fixture.componentRef.setInput('autoClear', true);
             const mockInputElement3 = {
                 nativeElement: {
                     value: '12_-__-____'
@@ -768,7 +794,8 @@ describe('InputMask', () => {
         });
 
         it('should handle writeControlValue correctly', () => {
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             const mockInputElement4 = {
                 nativeElement: {
                     value: ''
@@ -782,13 +809,14 @@ describe('InputMask', () => {
 
             component.writeControlValue('123456789', mockSetValue);
 
-            expect(component.value).toBe('123456789');
+            expect(component.value()).toBe('123456789');
             expect(mockSetValue).toHaveBeenCalledWith('123456789');
             expect(component.checkVal).toHaveBeenCalled();
         });
 
         it('should handle null value in writeControlValue', () => {
-            component.mask = '999-99-9999';
+            fixture.componentRef.setInput('mask', '999-99-9999');
+            fixture.detectChanges();
             const mockInputElement5 = {
                 nativeElement: {
                     value: 'test'
@@ -801,7 +829,7 @@ describe('InputMask', () => {
             component.writeControlValue(null, mockSetValue);
 
             expect(component.inputViewChild()!.nativeElement.value).toBe('' as any);
-            expect(component.value).toBeNull();
+            expect(component.value()).toBeNull();
         });
     });
 
@@ -870,7 +898,8 @@ describe('InputMask', () => {
 
     describe('Complex Mask Patterns', () => {
         it('should handle phone number mask correctly', async () => {
-            component.mask = '(999) 999-9999';
+            fixture.componentRef.setInput('mask', '(999) 999-9999');
+            fixture.detectChanges();
             const mockInputElement6 = {
                 nativeElement: {
                     value: '',
@@ -885,267 +914,107 @@ describe('InputMask', () => {
             (component as any).inputViewChild = () => mockInputElement6 as any;
             fixture.detectChanges();
 
-            expect(component.defaultBuffer).toBe('(___) ___-____');
-            expect(component.len).toBe(14);
+            expect(component.defaultBuffer()).toBe('(___) ___-____');
+            expect(component.len()).toBe(14);
         });
 
         it('should handle date mask correctly', () => {
-            component.mask = '99/99/9999';
+            fixture.componentRef.setInput('mask', '99/99/9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.defaultBuffer).toBe('__/__/____');
-            expect(component.len).toBe(10);
+            expect(component.defaultBuffer()).toBe('__/__/____');
+            expect(component.len()).toBe(10);
         });
 
         it('should handle credit card mask correctly', () => {
-            component.mask = '9999-9999-9999-9999';
+            fixture.componentRef.setInput('mask', '9999-9999-9999-9999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.defaultBuffer).toBe('____-____-____-____');
-            expect(component.len).toBe(19);
+            expect(component.defaultBuffer()).toBe('____-____-____-____');
+            expect(component.len()).toBe(19);
         });
 
         it('should handle custom alphanumeric mask correctly', () => {
-            component.mask = '***-***-999';
+            fixture.componentRef.setInput('mask', '***-***-999');
+            fixture.detectChanges();
             fixture.detectChanges();
 
-            expect(component.defaultBuffer).toBe('___-___-___');
-            expect(component.len).toBe(11);
+            expect(component.defaultBuffer()).toBe('___-___-___');
+            expect(component.len()).toBe(11);
+        });
+    });
+
+    describe('Mask changes', () => {
+        it('should not reset the model when the mask is first bound', async () => {
+            const onModelChange = vi.fn();
+            component.registerOnChange(onModelChange);
+            fixture.componentRef.setInput('mask', '99-99');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(onModelChange).not.toHaveBeenCalled();
+            expect(component.buffer().join('')).toBe('__-__');
+        });
+
+        it('should rebuild the buffer, clear the value and notify the model when the mask changes', async () => {
+            fixture.componentRef.setInput('mask', '99-99');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            component.writeValue('12-34');
+            const onModelChange = vi.fn();
+            component.registerOnChange(onModelChange);
+
+            fixture.componentRef.setInput('mask', '999-999');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(component.buffer().join('')).toBe('___-___');
+            expect(component.value()).toBe('');
+            expect(fixture.nativeElement.querySelector('input').value).toBe('');
+            expect(onModelChange).toHaveBeenCalledTimes(1);
+            expect(onModelChange).toHaveBeenCalledWith('');
         });
     });
 
     describe('Templates and Content Projection', () => {
         let templatesFixture: ComponentFixture<TestTemplateInputMaskComponent>;
-        let templatesInputMaskElement: any;
+        let inputMaskComponent: InputMask;
 
         beforeEach(async () => {
             templatesFixture = TestBed.createComponent(TestTemplateInputMaskComponent);
-            templatesInputMaskElement = templatesFixture.debugElement.query(By.css('p-inputmask'));
             templatesFixture.detectChanges();
+            await templatesFixture.whenStable();
+            inputMaskComponent = templatesFixture.debugElement.query(By.directive(InputMask)).componentInstance;
         });
 
-        it('should initialize templates and make them available', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Trigger content initialization
-            templatesFixture.detectChanges();
-
-            // Verify that component is properly initialized
-            expect(inputMaskComponent).toBeTruthy();
+        it('should render the real InputMask in the template host', () => {
+            expect(inputMaskComponent).toBeInstanceOf(InputMask);
         });
 
-        it('should support clear icon template property access', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-            // Verify component can access template properties without errors
-            expect(() => inputMaskComponent.clearIconTemplate).not.toThrow();
-            expect(inputMaskComponent).toBeTruthy();
+        it('should resolve the clear icon from both the template reference and pTemplate', () => {
+            expect(inputMaskComponent.clearIconTemplate()).toBeInstanceOf(TemplateRef);
+            expect(inputMaskComponent._clearIconTemplate()).toBeInstanceOf(TemplateRef);
+            expect(inputMaskComponent.templates().map((template) => template.getType())).toEqual(['clearicon']);
         });
 
-        it('should have template collection initialized', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
+        it('should render the custom clear icon only when showClear is enabled and there is a value', async () => {
+            const clearIcon = () => templatesFixture.nativeElement.querySelector('[data-testid="clear-icon-template"]');
 
-            // Verify that the component exists and can access template properties
-            expect(inputMaskComponent).toBeTruthy();
+            expect(clearIcon()).toBeNull();
 
-            // Test that we can access template-related properties without errors
-            expect(() => {
-                inputMaskComponent.clearIconTemplate;
-            }).not.toThrow();
-        });
-
-        it('should handle template-enabled InputMask component', () => {
-            // The TestTemplateInputMaskComponent contains clearicon template projection
-            // Verify the component can be instantiated and used without errors
-            expect(templatesFixture.componentInstance).toBeTruthy();
-            expect(templatesInputMaskElement).toBeTruthy();
-            expect(templatesInputMaskElement.componentInstance).toBeTruthy();
-        });
-
-        it('should support ContentChild template projections', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Verify component is ready to accept templates
-            expect(inputMaskComponent).toBeTruthy();
-
-            // After content initialization should be callable without errors
-            expect(() => {
-                if (inputMaskComponent.ngAfterContentInit) {
-                    inputMaskComponent.ngAfterContentInit();
-                }
-            }).not.toThrow();
-        });
-
-        it('should process templates through PrimeTemplate system', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Verify that component can handle template processing
-            expect(inputMaskComponent).toBeTruthy();
-
-            // Test that the template processing lifecycle works
-            expect(() => {
-                templatesFixture.detectChanges();
-            }).not.toThrow();
-        });
-
-        it('should recognize both pTemplate and #template structures for clearicon', () => {
-            // Test that component can handle both pTemplate directive and #template references
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Verify component can work with templates without errors
-            expect(() => {
-                templatesFixture.detectChanges();
-                if (inputMaskComponent.ngAfterContentInit) {
-                    inputMaskComponent.ngAfterContentInit();
-                }
-            }).not.toThrow();
-
-            // Component should be available for processing
-            expect(inputMaskComponent).toBeTruthy();
-        });
-
-        it('should verify clearicon #template references are accessible', () => {
-            // Verify that #template references can be accessed
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // After content init, templates should be available
-            expect(() => {
-                templatesFixture.detectChanges();
-                if (inputMaskComponent.ngAfterContentInit) {
-                    inputMaskComponent.ngAfterContentInit();
-                }
-            }).not.toThrow();
-
-            // Component should be able to process templates
-            expect(inputMaskComponent).toBeTruthy();
-        });
-
-        it('should handle template projection for clearicon', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Test that templates can be processed with clearicon specifically
-            expect(() => {
-                // Simulate template context processing
-                templatesFixture.detectChanges();
-
-                // Templates should be available for clearicon template
-                if (inputMaskComponent.templates) {
-                    inputMaskComponent.templates.forEach((template: any) => {
-                        expect(template).toBeTruthy();
-                    });
-                }
-            }).not.toThrow();
-        });
-
-        it('should support dual template approach (pTemplate + #template) for clearicon', () => {
-            // Verify that using both pTemplate and #template doesn't cause conflicts
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Component should handle dual template approach
-            expect(() => {
-                templatesFixture.detectChanges();
-
-                // Test template processing
-                if (inputMaskComponent.ngAfterContentInit) {
-                    inputMaskComponent.ngAfterContentInit();
-                }
-            }).not.toThrow();
-
-            expect(inputMaskComponent).toBeTruthy();
-        });
-
-        it('should verify clearicon template functionality', () => {
-            // Test clearicon template specific functionality
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Verify that component can process clearicon template
-            expect(() => {
-                templatesFixture.detectChanges();
-
-                // Test clearicon template property access
-                inputMaskComponent.clearIconTemplate;
-            }).not.toThrow();
-
-            // Component should handle clearicon template processing
-            expect(inputMaskComponent).toBeTruthy();
-        });
-
-        it('should handle template lifecycle with clearicon #template references', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Test template lifecycle methods
-            expect(() => {
-                // ngAfterContentInit should process templates
-                if (inputMaskComponent.ngAfterContentInit) {
-                    inputMaskComponent.ngAfterContentInit();
-                }
-
-                // ngAfterViewInit should be callable
-                if (inputMaskComponent.ngAfterViewInit) {
-                    inputMaskComponent.ngAfterViewInit();
-                }
-
-                templatesFixture.detectChanges();
-            }).not.toThrow();
-
-            // Component should be properly initialized
-            expect(inputMaskComponent).toBeTruthy();
-        });
-
-        it('should handle clearicon template when showClear is enabled', async () => {
-            const testComponent = templatesFixture.componentInstance;
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Enable showClear to make clearicon template relevant
-            testComponent.showClear = true;
-            testComponent.value = '123-456-7890';
+            templatesFixture.componentInstance.showClear = true;
+            templatesFixture.componentInstance.value = '123-456-7890';
             templatesFixture.changeDetectorRef.markForCheck();
             await templatesFixture.whenStable();
-
-            // Test that clearicon template works with showClear enabled
-            expect(() => {
-                templatesFixture.detectChanges();
-
-                // Component should handle clearicon template
-                expect(inputMaskComponent.showClear).toBe(true);
-                // Test that clearicon template property can be accessed
-                inputMaskComponent.clearIconTemplate;
-            }).not.toThrow();
-        });
-
-        it('should support pTemplate="clearicon" directive', () => {
-            const inputMaskComponent = templatesInputMaskElement.componentInstance;
-
-            // Test that pTemplate="clearicon" is properly recognized
-            expect(() => {
-                templatesFixture.detectChanges();
-
-                // Component should process pTemplate directive for clearicon
-                if (inputMaskComponent.templates) {
-                    const clearIconTemplates = inputMaskComponent.templates.filter((t: any) => t.getType && t.getType() === 'clearicon');
-                    // Should find the clearicon template
-                    expect(clearIconTemplates.length).toBeGreaterThanOrEqual(0);
-                }
-            }).not.toThrow();
-        });
-
-        it('should handle clearicon template context and rendering', async () => {
-            const testComponent = templatesFixture.componentInstance;
-
-            // Set up conditions for clearicon template to be active
-            testComponent.showClear = true;
-            testComponent.value = '555-123-4567';
-            templatesFixture.changeDetectorRef.markForCheck();
+            templatesFixture.detectChanges();
             await templatesFixture.whenStable();
 
-            // Test that template context works properly
-            expect(() => {
-                templatesFixture.detectChanges();
-
-                // Verify the template component has the expected values
-                expect(testComponent.showClear).toBe(true);
-                expect(testComponent.value).toBe('555-123-4567');
-                expect(testComponent.mask).toBe('999-999-9999');
-            }).not.toThrow();
+            expect(inputMaskComponent.showClear()).toBe(true);
+            expect(clearIcon()).toBeTruthy();
+            expect(templatesFixture.nativeElement.querySelector('svg[data-p-icon="times"]')).toBeNull();
         });
     });
 
@@ -1265,7 +1134,7 @@ describe('InputMask', () => {
                             root: {
                                 class: {
                                     PT_DISABLED: instance?.disabled,
-                                    PT_READONLY: instance?.readonly
+                                    PT_READONLY: instance?.readonly()
                                 }
                             }
                         };
@@ -1288,7 +1157,7 @@ describe('InputMask', () => {
                     clearIcon: ({ instance }: any) => {
                         return {
                             style: {
-                                color: instance?.showClear ? 'green' : 'red'
+                                color: instance?.showClear() ? 'green' : 'red'
                             }
                         };
                     }
@@ -1316,7 +1185,7 @@ describe('InputMask', () => {
                         return {
                             root: {
                                 onclick: () => {
-                                    clickedValue = instance.value || 'clicked';
+                                    clickedValue = instance.value() || 'clicked';
                                 }
                             }
                         };
@@ -1366,7 +1235,6 @@ describe('InputMask', () => {
         describe('Case 6: Inline test', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [InputMask, FormsModule],
                 template: `<p-inputmask [mask]="'999-99-9999'" [pt]="{ pcInputText: { root: 'INLINE_PT_CLASS' } }" />`
             })
@@ -1382,7 +1250,6 @@ describe('InputMask', () => {
 
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [InputMask, FormsModule],
                 template: `<p-inputmask [mask]="'999-99-9999'" [pt]="{ pcInputText: { root: { class: 'INLINE_PT_OBJECT_CLASS' } } }" />`
             })
@@ -1566,7 +1433,7 @@ describe('InputMask', () => {
                         capturedInstance = instance;
                         return {
                             'data-has-disabled': instance?.disabled !== undefined ? 'true' : 'false',
-                            'data-has-readonly': instance?.readonly !== undefined ? 'true' : 'false'
+                            'data-has-readonly': instance?.readonly() !== undefined ? 'true' : 'false'
                         };
                     }
                 };
@@ -1594,7 +1461,6 @@ describe('InputMask', () => {
 // Test Host Components for Directive
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [InputMaskDirective, FormsModule],
     template: `<input [pInputMask]="mask" [(ngModel)]="value" />`
 })
@@ -1605,7 +1471,6 @@ class DirectiveBasicTestComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [InputMaskDirective, ReactiveFormsModule],
     template: `<input [pInputMask]="mask" [formControl]="control" />`
 })
@@ -1616,7 +1481,6 @@ class DirectiveReactiveFormTestComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [InputMaskDirective, FormsModule],
     template: ` <input [pInputMask]="mask" [(ngModel)]="value" [slotChar]="slotChar" [autoClear]="autoClear" [attr.readonly]="readonly ? '' : null" [keepBuffer]="keepBuffer" [characterPattern]="characterPattern" (onComplete)="onComplete()" /> `
 })
@@ -1702,8 +1566,8 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            expect(directive.len).toBe(11);
-            expect(directive.defaultBuffer).toBe('___-__-____');
+            expect(directive.len()).toBe(11);
+            expect(directive.defaultBuffer()).toBe('___-__-____');
         });
 
         it('should process phone mask pattern ((999) 999-9999)', async () => {
@@ -1715,8 +1579,8 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            expect(directive.len).toBe(14);
-            expect(directive.defaultBuffer).toBe('(___) ___-____');
+            expect(directive.len()).toBe(14);
+            expect(directive.defaultBuffer()).toBe('(___) ___-____');
         });
 
         it('should process date mask pattern (99/99/9999)', async () => {
@@ -1728,8 +1592,8 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            expect(directive.len).toBe(10);
-            expect(directive.defaultBuffer).toBe('__/__/____');
+            expect(directive.len()).toBe(10);
+            expect(directive.defaultBuffer()).toBe('__/__/____');
         });
 
         it('should process alpha mask pattern (aaa-aaa)', async () => {
@@ -1741,8 +1605,8 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            expect(directive.len).toBe(7);
-            expect(directive.defaultBuffer).toBe('___-___');
+            expect(directive.len()).toBe(7);
+            expect(directive.defaultBuffer()).toBe('___-___');
         });
 
         it('should process mixed alphanumeric mask (*9a-*9a)', async () => {
@@ -1754,7 +1618,7 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            expect(directive.len).toBe(7);
+            expect(directive.len()).toBe(7);
         });
 
         it('should handle optional characters with ?', async () => {
@@ -1766,7 +1630,7 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            expect(directive.partialPosition).toBe(11);
+            expect(directive.partialPosition()).toBe(11);
         });
 
         it('should use custom slot character', async () => {
@@ -1779,7 +1643,7 @@ describe('InputMaskDirective', () => {
             const directive = inputEl.injector.get(InputMaskDirective);
 
             expect(directive.slotChar()).toBe('*');
-            expect(directive.defaultBuffer).toBe('**/**/****');
+            expect(directive.defaultBuffer()).toBe('**/**/****');
         });
 
         it('should use custom character pattern for alpha', async () => {
@@ -1826,7 +1690,7 @@ describe('InputMaskDirective', () => {
             inputEl.dispatchEvent(new Event('focus'));
 
             // Type characters
-            directive.buffer = ['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9'];
+            directive.buffer.set(['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9']);
             inputEl.value = '123-45-6789';
             inputEl.dispatchEvent(new Event('input'));
             inputEl.dispatchEvent(new Event('blur'));
@@ -1867,9 +1731,9 @@ describe('InputMaskDirective', () => {
             const directive = inputEl.injector.get(InputMaskDirective);
 
             // Set buffer to complete state
-            directive.buffer = ['1', '2', '3'];
-            directive.firstNonMaskPos = 0;
-            directive.lastRequiredNonMaskPos = 2;
+            directive.buffer.set(['1', '2', '3']);
+            directive.firstNonMaskPos.set(0);
+            directive.lastRequiredNonMaskPos.set(2);
 
             // Simulate input completion
             if (directive.isCompleted()) {
@@ -1891,7 +1755,7 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            directive.buffer = ['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_'];
+            directive.buffer.set(['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_']);
             vi.spyOn(directive, 'shiftL').mockImplementation(() => {});
             vi.spyOn(directive, 'clearBuffer').mockImplementation(() => {});
 
@@ -1912,7 +1776,7 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            directive.buffer = ['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_'];
+            directive.buffer.set(['1', '2', '3', '-', '4', '5', '-', '_', '_', '_', '_']);
             vi.spyOn(directive, 'shiftL').mockImplementation(() => {});
             vi.spyOn(directive, 'clearBuffer').mockImplementation(() => {});
 
@@ -1956,7 +1820,7 @@ describe('InputMaskDirective', () => {
             const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
 
             // Set incomplete value
-            directive.buffer = ['1', '2', '_', '/', '_', '_', '/', '_', '_', '_', '_'];
+            directive.buffer.set(['1', '2', '_', '/', '_', '_', '/', '_', '_', '_', '_']);
             inputEl.value = '12_/__/____';
 
             vi.spyOn(directive, 'checkVal');
@@ -1976,7 +1840,7 @@ describe('InputMaskDirective', () => {
             const inputEl: HTMLInputElement = fixture.nativeElement.querySelector('input');
             const directive = fixture.debugElement.query(By.css('input')).injector.get(InputMaskDirective);
 
-            directive.buffer = ['1', '2', '_', '/', '_', '_', '/', '_', '_', '_', '_'];
+            directive.buffer.set(['1', '2', '_', '/', '_', '_', '/', '_', '_', '_', '_']);
             inputEl.value = '12_/__/____';
 
             inputEl.dispatchEvent(new Event('blur'));
@@ -1997,13 +1861,13 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            directive.buffer = ['1', '2', '3', '/', '4', '5', '/', '6', '7', '8', '9'];
+            directive.buffer.set(['1', '2', '3', '/', '4', '5', '/', '6', '7', '8', '9']);
             directive.clearBuffer(0, 3);
 
             // With keepBuffer true, characters should remain
-            expect(directive.buffer[0]).toBe('1');
-            expect(directive.buffer[1]).toBe('2');
-            expect(directive.buffer[2]).toBe('3');
+            expect(directive.buffer()[0]).toBe('1');
+            expect(directive.buffer()[1]).toBe('2');
+            expect(directive.buffer()[2]).toBe('3');
         });
 
         it('should clear buffer when keepBuffer is false', async () => {
@@ -2015,12 +1879,12 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            directive.buffer = ['1', '2', '3', '/', '4', '5', '/', '6', '7', '8', '9'];
+            directive.buffer.set(['1', '2', '3', '/', '4', '5', '/', '6', '7', '8', '9']);
             directive.clearBuffer(0, 3);
 
             // With keepBuffer false, characters should be replaced with slot char
-            expect(directive.buffer[0]).toBe('_');
-            expect(directive.buffer[1]).toBe('_');
+            expect(directive.buffer()[0]).toBe('_');
+            expect(directive.buffer()[1]).toBe('_');
         });
     });
 
@@ -2034,11 +1898,11 @@ describe('InputMaskDirective', () => {
             const directive = inputEl.injector.get(InputMaskDirective);
 
             // Complete buffer
-            directive.buffer = ['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9'];
+            directive.buffer.set(['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9']);
             expect(directive.isCompleted()).toBe(true);
 
             // Incomplete buffer
-            directive.buffer = ['1', '2', '_', '-', '4', '5', '-', '6', '7', '8', '9'];
+            directive.buffer.set(['1', '2', '_', '-', '4', '5', '-', '6', '7', '8', '9']);
             expect(directive.isCompleted()).toBe(false);
         });
 
@@ -2050,7 +1914,7 @@ describe('InputMaskDirective', () => {
             const inputEl = fixture.debugElement.query(By.css('input'));
             const directive = inputEl.injector.get(InputMaskDirective);
 
-            directive.buffer = ['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9'];
+            directive.buffer.set(['1', '2', '3', '-', '4', '5', '-', '6', '7', '8', '9']);
             const unmasked = directive.getUnmaskedValue();
 
             expect(unmasked).toBe('123456789');
@@ -2067,7 +1931,7 @@ describe('InputMaskDirective', () => {
             const directive = inputEl.injector.get(InputMaskDirective);
 
             expect(directive.pInputMask()).toBe('999-99-9999');
-            expect(directive.len).toBe(11);
+            expect(directive.len()).toBe(11);
 
             // Change mask
             fixture.componentInstance.mask = '(999) 999-9999';
@@ -2075,7 +1939,7 @@ describe('InputMaskDirective', () => {
             await fixture.whenStable();
 
             expect(directive.pInputMask()).toBe('(999) 999-9999');
-            expect(directive.len).toBe(14);
+            expect(directive.len()).toBe(14);
         });
 
         it('should react to slotChar signal changes', async () => {
@@ -2103,7 +1967,6 @@ describe('InputMaskDirective', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [InputMask, ReactiveFormsModule],
     template: `
         <form [formGroup]="form">

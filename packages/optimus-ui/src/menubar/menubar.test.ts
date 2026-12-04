@@ -1501,3 +1501,128 @@ describe('Menubar', () => {
         });
     });
 });
+
+describe('Menubar pointer type', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Menubar],
+        template: `<p-menubar [model]="model" />`
+    })
+    class TestSubmenuMenubarComponent {
+        model: MenuItem[] = [
+            { label: 'File', items: [{ label: 'New', items: [{ label: 'Bookmark' }, { label: 'Video' }] }, { label: 'Open' }] },
+            { label: 'Edit', items: [{ label: 'Copy' }, { label: 'Paste' }] }
+        ];
+    }
+
+    let fixture: ComponentFixture<TestSubmenuMenubarComponent>;
+    let menubar: Menubar;
+
+    const rootItems = () => fixture.nativeElement.querySelectorAll('.p-menubar-root-list > li[role="menuitem"] > .p-menubar-item-content') as NodeListOf<HTMLElement>;
+
+    const enter = (element: HTMLElement, pointerType: string) => {
+        element.dispatchEvent(new PointerEvent('pointerenter', { pointerType }));
+        element.dispatchEvent(new MouseEvent('mouseenter'));
+    };
+
+    // A tap fires the compatibility mouse events right before the click.
+    const tap = async (element: HTMLElement) => {
+        enter(element, 'touch');
+        element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await fixture.whenStable();
+    };
+
+    const activeLabels = () => menubar.activeItemPath().map((p: any) => p.item.label);
+
+    const setTouchDevice = (touch: boolean) => Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, get: () => (touch ? 1 : 0) });
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestSubmenuMenubarComponent, RouterTestingModule],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestSubmenuMenubarComponent);
+        menubar = fixture.debugElement.query(By.directive(Menubar)).componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        // Hover is ignored below the breakpoint, where the submenus open inline.
+        menubar.queryMatches.set(false);
+        setTouchDevice(true);
+    });
+
+    afterEach(() => {
+        delete (navigator as any).maxTouchPoints;
+    });
+
+    it('should open a submenu on the first tap', async () => {
+        await tap(rootItems()[1]);
+
+        expect(activeLabels()).toEqual(['Edit']);
+    });
+
+    it('should close an open submenu on the next tap', async () => {
+        await tap(rootItems()[1]);
+        await tap(rootItems()[1]);
+
+        expect(activeLabels()).toEqual([]);
+    });
+
+    it('should open another submenu on the first tap while one is open', async () => {
+        await tap(rootItems()[1]);
+        await tap(rootItems()[0]);
+
+        expect(activeLabels()).toEqual(['File']);
+    });
+
+    it('should not open a submenu when the mouse enters an untouched menubar', async () => {
+        setTouchDevice(false);
+        enter(rootItems()[1], 'mouse');
+        await fixture.whenStable();
+
+        expect(activeLabels()).toEqual([]);
+    });
+
+    it('should open a submenu on mouse hover once the menubar has been activated', async () => {
+        setTouchDevice(false);
+        rootItems()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await fixture.whenStable();
+
+        enter(rootItems()[0], 'mouse');
+        await fixture.whenStable();
+
+        expect(activeLabels()).toEqual(['File']);
+    });
+
+    it('should open a submenu on pen hover once the menubar has been activated', async () => {
+        await tap(rootItems()[1]);
+
+        enter(rootItems()[0], 'pen');
+        await fixture.whenStable();
+
+        expect(activeLabels()).toEqual(['File']);
+    });
+
+    it('should use the pointer type of a nested item, not the one last seen by its parent list', async () => {
+        await tap(rootItems()[0]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const nestedItem = fixture.nativeElement.querySelector('.p-menubar-submenu li[role="menuitem"] > .p-menubar-item-content') as HTMLElement;
+
+        enter(nestedItem, 'mouse');
+        await fixture.whenStable();
+
+        expect(activeLabels()).toEqual(['File', 'New']);
+    });
+
+    it('should keep hover working for a mouse on a device that also supports touch', async () => {
+        await tap(rootItems()[1]);
+
+        enter(rootItems()[0], 'mouse');
+        await fixture.whenStable();
+
+        expect(activeLabels()).toEqual(['File']);
+    });
+});

@@ -88,7 +88,13 @@ export class MenubarService {
                     [tooltipOptions]="getItemProp(processedItem, 'tooltipOptions')"
                     [pTooltipUnstyled]="unstyled()"
                 >
-                    <div [class]="cx('itemContent')" [pBind]="getPTOptions(processedItem, index, 'itemContent')" (click)="onItemClick($event, processedItem)" (mouseenter)="onItemMouseEnter({ $event, processedItem })">
+                    <div
+                        [class]="cx('itemContent')"
+                        [pBind]="getPTOptions(processedItem, index, 'itemContent')"
+                        (click)="onItemClick($event, processedItem)"
+                        (pointerenter)="onItemPointerEnter($event)"
+                        (mouseenter)="onItemMouseEnter({ $event, processedItem })"
+                    >
                         @if (!itemTemplate) {
                             @if (!getItemProp(processedItem, 'routerLink')) {
                                 <a
@@ -289,6 +295,8 @@ export class MenubarSub extends BaseComponent<MenubarPassThrough> {
 
     hostName = 'Menubar';
 
+    private pointerType: string | undefined;
+
     onInit() {
         this.mouseLeaveSubscriber = this.menubarService.mouseLeft$.subscribe(() => {
             this.cd.markForCheck();
@@ -347,10 +355,14 @@ export class MenubarSub extends BaseComponent<MenubarPassThrough> {
         return index - this.items.slice(0, index).filter((processedItem) => this.isItemVisible(processedItem) && this.getItemProp(processedItem, 'separator')).length + 1;
     }
 
+    onItemPointerEnter(event: PointerEvent) {
+        this.pointerType = event.pointerType;
+    }
+
     onItemMouseEnter(param: any) {
         if (this.autoDisplay) {
             const { event, processedItem } = param;
-            this.itemMouseEnter.emit({ originalEvent: event, processedItem });
+            this.itemMouseEnter.emit({ originalEvent: event, processedItem, pointerType: param.pointerType ?? this.pointerType });
         }
     }
 
@@ -788,12 +800,11 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
     }
 
     onItemMouseEnter(event: any) {
-        if (!isTouchDevice()) {
-            if (this.dirty) {
-                this.onItemChange(event, 'hover');
-            }
-        } else {
-            this.onItemChange({ event, processedItem: event.processedItem, focus: this.autoDisplay }, 'hover');
+        // A tap also fires mouseenter, right before the click that toggles the submenu, so only a real hover may open it.
+        const isTouch = event.pointerType ? event.pointerType === 'touch' : isTouchDevice();
+
+        if (!isTouch && this.dirty) {
+            this.onItemChange(event, 'hover');
         }
     }
 

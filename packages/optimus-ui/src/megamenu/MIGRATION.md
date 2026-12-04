@@ -1,5 +1,21 @@
 ## Breaking change: `MegaMenu`
 
+- **Removed**: `styleClass` input (deprecated since v20.0.0; the native `class` attribute replaces it, and Angular merges it with the component's host classes). The `styleClass` property of a menu item is unaffected.
+
+    **Before**
+
+    ```html
+    <p-megamenu [model]="items" styleClass="w-full"></p-megamenu> <p-megamenu [model]="items" [styleClass]="myClass"></p-megamenu>
+    ```
+
+    **After**
+
+    ```html
+    <p-megamenu [model]="items" class="w-full"></p-megamenu> <p-megamenu [model]="items" [class]="myClass"></p-megamenu>
+    ```
+
+    This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-megamenu`, `p-megaMenu` and `p-mega-menu`. A tag that already has its own `[class]` binding next to `[styleClass]` is reported for manual review instead of being rewritten.
+
 - **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the host and the menu items is generated as before; read the effective value from `$id()`.
 
     **Before**
@@ -34,7 +50,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `model`, `styleClass`, `orientation`, `ariaLabel`, `ariaLabelledBy`, `breakpoint`, `scrollHeight`, `disabled` and `tabindex` are now signal inputs; `focusedItemId`, `_processedItems` and the `_startTemplate`, `_endTemplate`, `_submenuIconTemplate`, `_itemTemplate`, `_buttonTemplate` and `_buttonIconTemplate` template fields are now `computed()`s; and `mobileActive`, `focused`, `dirty`, `searchValue`, `searchTimeout`, `outsideClickListener` and `resizeListener` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. The `processedItems` and `visibleItems` getters and the public methods are unchanged.
+- **Changed**: `model`, `orientation`, `ariaLabel`, `ariaLabelledBy`, `breakpoint`, `scrollHeight`, `disabled` and `tabindex` are now signal inputs; `focusedItemId`, `_processedItems` and the `_startTemplate`, `_endTemplate`, `_submenuIconTemplate`, `_itemTemplate`, `_buttonTemplate` and `_buttonIconTemplate` template fields are now `computed()`s; and `mobileActive`, `focused`, `dirty`, `searchValue`, `searchTimeout`, `outsideClickListener` and `resizeListener` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. The `processedItems` and `visibleItems` getters and the public methods are unchanged.
 
     **Before**
 

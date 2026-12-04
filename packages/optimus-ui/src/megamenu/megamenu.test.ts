@@ -16,7 +16,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
             [id]="id"
             [model]="model"
             [orientation]="orientation"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [breakpoint]="breakpoint"
             [scrollHeight]="scrollHeight"
             [disabled]="disabled"
@@ -225,7 +225,7 @@ class TestDisabledMegaMenuComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     selector: 'test-styled-megamenu',
-    template: ` <p-megamenu [model]="model" [styleClass]="customStyleClass"></p-megamenu> `
+    template: ` <p-megamenu [model]="model" [class]="customStyleClass"></p-megamenu> `
 })
 class TestStyledMegaMenuComponent {
     model: MegaMenuItem[] = [{ label: 'Styled Item', icon: 'pi pi-test' }];
@@ -397,7 +397,7 @@ describe('MegaMenu', () => {
 
             expect(megaMenuInstance.model()).toBe(testModel);
             expect(megaMenuInstance.orientation()).toBe('vertical');
-            expect(megaMenuInstance.styleClass()).toBe('custom-megamenu');
+            expect(fixture.debugElement.query(By.directive(MegaMenu)).nativeElement.classList.contains('custom-megamenu')).toBe(true);
             expect(megaMenuInstance.ariaLabel()).toBe('Custom MegaMenu');
             expect(megaMenuInstance.tabindex()).toBe(1);
         });
@@ -458,7 +458,7 @@ describe('MegaMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(megaMenuInstance.styleClass()).toBe('test-class');
+            expect(fixture.debugElement.query(By.directive(MegaMenu)).nativeElement.classList.contains('test-class')).toBe(true);
             expect(megaMenuInstance.breakpoint()).toBe('768px');
             expect(megaMenuInstance.scrollHeight()).toBe('15rem');
         });
@@ -910,7 +910,7 @@ describe('MegaMenu', () => {
     });
 
     describe('CSS Classes and Styling', () => {
-        it('should apply styleClass when provided', () => {
+        it('should apply a custom class to the host next to the root class', () => {
             const styleFixture = TestBed.createComponent(TestStyledMegaMenuComponent);
             styleFixture.detectChanges();
 
@@ -918,6 +918,7 @@ describe('MegaMenu', () => {
             const hostElement = megaMenuElement.nativeElement;
 
             expect(hostElement.classList.contains('custom-megamenu-class')).toBe(true);
+            expect(hostElement.classList.contains('p-megamenu')).toBe(true);
         });
 
         it('should have proper data attributes', () => {
@@ -1224,6 +1225,19 @@ describe('MegaMenu', () => {
             expect(megaMenuInstance.unbindOutsideClickListener).toHaveBeenCalled();
             expect(megaMenuInstance.unbindResizeListener).toHaveBeenCalled();
             expect(megaMenuInstance.unbindMatchMediaListener).toHaveBeenCalled();
+        });
+
+        it('should keep the outside click listener bound by toggle() when no item is active', async () => {
+            megaMenuInstance.toggle(new MouseEvent('click'));
+            await fixture.whenStable();
+
+            expect(megaMenuInstance.activeItem()).toBeNull();
+            expect(megaMenuInstance.mobileActive()).toBe(true);
+            expect(megaMenuInstance.outsideClickListener()).toBeTruthy();
+
+            document.body.click();
+
+            expect(megaMenuInstance.mobileActive()).toBe(false);
         });
 
         it('should handle rapid show/hide calls', () => {

@@ -14,6 +14,7 @@ import {
     numberAttribute,
     signal,
     TemplateRef,
+    untracked,
     ViewEncapsulation,
     contentChild,
     contentChildren,
@@ -452,7 +453,7 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
     encapsulation: ViewEncapsulation.None,
     providers: [MegaMenuStyle, { provide: PARENT_INSTANCE, useExisting: MegaMenu }],
     host: {
-        '[class]': 'cn(cx("root"), styleClass())',
+        '[class]': 'cx("root")',
         '[id]': '$id()'
     },
     hostDirectives: [Bind]
@@ -466,12 +467,6 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
      * @group Props
      */
     readonly model = input<MegaMenuItem[] | undefined>(undefined);
-    /**
-     * Class of the element.
-     * @deprecated since v20.0.0, use `class` instead.
-     * @group Props
-     */
-    readonly styleClass = input<string | undefined>(undefined);
     /**
      * Defines the orientation.
      * @group Props
@@ -631,13 +626,16 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         super();
         effect(() => {
             const activeItem = this.activeItem();
-            if (isNotEmpty(activeItem)) {
-                this.bindOutsideClickListener();
-                this.bindResizeListener();
-            } else {
-                this.unbindOutsideClickListener();
-                this.unbindResizeListener();
-            }
+            // the listener fields are signals; reading them here would re-run the effect when `toggle()` binds one
+            untracked(() => {
+                if (isNotEmpty(activeItem)) {
+                    this.bindOutsideClickListener();
+                    this.bindResizeListener();
+                } else {
+                    this.unbindOutsideClickListener();
+                    this.unbindResizeListener();
+                }
+            });
         });
 
         afterEveryRender(() => {

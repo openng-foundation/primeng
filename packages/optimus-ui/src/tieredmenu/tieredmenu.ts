@@ -677,10 +677,11 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         return this._processedItems;
     }
 
-    focusedItemId = computed(() => {
+    // a method, not a computed(): the id comes from the menu item, which callers may change in place
+    focusedItemId() {
         const focusedItemInfo = this.focusedItemInfo();
         return focusedItemInfo.item?.id ? focusedItemInfo.item.id : focusedItemInfo.index !== -1 ? `${this.$id()}${isNotEmpty(focusedItemInfo.parentKey) ? '_' + focusedItemInfo.parentKey : ''}_${focusedItemInfo.index}` : null;
-    });
+    }
 
     constructor() {
         super();

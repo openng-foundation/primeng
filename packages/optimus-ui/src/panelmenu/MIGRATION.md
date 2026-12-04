@@ -72,7 +72,7 @@
 
 ## Breaking change: `PanelMenuList`
 
-- **Changed**: `panelId`, `items`, `itemTemplate`, `parentExpanded`, `root`, `tabindex` and `activeItem` are now signal inputs; `focusedItemId` is a `computed()`; `focused`, `searchValue` and `searchTimeout` are `signal()`s; and `processedItems` is a `linkedSignal()` that is rebuilt from `items` whenever an input of the list changes, as `onChanges()` did. `onChanges()` was removed.
+- **Changed**: `panelId`, `items`, `itemTemplate`, `parentExpanded`, `root`, `tabindex` and `activeItem` are now signal inputs; `focusedItemId` is a method (`focusedItemId()`); `focused`, `searchValue` and `searchTimeout` are `signal()`s; and `processedItems` is a `linkedSignal()` that is rebuilt from `items` whenever an input of the list changes, as `onChanges()` did. `onChanges()` was removed.
 
 - **Removed**: the `id` and `expanded` inputs (dead — `PanelMenu` never bound them and nothing read them).
 

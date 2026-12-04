@@ -560,6 +560,31 @@ describe('PanelMenu', () => {
             expect(header.nativeElement.textContent.trim()).toBe('Custom Template');
         });
 
+        it('should render only the item template in a router link header', async () => {
+            @Component({
+                imports: [PanelMenu, SharedModule],
+                template: `
+                    <p-panelmenu [model]="model">
+                        <ng-template pTemplate="item" let-item>
+                            <span class="custom-header">{{ item.label }}</span>
+                        </ng-template>
+                    </p-panelmenu>
+                `
+            })
+            class RouterHeaderTemplateHost {
+                model: MenuItem[] = [{ label: 'Routed', routerLink: '/home' }];
+            }
+
+            const hostFixture = TestBed.createComponent(RouterHeaderTemplateHost);
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+
+            const header = hostFixture.debugElement.query(By.css('[data-pc-section="header"]')).nativeElement as HTMLElement;
+            expect(header.querySelectorAll('.custom-header').length).toBe(1);
+            expect(header.querySelector('a')).toBeNull();
+            expect(header.textContent!.trim()).toBe('Routed');
+        });
+
         it('should render a pTemplate="submenuicon" template on router link items', async () => {
             @Component({
                 imports: [PanelMenu, SharedModule],
@@ -1036,6 +1061,18 @@ describe('PanelMenu', () => {
     });
 
     describe('Signal inputs', () => {
+        it('should read the focused item id again after the item id is changed in place', () => {
+            const list = fixture.debugElement.query(By.directive(PanelMenuList)).componentInstance as PanelMenuList;
+            expect(list).toBeInstanceOf(PanelMenuList);
+
+            const item = { id: 'old-id', label: 'Focused' };
+            list.focusedItem.set({ key: '0', item });
+            expect(list.focusedItemId()).toBe('old-id');
+
+            item.id = 'new-id';
+            expect(list.focusedItemId()).toBe('new-id');
+        });
+
         it('should render the panels of a replaced model', async () => {
             component.model = [{ label: 'Only Panel', expanded: true, items: [{ label: 'Only Item' }] }];
             fixture.changeDetectorRef.markForCheck();

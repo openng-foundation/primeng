@@ -439,10 +439,11 @@ export class PanelMenuList extends BaseComponent {
         return this.flatItems(processedItems);
     });
 
-    focusedItemId = computed(() => {
+    // a method, not a computed(): the id comes from the menu item, which callers may change in place
+    focusedItemId() {
         const focusedItem = this.focusedItem();
         return focusedItem && focusedItem.item?.id ? focusedItem.item.id : isNotEmpty(focusedItem) ? `${this.panelId()}_${focusedItem.key}` : undefined;
-    });
+    }
 
     getItemProp(processedItem, name) {
         return processedItem && processedItem.item ? resolve(processedItem.item[name]) : undefined;
@@ -889,7 +890,7 @@ export class PanelMenuList extends BaseComponent {
                                 }
                             }
                             <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: item }"></ng-container>
-                            @if (getItemProp(item, 'routerLink')) {
+                            @if (!itemTemplate() && !_itemTemplate() && getItemProp(item, 'routerLink')) {
                                 <a
                                     [routerLink]="getItemProp(item, 'routerLink')"
                                     [queryParams]="getItemProp(item, 'queryParams')"

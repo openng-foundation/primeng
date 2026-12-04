@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, provideZonelessChangeDetection, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, provideZonelessChangeDetection, viewChild, ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -326,6 +326,42 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
 
             expect(container().id).toBe(generatedId);
+        });
+
+        it('should pick up items pushed into an initially empty model and keep their processed identities', async () => {
+            @Component({
+                changeDetection: ChangeDetectionStrategy.Eager,
+                imports: [TieredMenu],
+                template: `<p-tieredmenu [model]="model" />`
+            })
+            class EmptyModelHost {
+                model: any[] = [];
+            }
+
+            const hostFixture = TestBed.createComponent(EmptyModelHost);
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+
+            const debugElement = hostFixture.debugElement.query(By.directive(TieredMenu));
+            const instance = debugElement.componentInstance as TieredMenu;
+            expect(instance).toBeInstanceOf(TieredMenu);
+            expect(instance.processedItems.length).toBe(0);
+
+            hostFixture.componentInstance.model.push({ label: 'Pushed' });
+            debugElement.injector.get(ChangeDetectorRef).markForCheck();
+            await hostFixture.whenStable();
+
+            const processedItems = instance.processedItems;
+            expect(processedItems.length).toBe(1);
+            expect(processedItems[0].item.label).toBe('Pushed');
+            // the same wrappers on every read, or the list would re-create its items on every check
+            expect(instance.processedItems).toBe(processedItems);
+
+            hostFixture.componentInstance.model = [{ label: 'Replaced' }, { label: 'Second' }];
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            expect(instance.processedItems.map((processedItem) => processedItem.item.label)).toEqual(['Replaced', 'Second']);
         });
 
         it('should bind autoDisplay property', async () => {

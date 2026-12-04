@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DebugElement, ElementRef, input, pr
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
+import { SharedModule } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import type { ScrollerLazyLoadEvent, ScrollerScrollEvent, ScrollerScrollIndexChangeEvent } from '@openng/optimus-ui/types/scroller';
 import { BehaviorSubject, Observable, of } from 'rxjs';
@@ -359,7 +360,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._id()).toBe('custom-scroller-id');
+            expect(scroller.id()).toBe('custom-scroller-id');
             expect(scroller._id()).toBe('custom-scroller-id');
         });
 
@@ -370,7 +371,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._style()).toEqual(customStyle);
+            expect(scroller.style()).toEqual(customStyle);
             expect(scroller._style()).toEqual(customStyle);
         });
 
@@ -380,7 +381,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._styleClass()).toBe('custom-scroller-class');
+            expect(scroller.styleClass()).toBe('custom-scroller-class');
             expect(scroller._styleClass()).toBe('custom-scroller-class');
         });
 
@@ -390,7 +391,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._tabindex()).toBe(10);
+            expect(scroller.tabindex()).toBe(10);
             expect(scroller._tabindex()).toBe(10);
         });
 
@@ -401,7 +402,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._items()).toEqual(testItems);
+            expect(scroller.items()).toEqual(testItems);
             expect(scroller._items()).toEqual(testItems);
         });
 
@@ -411,7 +412,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._itemSize()).toBe(75);
+            expect(scroller.itemSize()).toBe(75);
             expect(scroller._itemSize()).toBe(75);
         });
 
@@ -422,7 +423,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._itemSize()).toEqual(itemSizeArray);
+            expect(scroller.itemSize()).toEqual(itemSizeArray);
             expect(scroller._itemSize()).toEqual(itemSizeArray);
         });
 
@@ -432,7 +433,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._scrollHeight()).toBe('400px');
+            expect(scroller.scrollHeight()).toBe('400px');
             expect(scroller._scrollHeight()).toBe('400px');
         });
 
@@ -442,7 +443,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._scrollWidth()).toBe('600px');
+            expect(scroller.scrollWidth()).toBe('600px');
             expect(scroller._scrollWidth()).toBe('600px');
         });
 
@@ -452,7 +453,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._orientation()).toBe('horizontal');
+            expect(scroller.orientation()).toBe('horizontal');
             expect(scroller._orientation()).toBe('horizontal');
 
             component.orientation = 'both';
@@ -460,7 +461,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._orientation()).toBe('both');
+            expect(scroller.orientation()).toBe('both');
             expect(scroller._orientation()).toBe('both');
         });
 
@@ -470,7 +471,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._step()).toBe(20);
+            expect(scroller.step()).toBe(20);
             expect(scroller._step()).toBe(20);
         });
 
@@ -480,7 +481,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._delay()).toBe(500);
+            expect(scroller.delay()).toBe(500);
             expect(scroller._delay()).toBe(500);
         });
 
@@ -490,7 +491,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._resizeDelay()).toBe(100);
+            expect(scroller.resizeDelay()).toBe(100);
             expect(scroller._resizeDelay()).toBe(100);
         });
 
@@ -501,7 +502,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._appendOnly()).toBe(true);
+            expect(scroller.appendOnly()).toBe(true);
             expect(scroller._appendOnly()).toBe(true);
 
             // Test inline
@@ -510,7 +511,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._inline()).toBe(true);
+            expect(scroller.inline()).toBe(true);
             expect(scroller._inline()).toBe(true);
 
             // Test lazy
@@ -519,7 +520,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._lazy()).toBe(true);
+            expect(scroller.lazy()).toBe(true);
             expect(scroller._lazy()).toBe(true);
 
             // Test disabled
@@ -528,7 +529,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._disabled()).toBe(true);
+            expect(scroller.disabled()).toBe(true);
             expect(scroller._disabled()).toBe(true);
 
             // Test loaderDisabled
@@ -537,7 +538,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._loaderDisabled()).toBe(true);
+            expect(scroller.loaderDisabled()).toBe(true);
             expect(scroller._loaderDisabled()).toBe(true);
 
             // Test showSpacer
@@ -546,7 +547,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._showSpacer()).toBe(false);
+            expect(scroller.showSpacer()).toBe(false);
             expect(scroller._showSpacer()).toBe(false);
 
             // Test showLoader
@@ -555,7 +556,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._showLoader()).toBe(true);
+            expect(scroller.showLoader()).toBe(true);
             expect(scroller._showLoader()).toBe(true);
 
             // Test autoSize
@@ -564,7 +565,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._autoSize()).toBe(true);
+            expect(scroller.autoSize()).toBe(true);
             expect(scroller._autoSize()).toBe(true);
         });
 
@@ -575,7 +576,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._columns()).toEqual(testColumns);
+            expect(scroller.columns()).toEqual(testColumns);
             expect(scroller._columns()).toEqual(testColumns);
         });
 
@@ -585,7 +586,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._numToleratedItems()).toBe(5);
+            expect(scroller.numToleratedItems()).toBe(5);
             expect(scroller._numToleratedItems()).toBe(5);
         });
 
@@ -595,7 +596,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._loading()).toBe(true);
+            expect(scroller.loading()).toBe(true);
             expect(scroller._loading()).toBe(true);
         });
 
@@ -606,7 +607,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._trackBy()).toBe(trackByFn);
+            expect(scroller.trackBy()).toBe(trackByFn);
             expect(scroller._trackBy()).toBe(trackByFn);
         });
 
@@ -1988,7 +1989,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._id()).toBe('scroller-123');
+                expect(scroller.id()).toBe('scroller-123');
                 expect(scroller._id()).toBe('scroller-123');
 
                 // Test empty string
@@ -2018,7 +2019,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._styleClass()).toBe('custom-class');
+                expect(scroller.styleClass()).toBe('custom-class');
                 expect(scroller._styleClass()).toBe('custom-class');
 
                 // Test multiple classes
@@ -2053,7 +2054,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._scrollHeight()).toBe('300px');
+                expect(scroller.scrollHeight()).toBe('300px');
                 expect(scroller._scrollHeight()).toBe('300px');
 
                 // Test string value with %
@@ -2088,7 +2089,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._scrollWidth()).toBe('400px');
+                expect(scroller.scrollWidth()).toBe('400px');
                 expect(scroller._scrollWidth()).toBe('400px');
 
                 // Test string value with %
@@ -2117,7 +2118,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._tabindex()).toBe(5);
+                expect(scroller.tabindex()).toBe(5);
                 expect(scroller._tabindex()).toBe(5);
 
                 // Test zero
@@ -2152,7 +2153,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._step()).toBe(10);
+                expect(scroller.step()).toBe(10);
                 expect(scroller._step()).toBe(10);
 
                 // Test zero
@@ -2179,7 +2180,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._delay()).toBe(500);
+                expect(scroller.delay()).toBe(500);
                 expect(scroller._delay()).toBe(500);
 
                 // Test zero
@@ -2206,7 +2207,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._resizeDelay()).toBe(100);
+                expect(scroller.resizeDelay()).toBe(100);
                 expect(scroller._resizeDelay()).toBe(100);
 
                 // Test zero
@@ -2233,7 +2234,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._numToleratedItems()).toBe(5);
+                expect(scroller.numToleratedItems()).toBe(5);
                 expect(scroller._numToleratedItems()).toBe(5);
 
                 // Test zero
@@ -2262,7 +2263,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._appendOnly()).toBe(true);
+                expect(scroller.appendOnly()).toBe(true);
                 expect(scroller._appendOnly()).toBe(true);
 
                 // Test false
@@ -2271,7 +2272,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._appendOnly()).toBe(false);
+                expect(scroller.appendOnly()).toBe(false);
                 expect(scroller._appendOnly()).toBe(false);
             });
 
@@ -2282,7 +2283,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._inline()).toBe(true);
+                expect(scroller.inline()).toBe(true);
                 expect(scroller._inline()).toBe(true);
 
                 // Test false
@@ -2291,7 +2292,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._inline()).toBe(false);
+                expect(scroller.inline()).toBe(false);
                 expect(scroller._inline()).toBe(false);
             });
 
@@ -2302,7 +2303,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._lazy()).toBe(true);
+                expect(scroller.lazy()).toBe(true);
                 expect(scroller._lazy()).toBe(true);
 
                 // Test false
@@ -2311,7 +2312,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._lazy()).toBe(false);
+                expect(scroller.lazy()).toBe(false);
                 expect(scroller._lazy()).toBe(false);
             });
 
@@ -2322,7 +2323,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._disabled()).toBe(true);
+                expect(scroller.disabled()).toBe(true);
                 expect(scroller._disabled()).toBe(true);
 
                 // Test false
@@ -2331,7 +2332,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._disabled()).toBe(false);
+                expect(scroller.disabled()).toBe(false);
                 expect(scroller._disabled()).toBe(false);
             });
 
@@ -2342,7 +2343,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._loaderDisabled()).toBe(true);
+                expect(scroller.loaderDisabled()).toBe(true);
                 expect(scroller._loaderDisabled()).toBe(true);
 
                 // Test false
@@ -2351,7 +2352,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._loaderDisabled()).toBe(false);
+                expect(scroller.loaderDisabled()).toBe(false);
                 expect(scroller._loaderDisabled()).toBe(false);
             });
 
@@ -2362,7 +2363,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._showSpacer()).toBe(true);
+                expect(scroller.showSpacer()).toBe(true);
                 expect(scroller._showSpacer()).toBe(true);
 
                 // Test false
@@ -2371,7 +2372,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._showSpacer()).toBe(false);
+                expect(scroller.showSpacer()).toBe(false);
                 expect(scroller._showSpacer()).toBe(false);
             });
 
@@ -2382,7 +2383,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._showLoader()).toBe(true);
+                expect(scroller.showLoader()).toBe(true);
                 expect(scroller._showLoader()).toBe(true);
 
                 // Test false (default)
@@ -2391,7 +2392,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._showLoader()).toBe(false);
+                expect(scroller.showLoader()).toBe(false);
                 expect(scroller._showLoader()).toBe(false);
             });
 
@@ -2402,7 +2403,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._loading()).toBe(true);
+                expect(scroller.loading()).toBe(true);
                 expect(scroller._loading()).toBe(true);
 
                 // Test false
@@ -2411,7 +2412,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._loading()).toBe(false);
+                expect(scroller.loading()).toBe(false);
                 expect(scroller._loading()).toBe(false);
 
                 // Test undefined
@@ -2420,7 +2421,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._loading()).toBeUndefined();
+                expect(scroller.loading()).toBeUndefined();
                 expect(scroller._loading()).toBeUndefined();
             });
 
@@ -2431,7 +2432,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._autoSize()).toBe(true);
+                expect(scroller.autoSize()).toBe(true);
                 expect(scroller._autoSize()).toBe(true);
 
                 // Test false (default)
@@ -2440,7 +2441,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._autoSize()).toBe(false);
+                expect(scroller.autoSize()).toBe(false);
                 expect(scroller._autoSize()).toBe(false);
             });
         });
@@ -2453,7 +2454,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._orientation()).toBe('vertical');
+                expect(scroller.orientation()).toBe('vertical');
                 expect(scroller._orientation()).toBe('vertical');
                 expect(scroller.vertical).toBe(true);
                 expect(scroller.horizontal).toBe(false);
@@ -2465,7 +2466,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._orientation()).toBe('horizontal');
+                expect(scroller.orientation()).toBe('horizontal');
                 expect(scroller._orientation()).toBe('horizontal');
                 expect(scroller.vertical).toBe(false);
                 expect(scroller.horizontal).toBe(true);
@@ -2477,7 +2478,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._orientation()).toBe('both');
+                expect(scroller.orientation()).toBe('both');
                 expect(scroller._orientation()).toBe('both');
                 expect(scroller.vertical).toBe(false);
                 expect(scroller.horizontal).toBe(false);
@@ -2494,7 +2495,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._style()).toEqual(style1);
+                expect(scroller.style()).toEqual(style1);
                 expect(scroller._style()).toEqual(style1);
 
                 // Test object with multiple properties
@@ -2509,7 +2510,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._style()).toEqual(style2);
+                expect(scroller.style()).toEqual(style2);
                 expect(scroller._style()).toEqual(style2);
 
                 // Test undefined
@@ -2540,7 +2541,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._items()).toEqual(items1);
+                expect(scroller.items()).toEqual(items1);
                 expect(scroller._items()).toEqual(items1);
 
                 // Test array of primitives
@@ -2550,7 +2551,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._items()).toEqual(items2);
+                expect(scroller.items()).toEqual(items2);
                 expect(scroller._items()).toEqual(items2);
 
                 // Test empty array
@@ -2559,7 +2560,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._items()).toEqual([]);
+                expect(scroller.items()).toEqual([]);
                 expect(scroller._items()).toEqual([]);
 
                 // Test undefined
@@ -2568,7 +2569,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._items()).toBeUndefined();
+                expect(scroller.items()).toBeUndefined();
                 expect(scroller._items()).toBeUndefined();
 
                 // Test null
@@ -2577,7 +2578,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._items()).toBeNull();
+                expect(scroller.items()).toBeNull();
                 expect(scroller._items()).toBeNull();
             });
 
@@ -2589,7 +2590,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._columns()).toEqual(columns1);
+                expect(scroller.columns()).toEqual(columns1);
                 expect(scroller._columns()).toEqual(columns1);
 
                 // Test array of objects
@@ -2602,7 +2603,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._columns()).toEqual(columns2);
+                expect(scroller.columns()).toEqual(columns2);
                 expect(scroller._columns()).toEqual(columns2);
 
                 // Test empty array
@@ -2611,7 +2612,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._columns()).toEqual([]);
+                expect(scroller.columns()).toEqual([]);
                 expect(scroller._columns()).toEqual([]);
 
                 // Test undefined
@@ -2620,7 +2621,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._columns()).toBeUndefined();
+                expect(scroller.columns()).toBeUndefined();
                 expect(scroller._columns()).toBeUndefined();
 
                 // Test null
@@ -2629,7 +2630,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._columns()).toBeNull();
+                expect(scroller.columns()).toBeNull();
                 expect(scroller._columns()).toBeNull();
             });
 
@@ -2640,7 +2641,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._itemSize()).toBe(50);
+                expect(scroller.itemSize()).toBe(50);
                 expect(scroller._itemSize()).toBe(50);
 
                 // Test array of numbers (for both orientation)
@@ -2650,7 +2651,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._itemSize()).toEqual(itemSizes);
+                expect(scroller.itemSize()).toEqual(itemSizes);
                 expect(scroller._itemSize()).toEqual(itemSizes);
 
                 // Test zero
@@ -2659,7 +2660,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._itemSize()).toBe(0);
+                expect(scroller.itemSize()).toBe(0);
                 expect(scroller._itemSize()).toBe(0);
 
                 // Test large number
@@ -2668,7 +2669,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._itemSize()).toBe(1000);
+                expect(scroller.itemSize()).toBe(1000);
                 expect(scroller._itemSize()).toBe(1000);
             });
 
@@ -2680,7 +2681,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._trackBy()).toBe(trackByFn);
+                expect(scroller.trackBy()).toBe(trackByFn);
                 expect(scroller._trackBy()).toBe(trackByFn);
 
                 // Test different function
@@ -2690,7 +2691,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller._trackBy()).toBe(trackByIndex);
+                expect(scroller.trackBy()).toBe(trackByIndex);
                 expect(scroller._trackBy()).toBe(trackByIndex);
             });
 
@@ -3553,7 +3554,7 @@ describe('Scroller', () => {
 
             it('should render pTemplate="content" with correct context objects', async () => {
                 await TestBed.configureTestingModule({
-                    imports: [Scroller],
+                    imports: [Scroller, SharedModule],
                     providers: [provideZonelessChangeDetection()],
                     declarations: [TestPTemplateContentComponent]
                 }).compileComponents();
@@ -3581,7 +3582,7 @@ describe('Scroller', () => {
 
             it('should render pTemplate="item" with correct context objects', async () => {
                 await TestBed.configureTestingModule({
-                    imports: [Scroller],
+                    imports: [Scroller, SharedModule],
                     providers: [provideZonelessChangeDetection()],
                     declarations: [TestPTemplateItemComponent]
                 }).compileComponents();
@@ -3619,7 +3620,7 @@ describe('Scroller', () => {
 
             it('should render pTemplate="loader" with correct context objects', async () => {
                 await TestBed.configureTestingModule({
-                    imports: [Scroller],
+                    imports: [Scroller, SharedModule],
                     providers: [provideZonelessChangeDetection()],
                     declarations: [TestPTemplateLoaderComponent]
                 }).compileComponents();
@@ -3648,7 +3649,7 @@ describe('Scroller', () => {
 
             it('should render pTemplate="loadericon" with correct context objects', async () => {
                 await TestBed.configureTestingModule({
-                    imports: [Scroller],
+                    imports: [Scroller, SharedModule],
                     providers: [provideZonelessChangeDetection()],
                     declarations: [TestPTemplateLoaderIconComponent]
                 }).compileComponents();
@@ -3665,7 +3666,7 @@ describe('Scroller', () => {
                 expect(scroller._showLoader()).toBe(true);
 
                 // Test that component is configured for loader icon template
-                expect(scroller.templates || scroller._loaderIconTemplate() || scroller.loaderIconTemplate).toBeTruthy();
+                expect(scroller._loaderIconTemplate()).toBeTruthy();
             });
         });
 
@@ -4590,6 +4591,14 @@ describe('Scroller signal inputs', () => {
 
         await update(() => (host.options = { itemSize: 25 }));
         expect(scroller._itemSize()).toBe(25);
+    });
+
+    it('should let an input change win over an earlier options change when nothing read the value in between', async () => {
+        // no read of `_itemSize()` between the two passes: the linked signal must still see them in order
+        await update(() => (host.options = { itemSize: 30 }));
+        await update(() => (host.itemSize = 40));
+
+        expect(scroller._itemSize()).toBe(40);
     });
 
     it('should keep the full host height once scrollHeight was 100%', async () => {

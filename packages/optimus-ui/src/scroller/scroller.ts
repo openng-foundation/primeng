@@ -255,6 +255,9 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
 
     readonly contentViewChild = viewChild<Nullable<ElementRef>>('content');
 
+    // every signal made by `optionLinked()`, read once per change detection pass by an effect
+    private optionLinkedSignals: Array<() => unknown> = [];
+
     // sticky: once the scroll height is `100%` the host keeps the full height
     height = linkedSignal<string | undefined, string | undefined>({
         source: () => this._scrollHeight(),
@@ -533,6 +536,12 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
             });
         });
 
+        // A linked signal only computes when it is read, and it compares against the pass it was last read in. Reading
+        // them all on every pass keeps "whichever changed last wins" true when nothing else reads a value in between.
+        effect(() => {
+            this.optionLinkedSignals.forEach((read) => read());
+        });
+
         afterEveryRender(() => {
             this.bindDirectiveInstance.setAttrs(this.ptm('host'));
             if (!this.initialized()) {
@@ -544,7 +553,7 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
     // An input and the same key of `options` feed one value: whichever of the two changed last wins, and `options`
     // wins when both arrive together. A key that `options` does not carry leaves the value as it is.
     private optionLinked<T>(key: string, value: () => T) {
-        return linkedSignal<{ value: T; options: ScrollerOptions | undefined }, T>({
+        const linked = linkedSignal<{ value: T; options: ScrollerOptions | undefined }, T>({
             source: () => ({ value: value(), options: this.options() }),
             computation: (source, previous) => {
                 const options = source.options;
@@ -561,6 +570,10 @@ export class Scroller extends BaseComponent<VirtualScrollerPassThrough> {
                 return previous.source.value !== source.value ? source.value : previous.value;
             }
         });
+
+        this.optionLinkedSignals.push(linked);
+
+        return linked;
     }
 
     private findTemplate(matches: (type: string) => boolean): TemplateRef<any> | undefined {

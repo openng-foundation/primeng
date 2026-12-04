@@ -475,6 +475,26 @@ describe('TieredMenu', () => {
             expect(popupTieredMenu.visible()).toBe(false);
         });
 
+        it('should still close on an outside click after a submenu was opened and collapsed again', async () => {
+            popupTieredMenu.show({ currentTarget: popupComponent.toggleButton().nativeElement });
+            await vi.waitFor(() => expect(popupTieredMenu.outsideClickListener()).toBeTruthy());
+
+            const groupItem = popupTieredMenu.processedItems[0];
+            popupTieredMenu.onItemClick({ originalEvent: new MouseEvent('click'), processedItem: groupItem });
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.activeItemPath().length).toBe(1);
+
+            popupTieredMenu.onItemClick({ originalEvent: new MouseEvent('click'), processedItem: groupItem });
+            await popupFixture.whenStable();
+            expect(popupTieredMenu.activeItemPath()).toEqual([]);
+            expect(popupTieredMenu.visible()).toBe(true);
+            expect(popupTieredMenu.outsideClickListener()).toBeTruthy();
+
+            document.body.click();
+
+            expect(popupTieredMenu.visible()).toBe(false);
+        });
+
         it('should stop reacting to outside clicks once the outside click listener is unbound', async () => {
             popupTieredMenu.show({ currentTarget: popupComponent.toggleButton().nativeElement });
             await vi.waitFor(() => expect(popupTieredMenu.outsideClickListener()).toBeTruthy());

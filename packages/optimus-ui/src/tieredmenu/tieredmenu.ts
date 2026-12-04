@@ -683,7 +683,8 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
                 if (isNotEmpty(path)) {
                     this.bindOutsideClickListener();
                     this.bindResizeListener();
-                } else {
+                } else if (!(this.popup() && this.visible())) {
+                    // an open popup keeps its listeners until it is hidden, even with no active item
                     this.unbindOutsideClickListener();
                     this.unbindResizeListener();
                 }

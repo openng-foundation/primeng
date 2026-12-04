@@ -1,6 +1,6 @@
 {
     "name": "@openng/optimus-ui",
-    "version": "2.2.0",
+    "version": "2.2.1",
     "author": "OpenNg",
     "description": "Optimus UI is a community-maintained, MIT licensed UI library for Angular with 80+ accessible components and design-agnostic theming, including Aura, Material, Lara and Nora presets.",
     "homepage": "https://www.openng.org/",

@@ -621,7 +621,10 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     searchTimeout = signal<any>(undefined);
 
-    _processedItems = computed<any[]>(() => this.createProcessedItems(this.model() || []));
+    _processedItems: any[] = [];
+
+    // the model the processed items were last built from
+    private processedModel: MenuItem[] | undefined | null = null;
 
     private generatedId = uuid('pn_id_');
 
@@ -644,9 +647,16 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     get processedItems() {
-        const processedItems = this._processedItems();
+        const model = this.model();
 
-        return processedItems && processedItems.length ? processedItems : this.createProcessedItems(this.model() || []);
+        // Built again when the model is replaced and while the result is still empty, so items pushed into the bound
+        // array are picked up. A populated result is kept: the list tracks its items by identity.
+        if (this.processedModel !== model || !this._processedItems.length) {
+            this.processedModel = model;
+            this._processedItems = this.createProcessedItems(model || []);
+        }
+
+        return this._processedItems;
     }
 
     focusedItemId = computed(() => {

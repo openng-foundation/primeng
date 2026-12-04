@@ -1242,6 +1242,19 @@ describe('ContextMenu', () => {
             expect(typeof contextMenuInstance.toggle).toBe('function');
         });
 
+        it('should keep listeners bound by bindGlobalListeners() while the menu is hidden', async () => {
+            await fixture.whenStable();
+            expect(contextMenuInstance.visible()).toBe(false);
+
+            contextMenuInstance.bindGlobalListeners();
+            await fixture.whenStable();
+
+            expect(contextMenuInstance.documentClickListener()).toBeTruthy();
+            expect(contextMenuInstance.resizeListener()).toBeTruthy();
+
+            contextMenuInstance.unbindGlobalListeners();
+        });
+
         it('should call show method programmatically', () => {
             vi.spyOn(contextMenuInstance.onShow, 'emit').mockImplementation(() => {});
 

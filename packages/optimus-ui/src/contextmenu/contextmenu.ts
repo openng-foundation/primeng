@@ -15,6 +15,7 @@ import {
     numberAttribute,
     Renderer2,
     signal,
+    untracked,
     TemplateRef,
     ViewEncapsulation,
     ViewRef,
@@ -657,12 +658,16 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         super();
         effect(() => {
             const path = this.activeItemPath();
+            const visible = this.visible();
 
-            if (isNotEmpty(path)) {
-                this.bindGlobalListeners();
-            } else if (!this.visible()) {
-                this.unbindGlobalListeners();
-            }
+            // the listener fields are signals; reading them here would re-run the effect whenever one is bound
+            untracked(() => {
+                if (isNotEmpty(path)) {
+                    this.bindGlobalListeners();
+                } else if (!visible) {
+                    this.unbindGlobalListeners();
+                }
+            });
         });
     }
 

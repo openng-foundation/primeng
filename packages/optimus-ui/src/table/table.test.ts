@@ -2023,3 +2023,82 @@ describe('Table global filter match modes', () => {
         expect(await filterGlobal('Egypt', 'notEquals')).toEqual(['James Butt', 'Art Venere', 'Lenna Paprocki']);
     });
 });
+
+describe('Table empty message with frozen rows', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [TableModule],
+        template: `
+            <p-table [value]="value()" [frozenValue]="frozenValue()" [scrollable]="true">
+                <ng-template #header>
+                    <tr>
+                        <th>Name</th>
+                    </tr>
+                </ng-template>
+                <ng-template #frozenbody let-customer>
+                    <tr class="frozen-row">
+                        <td>{{ customer.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-customer>
+                    <tr class="body-row">
+                        <td>{{ customer.name }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr class="empty-row">
+                        <td>No Results</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        `
+    })
+    class TestFrozenEmptyMessageComponent {
+        value = signal<{ name: string }[]>([]);
+        frozenValue = signal<{ name: string }[] | undefined>([{ name: 'Frozen' }]);
+    }
+
+    let fixture: ComponentFixture<TestFrozenEmptyMessageComponent>;
+
+    const count = (selector: string) => fixture.nativeElement.querySelectorAll(selector).length;
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [TestFrozenEmptyMessageComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestFrozenEmptyMessageComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    });
+
+    it('should show the empty message once when there are frozen rows', () => {
+        expect(count('.frozen-row')).toBe(1);
+        expect(count('.empty-row')).toBe(1);
+    });
+
+    it('should show the empty message in the scrollable body, after the frozen rows', () => {
+        const bodies = fixture.nativeElement.querySelectorAll('tbody');
+
+        expect(bodies[0].querySelector('.empty-row')).toBeNull();
+        expect(bodies[1].querySelector('.empty-row')).not.toBeNull();
+    });
+
+    it('should show the empty message once when the frozen rows are empty too', async () => {
+        fixture.componentInstance.frozenValue.set([]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(count('.empty-row')).toBe(1);
+    });
+
+    it('should not show the empty message when there are rows', async () => {
+        fixture.componentInstance.value.set([{ name: 'Row' }]);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(count('.body-row')).toBe(1);
+        expect(count('.empty-row')).toBe(0);
+    });
+});

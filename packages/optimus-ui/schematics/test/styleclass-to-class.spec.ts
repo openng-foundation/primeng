@@ -875,6 +875,24 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<div>{{count<limit}} don't hide this</div>\n<p-toast class="real"></p-toast>\n`);
     });
 
+    it('does not end an interpolation at a closing delimiter inside a string literal', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<div>{{ '}}' + (count<limit) }} don't hide this</div>\n<p-toast styleClass="real"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<div>{{ '}}' + (count<limit) }} don't hide this</div>\n<p-toast class="real"></p-toast>\n`);
+    });
+
+    it('does not let an escaped quote inside an interpolation string literal hide a later real tag', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<div>{{ 'it\\'s }}' + (count<limit) }} don't hide this</div>\n<p-toast styleClass="real"></p-toast>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<div>{{ 'it\\'s }}' + (count<limit) }} don't hide this</div>\n<p-toast class="real"></p-toast>\n`);
+    });
+
     it('still migrates a real tag that follows an unterminated interpolation opener in text', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

@@ -22,6 +22,31 @@ export interface StyleClassResult {
 const TAG_OPENER = /^<(?:\/?[a-zA-Z]|[!?])/;
 
 /**
+ * Returns the index just past the `}}` that closes the interpolation starting at `start` (which
+ * must point at its `{{`), or -1 when the interpolation is never closed. A `}}` inside a string
+ * literal of the expression (e.g. `{{ '}}' + value }}`) does not close it, matching how Angular's
+ * template lexer reads interpolations; a backslash escapes the next character inside a literal.
+ */
+function findInterpolationEnd(html: string, start: number): number {
+    let quote: string | null = null;
+    for (let i = start + 2; i < html.length; i++) {
+        const ch = html[i];
+        if (quote) {
+            if (ch === '\\') {
+                i++;
+            } else if (ch === quote) {
+                quote = null;
+            }
+        } else if (ch === '"' || ch === "'" || ch === '`') {
+            quote = ch;
+        } else if (ch === '}' && html[i + 1] === '}') {
+            return i + 2;
+        }
+    }
+    return -1;
+}
+
+/**
  * Returns a copy of `html` the same length as the input, with the interior of every quoted
  * attribute value — in *any* tag, not just the one being searched for — and every HTML comment
  * (`<!-- ... -->`) replaced by a space. Quote state only toggles while inside a tag (between an
@@ -36,7 +61,8 @@ const TAG_OPENER = /^<(?:\/?[a-zA-Z]|[!?])/;
  * only opens a tag when a tag name, a closing slash, or a declaration follows it, so a comparison
  * operator in an interpolation (e.g. `{{ count < 10 }}`) never starts tag state. An interpolation
  * in text content (`{{ ... }}`) is skipped as a whole, so a comparison written without whitespace
- * (e.g. `{{count<limit}}`), which does look like a tag opener, cannot start tag state either.
+ * (e.g. `{{count<limit}}`), which does look like a tag opener, cannot start tag state either; see
+ * `findInterpolationEnd` for where an interpolation ends.
  */
 function maskQuotedAttributeValuesGlobally(html: string): string {
     const MASK = ' ';
@@ -74,9 +100,9 @@ function maskQuotedAttributeValuesGlobally(html: string): string {
             continue;
         }
         if (html.startsWith('{{', i)) {
-            const closeIndex = html.indexOf('}}', i + 2);
-            if (closeIndex !== -1) {
-                i = closeIndex + 2;
+            const interpolationEnd = findInterpolationEnd(html, i);
+            if (interpolationEnd !== -1) {
+                i = interpolationEnd;
                 continue;
             }
         }

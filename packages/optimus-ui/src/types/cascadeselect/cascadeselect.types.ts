@@ -58,7 +58,9 @@ export interface CascadeSelectPassThroughOptions<I = unknown> {
      */
     optionList?: PassThroughOption<HTMLUListElement, I>;
     /**
-     * Used to pass attributes to the option's DOM element.
+     * Used to pass attributes to the option's DOM element. The selected option
+     * and its ancestor groups have `data-p-selected-path="true"`, including in
+     * unstyled mode.
      */
     option?: PassThroughOption<HTMLLIElement, I>;
     /**

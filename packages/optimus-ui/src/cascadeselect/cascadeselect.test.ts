@@ -822,6 +822,79 @@ describe('CascadeSelect', () => {
     });
 
     describe('Accessibility Features', () => {
+        it('should mark the selected path in an unstyled overlay independently of the expanded path', async () => {
+            const unstyledFixture = TestBed.createComponent(CascadeSelect);
+            unstyledFixture.componentRef.setInput('options', mockCountries);
+            unstyledFixture.componentRef.setInput('optionGroupChildren', ['states', 'cities']);
+            unstyledFixture.componentRef.setInput('optionGroupLabel', 'name');
+            unstyledFixture.componentRef.setInput('optionLabel', 'cname');
+            unstyledFixture.componentRef.setInput('optionValue', 'code');
+            unstyledFixture.componentRef.setInput('unstyled', true);
+            unstyledFixture.componentRef.setInput('appendTo', 'body');
+            unstyledFixture.componentRef.setInput('motionOptions', { duration: 0 });
+            await unstyledFixture.whenStable();
+
+            const cascadeSelect = unstyledFixture.componentInstance;
+            cascadeSelect.writeValue('A-SY');
+            await unstyledFixture.whenStable();
+
+            const input = unstyledFixture.debugElement.query(By.css('[role="combobox"]')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+
+            const tree = () => document.body.querySelector('ul[role="tree"]');
+            const option = (label: string) => tree()?.querySelector<HTMLElement>(`[role="treeitem"][aria-label="${label}"]`);
+            const selectedPath = () => Array.from(tree()?.querySelectorAll('[data-p-selected-path="true"]') ?? [], (item) => item.getAttribute('aria-label'));
+            await expect.poll(() => !!option('Sydney')).toBe(true);
+
+            expect(selectedPath()).toEqual(['Australia', 'New South Wales', 'Sydney']);
+            expect(option('Australia')?.hasAttribute('aria-selected')).toBe(false);
+            expect(option('Sydney')?.getAttribute('aria-selected')).toBe('true');
+
+            option('Canada')?.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await expect.poll(() => !!option('Ontario')).toBe(true);
+            expect(selectedPath()).toEqual(['Australia']);
+            expect(cascadeSelect.modelValue()).toBe('A-SY');
+
+            cascadeSelect.writeValue('C-TO');
+            await expect.poll(selectedPath).toEqual(['Canada', 'Ontario']);
+            option('Ontario')?.firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await expect.poll(selectedPath).toEqual(['Canada', 'Ontario', 'Toronto']);
+            expect(option('Toronto')?.getAttribute('aria-selected')).toBe('true');
+            expect(option('Ottawa')?.getAttribute('aria-selected')).toBe('false');
+
+            cascadeSelect.writeValue(null);
+            await expect.poll(selectedPath).toEqual([]);
+            expect(option('Toronto')?.getAttribute('aria-selected')).toBe('false');
+        });
+
+        it('should update the selected path when a mutated model object is written again', async () => {
+            const unstyledFixture = TestBed.createComponent(CascadeSelect);
+            unstyledFixture.componentRef.setInput('options', [
+                { code: 'A-SY', name: 'Sydney' },
+                { code: 'A-NE', name: 'Newcastle' }
+            ]);
+            unstyledFixture.componentRef.setInput('dataKey', 'code');
+            unstyledFixture.componentRef.setInput('optionLabel', 'name');
+            unstyledFixture.componentRef.setInput('unstyled', true);
+            unstyledFixture.componentRef.setInput('motionOptions', { duration: 0 });
+            await unstyledFixture.whenStable();
+
+            const selected = { code: 'A-SY' };
+            const cascadeSelect = unstyledFixture.componentInstance;
+            cascadeSelect.writeValue(selected);
+            await unstyledFixture.whenStable();
+
+            const input = unstyledFixture.debugElement.query(By.css('[role="combobox"]')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+
+            const selectedLabel = () => unstyledFixture.nativeElement.querySelector('[data-p-selected-path="true"]')?.getAttribute('aria-label');
+            await expect.poll(selectedLabel).toBe('Sydney');
+
+            selected.code = 'A-NE';
+            cascadeSelect.writeValue(selected);
+            await expect.poll(selectedLabel).toBe('Newcastle');
+        });
+
         beforeEach(async () => {
             await testFixture.whenStable();
         });

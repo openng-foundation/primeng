@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-megamenu', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-megamenu [model]="items" styleClass="w-full"></p-megamenu>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-megamenu [model]="items" class="w-full"></p-megamenu>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-megaMenu, but not on its p-megaMenuSub', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-megaMenu [model]="items" [styleClass]="myClass"></p-megaMenu>\n<p-megaMenuSub styleClass="keep"></p-megaMenuSub>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-megaMenu [model]="items" [class]="myClass"></p-megaMenu>\n<p-megaMenuSub styleClass="keep"></p-megaMenuSub>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-mega-menu', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-mega-menu class="mb-8" styleClass="w-full" [model]="items"></p-mega-menu>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-mega-menu class="mb-8 w-full" [model]="items"></p-mega-menu>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

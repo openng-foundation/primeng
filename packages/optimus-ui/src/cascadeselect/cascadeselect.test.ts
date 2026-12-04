@@ -2331,4 +2331,19 @@ describe('CascadeSelect signal inputs', () => {
         cascadeSelect.updateModel(city);
         expect(cascadeSelect._value()).toBe(city);
     });
+
+    it('should render a pTemplate="optiongroupicon" template for option groups', async () => {
+        await create();
+
+        cascadeSelect.show();
+        await update(() => {});
+
+        expect(document.querySelectorAll('li[role="treeitem"]').length).toBeGreaterThan(0);
+        // one per country at the root level
+        expect(document.querySelectorAll('.signal-group-icon').length).toBe(mockCountries.length);
+
+        // and one per state once a country is opened
+        await update(() => cascadeSelect.activeOptionPath.set([cascadeSelect.processedOptions()[0]]));
+        expect(document.querySelectorAll('.signal-group-icon').length).toBe(mockCountries.length + mockCountries[0].states.length);
+    });
 });

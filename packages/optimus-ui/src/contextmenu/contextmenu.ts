@@ -10,7 +10,7 @@ import {
     inject,
     InjectionToken,
     input,
-    Input,
+    linkedSignal,
     NgModule,
     numberAttribute,
     Renderer2,
@@ -57,37 +57,35 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { ContextMenuStyle } from './style/contextmenustyle';
 
 const CONTEXTMENU_INSTANCE = new InjectionToken<ContextMenu>('CONTEXTMENU_INSTANCE');
-const CONTEXTMENUSUB_INSTANCE = new InjectionToken<ContextMenuSub>('CONTEXTMENUSUB_INSTANCE');
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-contextMenuSub, p-contextmenu-sub',
-    standalone: true,
     imports: [CommonModule, RouterModule, Ripple, TooltipModule, AngleRightIcon, BadgeModule, SharedModule, BindModule, MotionModule],
     template: `
         @if (render()) {
             <ul
                 #sublist
                 role="menu"
-                [class]="root ? cx('rootList') : cx('submenu')"
-                [pBind]="_ptm(root ? 'rootList' : 'submenu')"
-                [attr.id]="menuId + '_list'"
-                [tabindex]="tabindex"
-                [attr.aria-label]="ariaLabel"
-                [attr.aria-labelledBy]="ariaLabelledBy"
-                [attr.aria-activedescendant]="focusedItemId"
+                [class]="root() ? cx('rootList') : cx('submenu')"
+                [pBind]="_ptm(root() ? 'rootList' : 'submenu')"
+                [attr.id]="menuId() + '_list'"
+                [tabindex]="tabindex()"
+                [attr.aria-label]="ariaLabel()"
+                [attr.aria-labelledBy]="ariaLabelledBy()"
+                [attr.aria-activedescendant]="focusedItemId()"
                 [attr.aria-orientation]="'vertical'"
                 (keydown)="menuKeydown.emit($event)"
                 (focus)="menuFocus.emit($event)"
                 (blur)="menuBlur.emit($event)"
-                [pMotion]="root ? true : visible"
+                [pMotion]="root() ? true : visible()"
                 [pMotionAppear]="true"
                 [pMotionName]="'p-anchored-overlay'"
-                [pMotionOptions]="motionOptions"
+                [pMotionOptions]="motionOptions()"
                 (pMotionOnBeforeEnter)="onBeforeEnter($event)"
                 (pMotionOnAfterLeave)="onAfterLeave()"
             >
-                <ng-template ngFor let-processedItem [ngForOf]="items" let-index="index">
+                <ng-template ngFor let-processedItem [ngForOf]="items()" let-index="index">
                     <li
                         *ngIf="isItemVisible(processedItem) && getItemProp(processedItem, 'separator')"
                         [attr.id]="getItemId(processedItem)"
@@ -108,7 +106,7 @@ const CONTEXTMENUSUB_INSTANCE = new InjectionToken<ContextMenuSub>('CONTEXTMENUS
                         [attr.aria-disabled]="isItemDisabled(processedItem) || undefined"
                         [attr.aria-haspopup]="isItemGroup(processedItem) && !getItemProp(processedItem, 'to') ? 'menu' : undefined"
                         [attr.aria-expanded]="isItemGroup(processedItem) ? isItemActive(processedItem) : undefined"
-                        [attr.aria-level]="level + 1"
+                        [attr.aria-level]="level() + 1"
                         [attr.aria-setsize]="getAriaSetSize()"
                         [attr.aria-posinset]="getAriaPosInset(index)"
                         [style]="getItemProp(processedItem, 'style')"
@@ -119,7 +117,7 @@ const CONTEXTMENUSUB_INSTANCE = new InjectionToken<ContextMenuSub>('CONTEXTMENUS
                         [pTooltipUnstyled]="unstyled()"
                     >
                         <div [class]="cx('itemContent')" [pBind]="getPTOptions(processedItem, index, 'itemContent')" (click)="onItemClick($event, processedItem)" (mouseenter)="onItemMouseEnter({ $event, processedItem })">
-                            <ng-container *ngIf="!itemTemplate">
+                            <ng-container *ngIf="!itemTemplate()">
                                 <a
                                     *ngIf="!getItemProp(processedItem, 'routerLink')"
                                     [attr.href]="getItemProp(processedItem, 'url')"
@@ -161,12 +159,12 @@ const CONTEXTMENUSUB_INSTANCE = new InjectionToken<ContextMenuSub>('CONTEXTMENUS
                                     <ng-container *ngIf="isItemGroup(processedItem)">
                                         <svg
                                             data-p-icon="angle-right"
-                                            *ngIf="!contextMenu.submenuIconTemplate() && !contextMenu._submenuIconTemplate"
+                                            *ngIf="!contextMenu.submenuIconTemplate() && !contextMenu._submenuIconTemplate()"
                                             [class]="cx('submenuIcon')"
                                             [pBind]="getPTOptions(processedItem, index, 'submenuIcon')"
                                             [attr.aria-hidden]="true"
                                         />
-                                        <ng-template *ngTemplateOutlet="contextMenu.submenuIconTemplate() || contextMenu._submenuIconTemplate; context: { class: 'p-contextmenu-submenu-icon' }" [attr.aria-hidden]="true"></ng-template>
+                                        <ng-template *ngTemplateOutlet="contextMenu.submenuIconTemplate() || contextMenu._submenuIconTemplate(); context: { class: 'p-contextmenu-submenu-icon' }" [attr.aria-hidden]="true"></ng-template>
                                     </ng-container>
                                 </a>
                                 <a
@@ -218,33 +216,33 @@ const CONTEXTMENUSUB_INSTANCE = new InjectionToken<ContextMenuSub>('CONTEXTMENUS
                                     <ng-container *ngIf="isItemGroup(processedItem)">
                                         <svg
                                             data-p-icon="angle-right"
-                                            *ngIf="!contextMenu.submenuIconTemplate() && !contextMenu._submenuIconTemplate"
+                                            *ngIf="!contextMenu.submenuIconTemplate() && !contextMenu._submenuIconTemplate()"
                                             [class]="cx('submenuIcon')"
                                             [pBind]="getPTOptions(processedItem, index, 'submenuIcon')"
                                             [attr.aria-hidden]="true"
                                         />
-                                        <ng-template *ngTemplateOutlet="contextMenu.submenuIconTemplate() || contextMenu._submenuIconTemplate; context: { class: 'p-contextmenu-submenu-icon' }" [attr.aria-hidden]="true"></ng-template>
+                                        <ng-template *ngTemplateOutlet="contextMenu.submenuIconTemplate() || contextMenu._submenuIconTemplate(); context: { class: 'p-contextmenu-submenu-icon' }" [attr.aria-hidden]="true"></ng-template>
                                     </ng-container>
                                 </a>
                             </ng-container>
-                            <ng-container *ngIf="itemTemplate">
-                                <ng-template *ngTemplateOutlet="itemTemplate; context: { $implicit: processedItem.item }"></ng-template>
+                            <ng-container *ngIf="itemTemplate()">
+                                <ng-template *ngTemplateOutlet="itemTemplate(); context: { $implicit: processedItem.item }"></ng-template>
                             </ng-container>
                         </div>
 
                         <p-contextmenu-sub
                             *ngIf="isItemVisible(processedItem) && isItemGroup(processedItem)"
                             [items]="processedItem.items"
-                            [itemTemplate]="itemTemplate"
-                            [menuId]="menuId"
+                            [itemTemplate]="itemTemplate()"
+                            [menuId]="menuId()"
                             [visible]="isItemActive(processedItem) && isItemGroup(processedItem)"
-                            [activeItemPath]="activeItemPath"
-                            [focusedItemId]="focusedItemId"
-                            [level]="level + 1"
+                            [activeItemPath]="activeItemPath()"
+                            [focusedItemId]="focusedItemId()"
+                            [level]="level() + 1"
                             (itemClick)="itemClick.emit($event)"
                             (itemMouseEnter)="onItemMouseEnter($event)"
                             [pt]="pt()"
-                            [motionOptions]="motionOptions"
+                            [motionOptions]="motionOptions()"
                             [unstyled]="unstyled()"
                         />
                     </li>
@@ -253,51 +251,42 @@ const CONTEXTMENUSUB_INSTANCE = new InjectionToken<ContextMenuSub>('CONTEXTMENUS
         }
     `,
     encapsulation: ViewEncapsulation.None,
-    providers: [ContextMenuStyle, { provide: CONTEXTMENUSUB_INSTANCE, useExisting: ContextMenuSub }, { provide: PARENT_INSTANCE, useExisting: ContextMenuSub }]
+    providers: [ContextMenuStyle, { provide: PARENT_INSTANCE, useExisting: ContextMenuSub }]
 })
 export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implements AfterViewChecked {
     el = inject(ElementRef);
     renderer = inject(Renderer2);
     contextMenu = inject(ContextMenu);
 
-    @Input() get visible(): boolean {
-        return this._visible;
-    }
-    set visible(value: boolean) {
-        this._visible = value;
+    readonly visible = input<boolean>(false);
 
-        if (this._visible || this.root) {
-            this.render.set(true);
-        }
-    }
+    readonly items = input<any[]>(undefined as any);
 
-    @Input() items: any[];
+    readonly itemTemplate = input<TemplateRef<ContextMenuItemTemplateContext> | undefined>(undefined);
 
-    @Input() itemTemplate: TemplateRef<ContextMenuItemTemplateContext> | undefined;
+    readonly root = input<boolean | undefined, unknown>(false, { transform: booleanAttribute });
 
-    @Input({ transform: booleanAttribute }) root: boolean | undefined = false;
+    readonly autoZIndex = input<boolean, unknown>(true, { transform: booleanAttribute });
 
-    @Input({ transform: booleanAttribute }) autoZIndex: boolean = true;
+    readonly baseZIndex = input<number, unknown>(0, { transform: numberAttribute });
 
-    @Input({ transform: numberAttribute }) baseZIndex: number = 0;
+    readonly popup = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    @Input({ transform: booleanAttribute }) popup: boolean | undefined;
+    readonly menuId = input<string | undefined>(undefined);
 
-    @Input() menuId: string | undefined;
+    readonly ariaLabel = input<string | undefined>(undefined);
 
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabelledBy = input<string | undefined>(undefined);
 
-    @Input() ariaLabelledBy: string | undefined;
+    readonly level = input<number, unknown>(0, { transform: numberAttribute });
 
-    @Input({ transform: numberAttribute }) level: number = 0;
+    readonly focusedItemId = input<string | undefined>(undefined);
 
-    @Input() focusedItemId: string | undefined;
+    readonly activeItemPath = input<any[]>(undefined as any);
 
-    @Input() activeItemPath: any[];
+    readonly motionOptions = input<MotionOptions[] | undefined>(undefined);
 
-    @Input() motionOptions: MotionOptions[] | undefined;
-
-    @Input({ transform: numberAttribute }) tabindex: number = 0;
+    readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
 
     readonly itemClick = output<any>();
 
@@ -311,7 +300,10 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
 
     readonly sublistViewChild = viewChild<ElementRef>('sublist');
 
-    render = signal<boolean>(false);
+    render = linkedSignal<{ visible: boolean; root: boolean | undefined }, boolean>({
+        source: () => ({ visible: this.visible(), root: this.root() }),
+        computation: (source, previous) => source.visible || !!source.root || (previous?.value ?? false)
+    });
 
     hostName = 'ContextMenu';
 
@@ -319,18 +311,14 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
 
     $pcContextMenu: ContextMenu | undefined = inject(CONTEXTMENU_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
 
-    $pcContextMenuSub: ContextMenuSub | undefined = inject(CONTEXTMENUSUB_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
-    _visible: boolean = false;
-
     constructor() {
         super();
 
-        this.contextMenu.handleSubmenuAfterLeave = () => {
-            if (this.root) {
+        this.contextMenu.handleSubmenuAfterLeave.set(() => {
+            if (this.root()) {
                 this.onAfterLeave();
             }
-        };
+        });
     }
 
     getItemProp(processedItem: any, name: string, params: any | null = null): any {
@@ -338,7 +326,7 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
     }
 
     getItemId(processedItem: any): string {
-        return processedItem.item && processedItem.item?.id ? processedItem.item.id : `${this.menuId}_${processedItem.key}`;
+        return processedItem.item && processedItem.item?.id ? processedItem.item.id : `${this.menuId()}_${processedItem.key}`;
     }
 
     getItemKey(processedItem: any): string {
@@ -350,11 +338,17 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
     }
 
     getAriaSetSize() {
-        return this.items.filter((processedItem) => this.isItemVisible(processedItem) && !this.getItemProp(processedItem, 'separator')).length;
+        return this.items().filter((processedItem) => this.isItemVisible(processedItem) && !this.getItemProp(processedItem, 'separator')).length;
     }
 
     getAriaPosInset(index: number) {
-        return index - this.items.slice(0, index).filter((processedItem) => this.isItemVisible(processedItem) && this.getItemProp(processedItem, 'separator')).length + 1;
+        return (
+            index -
+            this.items()
+                .slice(0, index)
+                .filter((processedItem) => this.isItemVisible(processedItem) && this.getItemProp(processedItem, 'separator')).length +
+            1
+        );
     }
 
     isItemVisible(processedItem: any): boolean {
@@ -362,8 +356,10 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
     }
 
     isItemActive(processedItem: any): boolean | undefined {
-        if (this.activeItemPath) {
-            return this.activeItemPath.some((path) => path.key === processedItem.key);
+        const activeItemPath = this.activeItemPath();
+
+        if (activeItemPath) {
+            return activeItemPath.some((path) => path.key === processedItem.key);
         }
     }
 
@@ -372,7 +368,7 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
     }
 
     isItemFocused(processedItem: any): boolean {
-        return this.focusedItemId === this.getItemId(processedItem);
+        return this.focusedItemId() === this.getItemId(processedItem);
     }
 
     isItemGroup(processedItem: any): boolean {
@@ -436,16 +432,15 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
  */
 @Component({
     selector: 'p-contextMenu, p-contextmenu, p-context-menu',
-    standalone: true,
     imports: [CommonModule, ContextMenuSub, RouterModule, TooltipModule, BadgeModule, SharedModule, BindModule, MotionModule],
     template: `
         @if (render()) {
             <div
                 #container
-                [attr.id]="id"
-                [class]="cn(cx('root'), styleClass)"
+                [attr.id]="$id()"
+                [class]="cn(cx('root'), styleClass())"
                 [style]="sx('root')"
-                [ngStyle]="style"
+                [ngStyle]="style()"
                 [pBind]="ptm('root')"
                 [pMotion]="visible()"
                 [pMotionName]="'p-anchored-overlay'"
@@ -459,14 +454,14 @@ export class ContextMenuSub extends BaseComponent<ContextMenuPassThrough> implem
                     #rootmenu
                     [root]="true"
                     [items]="processedItems"
-                    [itemTemplate]="itemTemplate() || _itemTemplate"
-                    [menuId]="id"
-                    [ariaLabel]="ariaLabel"
-                    [ariaLabelledBy]="ariaLabelledBy"
-                    [baseZIndex]="baseZIndex"
-                    [autoZIndex]="autoZIndex"
+                    [itemTemplate]="itemTemplate() || _itemTemplate()"
+                    [menuId]="$id()"
+                    [ariaLabel]="ariaLabel()"
+                    [ariaLabelledBy]="ariaLabelledBy()"
+                    [baseZIndex]="baseZIndex()"
+                    [autoZIndex]="autoZIndex()"
                     [visible]="submenuVisible()"
-                    [focusedItemId]="focused ? focusedItemId : undefined"
+                    [focusedItemId]="focused() ? focusedItemId() : undefined"
                     [activeItemPath]="activeItemPath()"
                     (itemClick)="onItemClick($event)"
                     (menuFocus)="onMenuFocus($event)"
@@ -493,73 +488,71 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
      * An array of menuitems.
      * @group Props
      */
-    @Input() set model(value: MenuItem[] | undefined) {
-        this._model = value;
-        this._processedItems = this.createProcessedItems(this._model || []);
-    }
-    get model(): MenuItem[] | undefined {
-        return this._model;
-    }
+    readonly model = input<MenuItem[] | undefined>(undefined);
     /**
      * Event for which the menu must be displayed.
      * @group Props
      */
-    @Input() triggerEvent: string = 'contextmenu';
+    readonly triggerEvent = input<string>('contextmenu');
     /**
      * Local template variable name of the element to attach the context menu.
      * @group Props
      */
-    @Input() target: HTMLElement | string | null | undefined;
+    readonly target = input<HTMLElement | string | null | undefined>(undefined);
+
+    _target = linkedSignal<HTMLElement | string | null | undefined>(() => this.target());
     /**
      * Attaches the menu to document instead of a particular item.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) global: boolean;
+    readonly global = input<boolean, unknown>(undefined as any, { transform: booleanAttribute });
     /**
      * Inline style of the component.
      * @group Props
      */
-    @Input() style: { [klass: string]: any } | null | undefined;
+    readonly style = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the component.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    readonly styleClass = input<string | undefined>(undefined);
     /**
      * Whether to automatically manage layering.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) autoZIndex: boolean = true;
+    readonly autoZIndex = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Base zIndex value to use in layering.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) baseZIndex: number = 0;
+    readonly baseZIndex = input<number, unknown>(0, { transform: numberAttribute });
     /**
      * Current id state as a string.
      * @group Props
      */
-    @Input() id: string | undefined;
+    readonly id = input<string | undefined>(undefined);
+
+    $id = computed(() => this.id() || this.generatedId);
     /**
      * The breakpoint to define the maximum width boundary.
      * @group Props
      */
-    @Input() breakpoint: string = '960px';
+    readonly breakpoint = input<string>('960px');
     /**
      * Defines a string value that labels an interactive element.
      * @group Props
      */
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>(undefined);
     /**
      * Identifier of the underlying input element.
      * @group Props
      */
-    @Input() ariaLabelledBy: string | undefined;
+    readonly ariaLabelledBy = input<string | undefined>(undefined);
     /**
      * Press delay in touch devices as miliseconds.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) pressDelay: number | undefined = 500;
+    readonly pressDelay = input<number | undefined, unknown>(500, { transform: numberAttribute });
     /**
      * Target element to attach the overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
      * @defaultValue 'self'
@@ -591,31 +584,29 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     readonly rootmenu = viewChild<ContextMenuSub>('rootmenu');
 
-    container: HTMLElement | null | undefined;
+    container = signal<HTMLElement | null | undefined>(undefined);
 
-    handleSubmenuAfterLeave: (() => void) | null = null;
+    handleSubmenuAfterLeave = signal<(() => void) | null>(null);
 
-    outsideClickListener: VoidListener;
+    resizeListener = signal<VoidListener>(undefined);
 
-    resizeListener: VoidListener;
+    triggerEventListener = signal<VoidListener>(undefined);
 
-    triggerEventListener: VoidListener;
+    documentClickListener = signal<VoidListener>(undefined);
 
-    documentClickListener: VoidListener;
+    documentTriggerListener = signal<VoidListener>(undefined);
 
-    documentTriggerListener: VoidListener;
+    touchEndListener = signal<VoidListener>(undefined);
 
-    touchEndListener: VoidListener;
+    pageX = signal<number>(undefined as any);
 
-    pageX: number;
-
-    pageY: number;
+    pageY = signal<number>(undefined as any);
 
     visible = signal(false);
 
     render = signal<boolean>(false);
 
-    focused: boolean = false;
+    focused = signal<boolean>(false);
 
     activeItemPath = signal<any>([]);
 
@@ -625,21 +616,21 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     $appendTo = computed(() => this.appendTo() || this.config.overlayAppendTo());
 
-    searchValue: string = '';
+    searchValue = signal<string>('');
 
-    searchTimeout: any;
+    searchTimeout = signal<any>(undefined);
 
-    _processedItems: any[];
+    _processedItems = computed<any[]>(() => this.createProcessedItems(this.model() || []));
 
-    _model: MenuItem[] | undefined;
+    private generatedId = uuid('pn_id_');
 
-    pressTimer: any;
+    pressTimer = signal<any>(undefined);
 
     hideCallback: any;
 
-    private matchMediaListener: (() => void) | null;
+    private matchMediaListener = signal<(() => void) | null>(null);
 
-    private query: MediaQueryList;
+    private query = signal<MediaQueryList>(undefined as any);
 
     public queryMatches = signal<boolean>(false);
 
@@ -652,16 +643,15 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     get processedItems() {
-        if (!this._processedItems || !this._processedItems.length) {
-            this._processedItems = this.createProcessedItems(this.model || []);
-        }
-        return this._processedItems;
+        const processedItems = this._processedItems();
+
+        return processedItems && processedItems.length ? processedItems : this.createProcessedItems(this.model() || []);
     }
 
-    get focusedItemId() {
+    focusedItemId = computed(() => {
         const focusedItem = this.focusedItemInfo();
-        return focusedItem.item && focusedItem.item?.id ? focusedItem.item.id : focusedItem.index !== -1 ? `${this.id}${isNotEmpty(focusedItem.parentKey) ? '_' + focusedItem.parentKey : ''}_${focusedItem.index}` : null;
-    }
+        return focusedItem.item && focusedItem.item?.id ? focusedItem.item.id : focusedItem.index !== -1 ? `${this.$id()}${isNotEmpty(focusedItem.parentKey) ? '_' + focusedItem.parentKey : ''}_${focusedItem.index}` : null;
+    });
 
     constructor() {
         super();
@@ -677,7 +667,6 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     onInit() {
-        this.id = this.id || uuid('pn_id_');
         this.bindMatchMediaListener();
         this.bindTriggerEventListener();
     }
@@ -688,24 +677,28 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     bindTriggerEventListener() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.triggerEventListener) {
+            if (!this.triggerEventListener()) {
                 if (!this.isMobile()) {
-                    if (this.global) {
-                        this.triggerEventListener = this.renderer.listen(this.document, this.triggerEvent, (event) => {
-                            this.show(event);
-                        });
-                    } else if (this.target) {
-                        this.triggerEventListener = this.renderer.listen(this.target, this.triggerEvent, (event) => {
-                            this.show(event);
-                        });
+                    if (this.global()) {
+                        this.triggerEventListener.set(
+                            this.renderer.listen(this.document, this.triggerEvent(), (event) => {
+                                this.show(event);
+                            })
+                        );
+                    } else if (this._target()) {
+                        this.triggerEventListener.set(
+                            this.renderer.listen(this._target(), this.triggerEvent(), (event) => {
+                                this.show(event);
+                            })
+                        );
                     }
                 } else {
-                    if (this.global) {
-                        this.triggerEventListener = this.renderer.listen(this.document, 'touchstart', this.onTouchStart.bind(this));
-                        this.touchEndListener = this.renderer.listen(this.document, 'touchend', this.onTouchEnd.bind(this));
-                    } else if (this.target) {
-                        this.triggerEventListener = this.renderer.listen(this.target, 'touchstart', this.onTouchStart.bind(this));
-                        this.touchEndListener = this.renderer.listen(this.target, 'touchend', this.onTouchEnd.bind(this));
+                    if (this.global()) {
+                        this.triggerEventListener.set(this.renderer.listen(this.document, 'touchstart', this.onTouchStart.bind(this)));
+                        this.touchEndListener.set(this.renderer.listen(this.document, 'touchend', this.onTouchEnd.bind(this)));
+                    } else if (this._target()) {
+                        this.triggerEventListener.set(this.renderer.listen(this._target(), 'touchstart', this.onTouchStart.bind(this)));
+                        this.touchEndListener.set(this.renderer.listen(this._target(), 'touchend', this.onTouchEnd.bind(this)));
                     }
                 }
             }
@@ -714,19 +707,23 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     bindGlobalListeners() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.documentClickListener) {
+            if (!this.documentClickListener()) {
                 const documentTarget: any = this.el ? this.el.nativeElement.ownerDocument : 'document';
 
-                this.documentClickListener = this.renderer.listen(documentTarget, 'click', (event) => {
-                    if (this.container?.offsetParent && this.isOutsideClicked(event) && !event.ctrlKey && event.button !== 2) {
-                        this.hide();
-                    }
-                });
+                this.documentClickListener.set(
+                    this.renderer.listen(documentTarget, 'click', (event) => {
+                        if (this.container()?.offsetParent && this.isOutsideClicked(event) && !event.ctrlKey && event.button !== 2) {
+                            this.hide();
+                        }
+                    })
+                );
             }
-            if (!this.resizeListener) {
-                this.resizeListener = this.renderer.listen(this.document.defaultView, 'resize', (event) => {
-                    this.hide();
-                });
+            if (!this.resizeListener()) {
+                this.resizeListener.set(
+                    this.renderer.listen(this.document.defaultView, 'resize', (event) => {
+                        this.hide();
+                    })
+                );
             }
         }
     }
@@ -744,25 +741,19 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    _submenuIconTemplate: TemplateRef<ContextMenuSubmenuIconTemplateContext> | undefined;
+    _submenuIconTemplate = computed<TemplateRef<ContextMenuSubmenuIconTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => item.getType() === 'submenuicon')
+                .at(-1)?.template
+    );
 
-    _itemTemplate: TemplateRef<ContextMenuItemTemplateContext> | undefined;
-
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'submenuicon':
-                    this._submenuIconTemplate = item.template;
-                    break;
-                case 'item':
-                    this._itemTemplate = item.template;
-                    break;
-                default:
-                    this._itemTemplate = item.template;
-                    break;
-            }
-        });
-    }
+    _itemTemplate = computed<TemplateRef<ContextMenuItemTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => item.getType() !== 'submenuicon')
+                .at(-1)?.template
+    );
 
     getPTOptions(key: string, item: any, index: number, id: string) {
         return this.ptm(key, {
@@ -803,26 +794,28 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     bindMatchMediaListener() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.matchMediaListener) {
-                const query = window.matchMedia(`(max-width: ${this.breakpoint})`);
+            if (!this.matchMediaListener()) {
+                const query = window.matchMedia(`(max-width: ${this.breakpoint()})`);
 
-                this.query = query;
+                this.query.set(query);
                 this.queryMatches.set(query.matches);
 
-                this.matchMediaListener = () => {
+                const matchMediaListener = () => {
                     this.queryMatches.set(query.matches);
-                    this.cd.markForCheck();
                 };
 
-                query.addEventListener('change', this.matchMediaListener);
+                this.matchMediaListener.set(matchMediaListener);
+                query.addEventListener('change', matchMediaListener);
             }
         }
     }
 
     unbindMatchMediaListener() {
-        if (this.matchMediaListener) {
-            this.query.removeEventListener('change', this.matchMediaListener);
-            this.matchMediaListener = null;
+        const matchMediaListener = this.matchMediaListener();
+
+        if (matchMediaListener) {
+            this.query().removeEventListener('change', matchMediaListener);
+            this.matchMediaListener.set(null);
         }
     }
 
@@ -863,7 +856,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     isItemMatched(processedItem: any): boolean {
-        return this.isValidItem(processedItem) && this.getProccessedItemLabel(processedItem).toLocaleLowerCase().startsWith(this.searchValue.toLocaleLowerCase());
+        return this.isValidItem(processedItem) && this.getProccessedItemLabel(processedItem).toLocaleLowerCase().startsWith(this.searchValue().toLocaleLowerCase());
     }
 
     isProccessedItemGroup(processedItem: any): boolean {
@@ -966,7 +959,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         if (grouped) {
             this.onItemChange({ originalEvent: event, processedItem });
             this.focusedItemInfo.set({ index: -1, parentKey: processedItem.key, item: processedItem.item });
-            this.searchValue = '';
+            this.searchValue.set('');
             this.onArrowDownKey(event);
         }
 
@@ -1002,7 +995,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
         if (!root) {
             this.focusedItemInfo.set({ index: -1, parentKey: parentItem ? parentItem.parentKey : '', item: processedItem ? processedItem.item : focusedItemInfo.item });
-            this.searchValue = '';
+            this.searchValue.set('');
             this.onArrowDownKey(event);
         }
 
@@ -1051,7 +1044,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     onEnterKey(event: KeyboardEvent) {
         if (this.focusedItemInfo().index !== -1) {
-            const element = <any>findSingle(this.rootmenu()?.el?.nativeElement, `li[id="${`${this.focusedItemId}`}"]`);
+            const element = <any>findSingle(this.rootmenu()?.el?.nativeElement, `li[id="${`${this.focusedItemId()}`}"]`);
             const anchorElement = element && (<any>findSingle(element, '[data-pc-section="itemlink"]') || findSingle(element, 'a,button'));
 
             anchorElement ? anchorElement.click() : element && element.click();
@@ -1091,24 +1084,24 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     onMenuFocus(event: any) {
-        this.focused = true;
+        this.focused.set(true);
         const focusedItemInfo = this.focusedItemInfo().index !== -1 ? this.focusedItemInfo() : { index: -1, level: 0, parentKey: '', item: null };
 
         this.focusedItemInfo.set(focusedItemInfo);
     }
 
     onMenuBlur(event: any) {
-        this.focused = false;
+        this.focused.set(false);
         this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '', item: null });
-        this.searchValue = '';
+        this.searchValue.set('');
     }
 
     onBeforeEnter(event: MotionEvent) {
-        this.container = event.element as HTMLElement;
+        this.container.set(event.element as HTMLElement);
         this.appendOverlay();
         this.moveOnTop();
         this.position();
-        this.$attrSelector && this.container?.setAttribute(this.$attrSelector, '');
+        this.$attrSelector && this.container()?.setAttribute(this.$attrSelector, '');
     }
 
     onAfterEnter() {
@@ -1119,29 +1112,29 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     onAfterLeave() {
         this.restoreOverlayAppend();
         this.onOverlayHide();
-        this.handleSubmenuAfterLeave?.();
+        this.handleSubmenuAfterLeave()?.();
         this.render.set(false);
     }
 
     appendOverlay() {
         if (this.$appendTo() && this.$appendTo() !== 'self') {
             if (this.$appendTo() === 'body') {
-                appendChild(this.document.body, this.container!);
+                appendChild(this.document.body, this.container()!);
             } else {
-                appendChild(this.$appendTo(), this.container!);
+                appendChild(this.$appendTo(), this.container()!);
             }
         }
     }
 
     restoreOverlayAppend() {
-        if (this.container && this.$appendTo() !== 'self') {
-            this.el.nativeElement.appendChild(this.container!);
+        if (this.container() && this.$appendTo() !== 'self') {
+            this.el.nativeElement.appendChild(this.container()!);
         }
     }
 
     moveOnTop() {
-        if (this.autoZIndex && this.container) {
-            ZIndexUtils.set('menu', this.container, this.baseZIndex + this.config.zIndex.menu);
+        if (this.autoZIndex() && this.container()) {
+            ZIndexUtils.set('menu', this.container(), this.baseZIndex() + this.config.zIndex.menu);
         }
     }
 
@@ -1149,24 +1142,26 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         this.unbindGlobalListeners();
 
         if (!(this.cd as ViewRef).destroyed) {
-            this.target = null;
+            this._target.set(null);
         }
 
-        if (this.container && this.autoZIndex) {
-            ZIndexUtils.clear(this.container);
+        if (this.container() && this.autoZIndex()) {
+            ZIndexUtils.clear(this.container());
         }
 
-        this.container = null;
+        this.container.set(null);
     }
 
     onTouchStart(event: MouseEvent) {
-        this.pressTimer = setTimeout(() => {
-            this.show(event);
-        }, this.pressDelay);
+        this.pressTimer.set(
+            setTimeout(() => {
+                this.show(event);
+            }, this.pressDelay())
+        );
     }
 
     onTouchEnd() {
-        clearTimeout(this.pressTimer);
+        clearTimeout(this.pressTimer());
     }
 
     hide() {
@@ -1187,8 +1182,8 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '', item: null });
         focus(this.rootmenu()?.sublistViewChild()?.nativeElement);
 
-        this.pageX = event.pageX;
-        this.pageY = event.pageY;
+        this.pageX.set(event.pageX);
+        this.pageY.set(event.pageY);
 
         this.onShow.emit();
         this.visible() ? this.position() : this.visible.set(true);
@@ -1200,12 +1195,13 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     position() {
-        if (!this.document.scrollingElement || !this.container) return;
+        if (!this.document.scrollingElement || !this.container()) return;
 
-        let left = this.pageX + 1;
-        let top = this.pageY + 1;
-        let width = this.container.offsetParent ? this.container.offsetWidth : getHiddenElementOuterWidth(this.container);
-        let height = this.container.offsetParent ? this.container.offsetHeight : getHiddenElementOuterHeight(this.container);
+        const container = this.container() as HTMLElement;
+        let left = this.pageX() + 1;
+        let top = this.pageY() + 1;
+        let width = container.offsetParent ? container.offsetWidth : getHiddenElementOuterWidth(container);
+        let height = container.offsetParent ? container.offsetHeight : getHiddenElementOuterHeight(container);
         let viewport = getViewport();
 
         //flip
@@ -1228,12 +1224,12 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
             top = this.document.scrollingElement.scrollTop;
         }
 
-        this.container.style.left = left + 'px';
-        this.container.style.top = top + 'px';
+        container.style.left = left + 'px';
+        container.style.top = top + 'px';
     }
 
     searchItems(event: any, char: string) {
-        this.searchValue = (this.searchValue || '') + char;
+        this.searchValue.set((this.searchValue() || '') + char);
 
         let itemIndex = -1;
         let matched = false;
@@ -1257,14 +1253,16 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
             this.changeFocusedItemIndex(event, itemIndex);
         }
 
-        if (this.searchTimeout) {
-            clearTimeout(this.searchTimeout);
+        if (this.searchTimeout()) {
+            clearTimeout(this.searchTimeout());
         }
 
-        this.searchTimeout = setTimeout(() => {
-            this.searchValue = '';
-            this.searchTimeout = null;
-        }, 500);
+        this.searchTimeout.set(
+            setTimeout(() => {
+                this.searchValue.set('');
+                this.searchTimeout.set(null);
+            }, 500)
+        );
 
         return matched;
     }
@@ -1318,7 +1316,7 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
     }
 
     scrollInView(index: number = -1) {
-        const id = index !== -1 ? `${this.id}_${index}` : this.focusedItemId;
+        const id = index !== -1 ? `${this.$id()}_${index}` : this.focusedItemId();
         const element = findSingle(this.rootmenu()?.el?.nativeElement, `li[id="${id}"]`);
 
         if (element) {
@@ -1328,51 +1326,53 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
 
     bindResizeListener() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.resizeListener) {
-                this.resizeListener = this.renderer.listen(this.document.defaultView, 'resize', (event) => {
-                    this.hide();
-                });
+            if (!this.resizeListener()) {
+                this.resizeListener.set(
+                    this.renderer.listen(this.document.defaultView, 'resize', (event) => {
+                        this.hide();
+                    })
+                );
             }
         }
     }
 
     isOutsideClicked(event: Event) {
-        return !(this.container?.isSameNode(event.target as Node) || this.container?.contains(event.target as Node));
+        return !(this.container()?.isSameNode(event.target as Node) || this.container()?.contains(event.target as Node));
     }
 
     unbindResizeListener() {
-        if (this.resizeListener) {
-            this.resizeListener();
-            this.resizeListener = null;
+        if (this.resizeListener()) {
+            this.resizeListener()?.();
+            this.resizeListener.set(null);
         }
     }
 
     unbindGlobalListeners() {
-        if (this.documentClickListener) {
-            this.documentClickListener();
-            this.documentClickListener = null;
+        if (this.documentClickListener()) {
+            this.documentClickListener()?.();
+            this.documentClickListener.set(null);
         }
 
-        if (this.documentTriggerListener) {
-            this.documentTriggerListener();
-            this.documentTriggerListener = null;
+        if (this.documentTriggerListener()) {
+            this.documentTriggerListener()?.();
+            this.documentTriggerListener.set(null);
         }
 
-        if (this.resizeListener) {
-            this.resizeListener();
-            this.resizeListener = null;
+        if (this.resizeListener()) {
+            this.resizeListener()?.();
+            this.resizeListener.set(null);
         }
 
-        if (this.touchEndListener) {
-            this.touchEndListener();
-            this.touchEndListener = null;
+        if (this.touchEndListener()) {
+            this.touchEndListener()?.();
+            this.touchEndListener.set(null);
         }
     }
 
     unbindTriggerEventListener() {
-        if (this.triggerEventListener) {
-            this.triggerEventListener();
-            this.triggerEventListener = null;
+        if (this.triggerEventListener()) {
+            this.triggerEventListener()?.();
+            this.triggerEventListener.set(null);
         }
     }
 

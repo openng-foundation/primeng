@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-cascadeselect', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-cascadeselect [(ngModel)]="value" [options]="countries" styleClass="w-56"></p-cascadeselect>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-cascadeselect [(ngModel)]="value" [options]="countries" class="w-56"></p-cascadeselect>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-cascadeSelect, leaving panelStyleClass alone', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-cascadeSelect [options]="countries" [styleClass]="myClass" panelStyleClass="my-panel"></p-cascadeSelect>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-cascadeSelect [options]="countries" [class]="myClass" panelStyleClass="my-panel"></p-cascadeSelect>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-cascade-select', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-cascade-select class="mb-8" styleClass="w-56" [options]="countries"></p-cascade-select>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-cascade-select class="mb-8 w-56" [options]="countries"></p-cascade-select>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

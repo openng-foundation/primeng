@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-menubar', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-menubar [model]="items" styleClass="w-full"></p-menubar>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-menubar [model]="items" class="w-full"></p-menubar>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-menubar, but not on p-menubarSub', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-menubar [model]="items" [styleClass]="myClass"></p-menubar>\n<p-menubarSub styleClass="keep"></p-menubarSub>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-menubar [model]="items" [class]="myClass"></p-menubar>\n<p-menubarSub styleClass="keep"></p-menubarSub>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-menubar', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-menubar class="mb-8" styleClass="w-full" [model]="items"></p-menubar>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-menubar class="mb-8 w-full" [model]="items"></p-menubar>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

@@ -1784,3 +1784,123 @@ describe('Dialog', () => {
         });
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-dialog [(visible)]="outerVisible" [modal]="true" header="Outer">
+            <p>Outer content</p>
+        </p-dialog>
+        @if (innerRendered) {
+            <p-dialog [(visible)]="innerVisible" [modal]="true" [maximizable]="true" header="Inner">
+                <p>Inner content</p>
+            </p-dialog>
+        }
+    `
+})
+class TestNestedModalDialogComponent {
+    outerVisible = false;
+    innerVisible = false;
+    innerRendered = true;
+}
+
+describe('Dialog nested modal scroll lock', () => {
+    let fixture: ComponentFixture<TestNestedModalDialogComponent>;
+    let component: TestNestedModalDialogComponent;
+
+    const isScrollLocked = () => document.body.classList.contains('p-overflow-hidden');
+
+    const update = async (changes: Partial<TestNestedModalDialogComponent>) => {
+        Object.assign(component, changes);
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        // Wait for the enter or leave motion to end.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [Dialog],
+            declarations: [TestNestedModalDialogComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestNestedModalDialogComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+
+        await update({ outerVisible: true });
+        await update({ innerVisible: true });
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+        document.body.classList.remove('p-overflow-hidden');
+    });
+
+    it('should lock the scroll while both dialogs are open', () => {
+        expect(isScrollLocked()).toBe(true);
+    });
+
+    it('should keep the scroll locked when the nested dialog is closed', async () => {
+        await update({ innerVisible: false });
+
+        expect(isScrollLocked()).toBe(true);
+    });
+
+    it('should keep the scroll locked when the nested dialog is destroyed', async () => {
+        await update({ innerRendered: false });
+
+        expect(isScrollLocked()).toBe(true);
+    });
+
+    it('should keep the scroll locked when a maximized nested dialog is closed', async () => {
+        const dialogs = fixture.debugElement.queryAll(By.directive(Dialog));
+        dialogs[1].componentInstance.maximize();
+        await update({ innerVisible: false });
+
+        expect(isScrollLocked()).toBe(true);
+    });
+
+    it('should unlock the scroll once the last dialog is closed', async () => {
+        await update({ innerVisible: false });
+        await update({ outerVisible: false });
+
+        expect(isScrollLocked()).toBe(false);
+    });
+
+    it('should unlock the scroll when both dialogs are closed at the same time', async () => {
+        await update({ outerVisible: false, innerVisible: false });
+
+        expect(isScrollLocked()).toBe(false);
+    });
+
+    it('should unlock the scroll when both dialogs finish leaving before the view is updated', () => {
+        const [outer, inner] = fixture.debugElement.queryAll(By.directive(Dialog)).map((dialog) => dialog.componentInstance as Dialog);
+
+        // Both masks are still in the DOM here, as when two leave motions end in the same frame.
+        inner.onContainerDestroy();
+        expect(isScrollLocked()).toBe(true);
+
+        outer.onContainerDestroy();
+        expect(isScrollLocked()).toBe(false);
+    });
+
+    it('should unlock the scroll when both dialogs are destroyed at the same time', () => {
+        fixture.destroy();
+
+        expect(isScrollLocked()).toBe(false);
+    });
+
+    it('should unlock the scroll when the dialogs are closed outermost first', async () => {
+        await update({ outerVisible: false });
+        expect(isScrollLocked()).toBe(true);
+
+        await update({ innerVisible: false });
+        expect(isScrollLocked()).toBe(false);
+    });
+});

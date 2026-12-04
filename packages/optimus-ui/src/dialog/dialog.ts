@@ -44,6 +44,12 @@ import { DialogStyle } from './style/dialogstyle';
 const DIALOG_INSTANCE = new InjectionToken<Dialog>('DIALOG_INSTANCE');
 
 /**
+ * Dialogs that currently block the scroll of the page. The scroll is released when the last one stops blocking it,
+ * which does not depend on when the masks of the other dialogs are removed from the DOM.
+ */
+const scrollBlockers = new Set<Dialog>();
+
+/**
  * Dialog is a container to display content in an overlay window.
  * @group Components
  */
@@ -777,6 +783,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
 
         if (this.modal) {
+            scrollBlockers.add(this);
             blockBodyScroll();
         }
     }
@@ -787,10 +794,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
                 this.unbindMaskClickListener();
             }
 
-            // for nested dialogs w/modal
-            const scrollBlockers = document.querySelectorAll('[data-p-scrollblocker-active="true"]');
-
-            if (this.modal && scrollBlockers && scrollBlockers.length == 1) {
+            if (this.modal && this.releaseScrollBlock()) {
                 unblockBodyScroll();
             }
 
@@ -800,13 +804,24 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         }
     }
 
+    /**
+     * Stops this dialog from blocking the scroll of the page.
+     * @returns Whether the scroll can be released, i.e. no other dialog blocks it, as with nested dialogs.
+     */
+    private releaseScrollBlock(): boolean {
+        scrollBlockers.delete(this);
+
+        return scrollBlockers.size === 0;
+    }
+
     maximize() {
         this.maximized = !this.maximized;
 
         if (!this.modal && !this.blockScroll) {
             if (this.maximized) {
+                scrollBlockers.add(this);
                 blockBodyScroll();
-            } else {
+            } else if (this.releaseScrollBlock()) {
                 unblockBodyScroll();
             }
         }
@@ -1155,9 +1170,14 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
         this.unbindGlobalListeners();
         this.dragging = false;
 
+        const scrollBlocked = !this.releaseScrollBlock();
+
         if (this.maximized) {
-            removeClass(this.document.body, 'p-overflow-hidden');
-            this.document.body.style.removeProperty('--scrollbar-width');
+            if (!scrollBlocked) {
+                removeClass(this.document.body, 'p-overflow-hidden');
+                this.document.body.style.removeProperty('--scrollbar-width');
+            }
+
             this.maximized = false;
         }
 
@@ -1165,7 +1185,7 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.disableModality();
         }
 
-        if (hasClass(this.document.body, 'p-overflow-hidden')) {
+        if (!scrollBlocked && hasClass(this.document.body, 'p-overflow-hidden')) {
             removeClass(this.document.body, 'p-overflow-hidden');
         }
 
@@ -1194,6 +1214,8 @@ export class Dialog extends BaseComponent<DialogPassThrough> implements OnInit, 
             this.restoreAppend();
             this.onContainerDestroy();
         }
+
+        scrollBlockers.delete(this);
 
         this.destroyStyle();
     }

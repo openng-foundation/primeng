@@ -30,7 +30,7 @@
     "devDependencies": {
         "@angular/ssr": "catalog:angular22",
         "@docsearch/css": "^5.0.3",
-        "@docsearch/js": "^3.3.4",
+        "@docsearch/js": "^5.2.0",
         "@openng/optimus-ui-themes": "workspace:*",
         "@angular/cdk": "catalog:angular22",
         "@stackblitz/sdk": "1.11.1",

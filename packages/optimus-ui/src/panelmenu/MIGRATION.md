@@ -48,7 +48,7 @@
 
     This depends on how the member is used, so it is not suited to an automated codemod.
 
-- **Changed**: `model`, `multiple` and `tabindex` are now signal inputs, and the `_submenuIconTemplate`, `_headerIconTemplate` and `_itemTemplate` template fields are now `computed()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. `collapseAll()` and the item helpers (`isItemActive()`, `getPanelId()`, …) are unchanged; panels are still expanded and collapsed by writing `expanded` on the model items.
+- **Changed**: `model`, `multiple` and `tabindex` are now signal inputs, and the `_submenuIconTemplate`, `_headerIconTemplate` and `_itemTemplate` template fields are now `computed()`s. Input bindings in templates are unchanged, but reading these members now requires a call, both from code and from a template that reads them through a reference to the component (`ref.member()` instead of `ref.member`), including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. `collapseAll()` and the item helpers (`isItemActive()`, `getPanelId()`, …) are unchanged; panels are still expanded and collapsed by writing `expanded` on the model items.
 
     **Before**
 

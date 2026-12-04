@@ -313,7 +313,6 @@ class TestResponsiveMegaMenuComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     template: '<div>Target Page</div>'
 })
 class TestTargetComponent {}
@@ -376,14 +375,14 @@ describe('MegaMenu', () => {
 
             const freshMegaMenu = freshFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
 
-            expect(freshMegaMenu.model).toBeUndefined();
-            expect(freshMegaMenu.orientation).toBe('horizontal');
-            expect(freshMegaMenu.breakpoint).toBe('960px');
-            expect(freshMegaMenu.scrollHeight).toBe('20rem');
-            expect(freshMegaMenu.disabled).toBe(false);
-            expect(freshMegaMenu.tabindex).toBe(0);
-            expect(freshMegaMenu.focused).toBe(false);
-            expect(freshMegaMenu.mobileActive).toBe(false);
+            expect(freshMegaMenu.model()).toBeUndefined();
+            expect(freshMegaMenu.orientation()).toBe('horizontal');
+            expect(freshMegaMenu.breakpoint()).toBe('960px');
+            expect(freshMegaMenu.scrollHeight()).toBe('20rem');
+            expect(freshMegaMenu.disabled()).toBe(false);
+            expect(freshMegaMenu.tabindex()).toBe(0);
+            expect(freshMegaMenu.focused()).toBe(false);
+            expect(freshMegaMenu.mobileActive()).toBe(false);
         });
 
         it('should accept custom values', async () => {
@@ -396,11 +395,11 @@ describe('MegaMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(megaMenuInstance.model).toBe(testModel);
-            expect(megaMenuInstance.orientation).toBe('vertical');
-            expect(megaMenuInstance.styleClass).toBe('custom-megamenu');
-            expect(megaMenuInstance.ariaLabel).toBe('Custom MegaMenu');
-            expect(megaMenuInstance.tabindex).toBe(1);
+            expect(megaMenuInstance.model()).toBe(testModel);
+            expect(megaMenuInstance.orientation()).toBe('vertical');
+            expect(megaMenuInstance.styleClass()).toBe('custom-megamenu');
+            expect(megaMenuInstance.ariaLabel()).toBe('Custom MegaMenu');
+            expect(megaMenuInstance.tabindex()).toBe(1);
         });
 
         it('should initialize with generated id', () => {
@@ -408,9 +407,9 @@ describe('MegaMenu', () => {
             const freshMegaMenu = freshFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
             freshFixture.detectChanges();
 
-            expect(freshMegaMenu.id).toBeTruthy();
-            expect(typeof freshMegaMenu.id).toBe('string');
-            expect(freshMegaMenu.id).toMatch(/^pn_id_/);
+            expect(freshMegaMenu.$id()).toBeTruthy();
+            expect(typeof freshMegaMenu.$id()).toBe('string');
+            expect(freshMegaMenu.$id()).toMatch(/^pn_id_/);
         });
 
         it('should initialize signal states', () => {
@@ -418,6 +417,13 @@ describe('MegaMenu', () => {
             expect(typeof megaMenuInstance.focusedItemInfo).toBe('function');
             expect(megaMenuInstance.activeItem()).toBeNull();
             expect(megaMenuInstance.focusedItemInfo().index).toBe(-1);
+        });
+
+        it('should render the real MegaMenu and use a generated id when none is bound', () => {
+            expect(megaMenuInstance).toBeInstanceOf(MegaMenu);
+            expect(megaMenuInstance.id()).toBeUndefined();
+            expect(megaMenuInstance.$id()).toMatch(/^pn_id_/);
+            expect(fixture.debugElement.query(By.directive(MegaMenu)).nativeElement.id).toBe(megaMenuInstance.$id());
         });
 
         it('should process model items on initialization', () => {
@@ -433,7 +439,7 @@ describe('MegaMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(megaMenuInstance.model).toBe(newModel);
+            expect(megaMenuInstance.model()).toBe(newModel);
             expect(megaMenuInstance.processedItems.length).toBe(1);
         });
 
@@ -442,7 +448,7 @@ describe('MegaMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(megaMenuInstance.orientation).toBe('vertical');
+            expect(megaMenuInstance.orientation()).toBe('vertical');
         });
 
         it('should update styling inputs', async () => {
@@ -452,9 +458,9 @@ describe('MegaMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(megaMenuInstance.styleClass).toBe('test-class');
-            expect(megaMenuInstance.breakpoint).toBe('768px');
-            expect(megaMenuInstance.scrollHeight).toBe('15rem');
+            expect(megaMenuInstance.styleClass()).toBe('test-class');
+            expect(megaMenuInstance.breakpoint()).toBe('768px');
+            expect(megaMenuInstance.scrollHeight()).toBe('15rem');
         });
 
         it('should update disabled and tabindex inputs', async () => {
@@ -463,8 +469,8 @@ describe('MegaMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(megaMenuInstance.disabled).toBe(true);
-            expect(megaMenuInstance.tabindex).toBe(2);
+            expect(megaMenuInstance.disabled()).toBe(true);
+            expect(megaMenuInstance.tabindex()).toBe(2);
         });
 
         it('should update aria inputs', async () => {
@@ -473,15 +479,15 @@ describe('MegaMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(megaMenuInstance.ariaLabel).toBe('Test MegaMenu');
-            expect(megaMenuInstance.ariaLabelledBy).toBe('megamenu-label');
+            expect(megaMenuInstance.ariaLabel()).toBe('Test MegaMenu');
+            expect(megaMenuInstance.ariaLabelledBy()).toBe('megamenu-label');
         });
 
         it('should update id input', async () => {
             component.id = 'custom-megamenu-id';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(megaMenuInstance.id).toBe('custom-megamenu-id');
+            expect(megaMenuInstance.$id()).toBe('custom-megamenu-id');
         });
     });
 
@@ -572,7 +578,7 @@ describe('MegaMenu', () => {
             component.orientation = 'horizontal';
             fixture.detectChanges();
 
-            expect(megaMenuInstance.orientation).toBe('horizontal');
+            expect(megaMenuInstance.orientation()).toBe('horizontal');
 
             const rootList = fixture.debugElement.query(By.css('ul[data-pc-section="rootlist"]'));
             expect(rootList.nativeElement.getAttribute('aria-orientation')).toBe('horizontal');
@@ -583,7 +589,7 @@ describe('MegaMenu', () => {
             verticalFixture.detectChanges();
 
             const verticalMegaMenu = verticalFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
-            expect(verticalMegaMenu.orientation).toBe('vertical');
+            expect(verticalMegaMenu.orientation()).toBe('vertical');
 
             const rootList = verticalFixture.debugElement.query(By.css('ul[data-pc-section="rootlist"]'));
             expect(rootList.nativeElement.getAttribute('aria-orientation')).toBe('vertical');
@@ -666,7 +672,7 @@ describe('MegaMenu', () => {
             const itemTemplateMegaMenu = itemTemplateFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
 
             expect(() => itemTemplateMegaMenu.ngAfterContentInit()).not.toThrow();
-            expect(itemTemplateMegaMenu.itemTemplate).toBeDefined();
+            expect(itemTemplateMegaMenu.itemTemplate()).toBeDefined();
 
             // Verify custom template content is rendered
             const customItems = itemTemplateFixture.debugElement.queryAll(By.css('.custom-item'));
@@ -694,9 +700,9 @@ describe('MegaMenu', () => {
             pTemplateMegaMenu.ngAfterContentInit();
 
             expect(pTemplateMegaMenu.templates).toBeDefined();
-            expect(pTemplateMegaMenu._startTemplate).toBeDefined();
-            expect(pTemplateMegaMenu._endTemplate).toBeDefined();
-            expect(pTemplateMegaMenu._buttonTemplate).toBeDefined();
+            expect(pTemplateMegaMenu._startTemplate()).toBeDefined();
+            expect(pTemplateMegaMenu._endTemplate()).toBeDefined();
+            expect(pTemplateMegaMenu._buttonTemplate()).toBeDefined();
         });
 
         it('should render start and end templates', () => {
@@ -730,7 +736,7 @@ describe('MegaMenu', () => {
 
             itemTemplateMegaMenu.ngAfterContentInit();
 
-            expect(itemTemplateMegaMenu.itemTemplate).toBeDefined();
+            expect(itemTemplateMegaMenu.itemTemplate()).toBeDefined();
         });
 
         it('should render different template types correctly', async () => {
@@ -749,13 +755,13 @@ describe('MegaMenu', () => {
             await itemTemplateFixture.whenStable();
 
             const itemTemplateMegaMenu = itemTemplateFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
-            expect(itemTemplateMegaMenu.itemTemplate).toBeDefined();
+            expect(itemTemplateMegaMenu.itemTemplate()).toBeDefined();
         });
     });
 
     describe('Keyboard Navigation Tests', () => {
         beforeEach(() => {
-            megaMenuInstance.focused = true;
+            megaMenuInstance.focused.set(true);
         });
 
         it('should handle arrow down key', () => {
@@ -864,31 +870,31 @@ describe('MegaMenu', () => {
 
             megaMenuInstance.onMenuFocus(focusEvent);
 
-            expect(megaMenuInstance.focused).toBe(true);
+            expect(megaMenuInstance.focused()).toBe(true);
             expect(megaMenuInstance.focusedItemInfo().index).toBeGreaterThanOrEqual(-1);
         });
 
         it('should handle blur events', () => {
             vi.useFakeTimers();
             const blurEvent = new FocusEvent('blur');
-            megaMenuInstance.focused = true;
+            megaMenuInstance.focused.set(true);
 
             megaMenuInstance.onMenuBlur(blurEvent);
             vi.advanceTimersByTime(10);
 
-            expect(megaMenuInstance.focused).toBe(false);
+            expect(megaMenuInstance.focused()).toBe(false);
             expect(megaMenuInstance.focusedItemInfo().index).toBe(-1);
-            expect(megaMenuInstance.searchValue).toBe('' as any);
-            expect(megaMenuInstance.dirty).toBe(false);
+            expect(megaMenuInstance.searchValue()).toBe('' as any);
+            expect(megaMenuInstance.dirty()).toBe(false);
             vi.useRealTimers();
         });
 
         it('should get focusedItemId correctly', () => {
             megaMenuInstance.focusedItemInfo.set({ index: -1, key: '', parentKey: '', item: null });
-            expect(megaMenuInstance.focusedItemId).toBeNull();
+            expect(megaMenuInstance.focusedItemId()).toBeNull();
 
             megaMenuInstance.focusedItemInfo.set({ index: 0, key: 'test_key', parentKey: '', item: null });
-            expect(megaMenuInstance.focusedItemId).toBeTruthy();
+            expect(megaMenuInstance.focusedItemId()).toBeTruthy();
         });
 
         it('should change focused item info', () => {
@@ -927,14 +933,14 @@ describe('MegaMenu', () => {
 
             const hostElement = freshFixture.debugElement.query(By.directive(MegaMenu)).nativeElement;
             expect(hostElement.getAttribute('id')).toBeTruthy();
-            expect(hostElement.getAttribute('id')).toBe(freshMegaMenu.id);
+            expect(hostElement.getAttribute('id')).toBe(freshMegaMenu.$id());
         });
 
         it('should have generated id on host element', () => {
             // MegaMenu sets id on the host element (p-megamenu), not on the ul element
             const hostElement = fixture.debugElement.query(By.directive(MegaMenu)).nativeElement;
             expect(hostElement.getAttribute('id')).toBeTruthy();
-            expect(hostElement.getAttribute('id')).toBe(megaMenuInstance.id);
+            expect(hostElement.getAttribute('id')).toBe(megaMenuInstance.$id());
         });
     });
 
@@ -973,7 +979,7 @@ describe('MegaMenu', () => {
         });
 
         it('should set aria-activedescendant when focused', () => {
-            megaMenuInstance.focused = true;
+            megaMenuInstance.focused.set(true);
             megaMenuInstance.focusedItemInfo.set({ index: 0, key: 'test_key', parentKey: '', item: null });
 
             fixture.detectChanges();
@@ -987,7 +993,7 @@ describe('MegaMenu', () => {
             }
 
             // Verify that the focused state is properly set regardless
-            expect(megaMenuInstance.focused).toBe(true);
+            expect(megaMenuInstance.focused()).toBe(true);
             expect(megaMenuInstance.focusedItemInfo()).toEqual({ index: 0, key: 'test_key', parentKey: '', item: null });
         });
 
@@ -997,7 +1003,7 @@ describe('MegaMenu', () => {
             await fixture.whenStable();
 
             // Check if ariaLabel is set on component instance
-            expect(megaMenuInstance.ariaLabel).toBe('Main Navigation Menu');
+            expect(megaMenuInstance.ariaLabel()).toBe('Main Navigation Menu');
 
             // The current implementation may not bind aria-label to ul element
             const listElement = fixture.debugElement.query(By.css('ul[data-pc-section="rootlist"]'));
@@ -1015,7 +1021,7 @@ describe('MegaMenu', () => {
             await fixture.whenStable();
 
             // Check if ariaLabelledBy is set on component instance
-            expect(megaMenuInstance.ariaLabelledBy).toBe('megamenu-heading');
+            expect(megaMenuInstance.ariaLabelledBy()).toBe('megamenu-heading');
 
             // The current implementation may not bind aria-labelledby to ul element
             const listElement = fixture.debugElement.query(By.css('ul[data-pc-section="rootlist"]'));
@@ -1117,7 +1123,7 @@ describe('MegaMenu', () => {
             responsiveFixture.detectChanges();
 
             const responsiveMegaMenu = responsiveFixture.debugElement.query(By.directive(MegaMenu)).componentInstance;
-            expect(responsiveMegaMenu.breakpoint).toBe('768px');
+            expect(responsiveMegaMenu.breakpoint()).toBe('768px');
         });
 
         it('should show menu button on mobile', () => {
@@ -1151,7 +1157,7 @@ describe('MegaMenu', () => {
             await dynamicFixture.whenStable();
 
             // Initially empty
-            expect(dynamicMegaMenu.model.length).toBe(0);
+            expect(dynamicMegaMenu.model().length).toBe(0);
 
             // Add items
             dynamicComponent.addItem({ label: 'Item 1', icon: 'pi pi-test' });
@@ -1159,23 +1165,23 @@ describe('MegaMenu', () => {
             dynamicFixture.changeDetectorRef.markForCheck();
             await dynamicFixture.whenStable();
 
-            expect(dynamicMegaMenu.model.length).toBe(2);
-            expect(dynamicMegaMenu.model[0].label).toBe('Item 1');
+            expect(dynamicMegaMenu.model().length).toBe(2);
+            expect(dynamicMegaMenu.model()[0].label).toBe('Item 1');
 
             // Remove item
             dynamicComponent.removeItem(0);
             dynamicFixture.changeDetectorRef.markForCheck();
             await dynamicFixture.whenStable();
 
-            expect(dynamicMegaMenu.model.length).toBe(1);
-            expect(dynamicMegaMenu.model[0].label).toBe('Item 2');
+            expect(dynamicMegaMenu.model().length).toBe(1);
+            expect(dynamicMegaMenu.model()[0].label).toBe('Item 2');
 
             // Clear all
             dynamicComponent.clearItems();
             dynamicFixture.changeDetectorRef.markForCheck();
             await dynamicFixture.whenStable();
 
-            expect(dynamicMegaMenu.model.length).toBe(0);
+            expect(dynamicMegaMenu.model().length).toBe(0);
         });
     });
 
@@ -1187,7 +1193,7 @@ describe('MegaMenu', () => {
             await fixture.whenStable();
 
             expect(() => fixture.changeDetectorRef.markForCheck()).not.toThrow();
-            expect(megaMenuInstance.model).toBeUndefined();
+            expect(megaMenuInstance.model()).toBeUndefined();
         });
 
         it('should handle items without icons', async () => {
@@ -1221,7 +1227,7 @@ describe('MegaMenu', () => {
         });
 
         it('should handle rapid show/hide calls', () => {
-            megaMenuInstance.mobileActive = false;
+            megaMenuInstance.mobileActive.set(false);
 
             // Rapid toggle
             megaMenuInstance.show();
@@ -1234,14 +1240,14 @@ describe('MegaMenu', () => {
 
         it('should handle search timeout correctly', async () => {
             vi.useFakeTimers();
-            megaMenuInstance.searchValue = '';
+            megaMenuInstance.searchValue.set('');
 
             megaMenuInstance.searchItems(new KeyboardEvent('keydown', { key: 'f' }), 'f');
-            expect(megaMenuInstance.searchValue).toBe('f');
+            expect(megaMenuInstance.searchValue()).toBe('f');
 
             vi.advanceTimersByTime(600); // Wait for search timeout
 
-            expect(megaMenuInstance.searchValue).toBe('' as any);
+            expect(megaMenuInstance.searchValue()).toBe('' as any);
             vi.useRealTimers();
         });
     });
@@ -1479,13 +1485,13 @@ describe('MegaMenu', () => {
                     button: ({ instance }) => {
                         return {
                             style: {
-                                'background-color': instance?.mobileActive ? 'yellow' : 'red'
+                                'background-color': instance?.mobileActive() ? 'yellow' : 'red'
                             }
                         };
                     }
                 });
                 megaMenuInstance.queryMatches.set(true);
-                megaMenuInstance.mobileActive = true;
+                megaMenuInstance.mobileActive.set(true);
                 fixture.detectChanges();
 
                 const buttonElement = fixture.debugElement.query(By.css('a[role="button"]'));
@@ -1749,7 +1755,6 @@ describe('MegaMenu', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [MegaMenu, SharedModule],
     template: `
         <p-megamenu [model]="model">

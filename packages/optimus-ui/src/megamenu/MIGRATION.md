@@ -1,0 +1,59 @@
+## Breaking change: `MegaMenu`
+
+- **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the host and the menu items is generated as before; read the effective value from `$id()`.
+
+    **Before**
+
+    ```ts
+    const menuId = megaMenu.id;
+    ```
+
+    **After**
+
+    ```ts
+    const menuId = megaMenu.$id();
+    ```
+
+    This depends on how the member is used, so it is not suited to an automated codemod.
+
+- **Removed**: `_model` property (the backing field of the `model` input; read `model()`), the `_menuIconTemplate` property (dead — assigned from a `pTemplate="menuicon"` but never rendered), and the `$pcMegaMenu` and `$pcMegaMenuSub` properties of `MegaMenuSub` (dead — nothing in the library read them; `MegaMenuSub` reaches its menu through `megaMenu`). The private `MEGAMENU_INSTANCE` and `MEGAMENU_SUB_INSTANCE` tokens were removed with them.
+
+    **Before**
+
+    ```ts
+    const items = megaMenu._model;
+    const menu = megaMenuSub.$pcMegaMenu;
+    ```
+
+    **After**
+
+    ```ts
+    const items = megaMenu.model();
+    const menu = megaMenuSub.megaMenu;
+    ```
+
+    Usages are rare and need manual judgment, so this is not suited to an automated codemod.
+
+- **Changed**: `model`, `styleClass`, `orientation`, `ariaLabel`, `ariaLabelledBy`, `breakpoint`, `scrollHeight`, `disabled` and `tabindex` are now signal inputs; `focusedItemId`, `_processedItems` and the `_startTemplate`, `_endTemplate`, `_submenuIconTemplate`, `_itemTemplate`, `_buttonTemplate` and `_buttonIconTemplate` template fields are now `computed()`s; and `mobileActive`, `focused`, `dirty`, `searchValue`, `searchTimeout`, `outsideClickListener` and `resizeListener` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. The `processedItems` and `visibleItems` getters and the public methods are unchanged.
+
+    **Before**
+
+    ```ts
+    const isOpen = megaMenu.mobileActive;
+    megaMenu.mobileActive = false;
+    ```
+
+    **After**
+
+    ```ts
+    const isOpen = megaMenu.mobileActive();
+    megaMenu.mobileActive.set(false);
+    ```
+
+    This depends on how each member is used, so it is not suited to an automated codemod.
+
+- **Changed**: the root pass-through attributes are refreshed from `afterEveryRender()` instead of `onAfterViewChecked()`, and the `pTemplate` templates are resolved by `computed()`s instead of `onAfterContentInit()`. Both hooks were removed from `MegaMenu`, and `onAfterViewChecked()` from `MegaMenuSub`.
+
+## Breaking change: `MegaMenuSub`
+
+- **Changed**: every input (`id`, `items`, `itemTemplate`, `menuId`, `ariaLabel`, `ariaLabelledBy`, `level`, `focusedItemId`, `disabled`, `orientation`, `activeItem`, `submenu`, `queryMatches`, `mobileActive`, `scrollHeight`, `tabindex` and `root`) is now a signal input. Reading them from code requires a call.

@@ -1,14 +1,15 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
+    computed,
     effect,
     ElementRef,
     forwardRef,
     inject,
-    InjectionToken,
-    Input,
+    input,
     NgModule,
     numberAttribute,
     signal,
@@ -33,21 +34,17 @@ import { MegaMenuItemTemplateContext, MegaMenuPassThrough } from '@openng/optimu
 import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { MegaMenuStyle } from './style/megamenustyle';
 
-const MEGAMENU_INSTANCE = new InjectionToken<MegaMenu>('MEGAMENU_INSTANCE');
-const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INSTANCE');
-
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'p-megaMenuSub, p-megamenu-sub, ul[pMegaMenuSub]',
-    standalone: true,
     imports: [CommonModule, RouterModule, Ripple, TooltipModule, AngleDownIcon, AngleRightIcon, BadgeModule, SharedModule, Bind],
     template: `
-        @if (submenu) {
-            <li [class]="cn(cx('submenuLabel'), getItemProp(submenu, 'class'))" [style]="getItemProp(submenu, 'style')" role="presentation" [pBind]="ptm('submenuLabel')">
-                {{ getItemLabel(submenu) }}
+        @if (submenu()) {
+            <li [class]="cn(cx('submenuLabel'), getItemProp(submenu(), 'class'))" [style]="getItemProp(submenu(), 'style')" role="presentation" [pBind]="ptm('submenuLabel')">
+                {{ getItemLabel(submenu()) }}
             </li>
         }
-        @for (processedItem of items; track processedItem; let index = $index) {
+        @for (processedItem of items(); track processedItem; let index = $index) {
             @if (isItemVisible(processedItem) && getItemProp(processedItem, 'separator')) {
                 <li [attr.id]="getItemId(processedItem)" [style]="getItemProp(processedItem, 'style')" [class]="cn(cx('separator'), this.getItemProp(processedItem, 'class'))" role="separator" [pBind]="ptm('separator')"></li>
             }
@@ -63,7 +60,7 @@ const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INST
                     [attr.aria-disabled]="isItemDisabled(processedItem) || undefined"
                     [attr.aria-haspopup]="isItemGroup(processedItem) && !getItemProp(processedItem, 'to') ? 'menu' : undefined"
                     [attr.aria-expanded]="isItemGroup(processedItem) ? isItemActive(processedItem) : undefined"
-                    [attr.aria-level]="level + 1"
+                    [attr.aria-level]="level() + 1"
                     [attr.aria-setsize]="getAriaSetSize()"
                     [attr.aria-posinset]="getAriaPosInset(index)"
                     [ngStyle]="getItemProp(processedItem, 'style')"
@@ -74,7 +71,7 @@ const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INST
                     [pTooltipUnstyled]="unstyled()"
                 >
                     <div [class]="cx('itemContent')" [pBind]="getPTOptions(processedItem, index, 'itemContent')" (click)="onItemClick($event, processedItem)" (mouseenter)="onItemMouseEnter({ $event, processedItem })">
-                        @if (!itemTemplate) {
+                        @if (!itemTemplate()) {
                             @if (!getItemProp(processedItem, 'routerLink')) {
                                 <a
                                     [attr.href]="getItemProp(processedItem, 'url')"
@@ -112,16 +109,16 @@ const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INST
                                         <p-badge [class]="getItemProp(processedItem, 'badgeStyleClass')" [value]="getItemProp(processedItem, 'badge')" [unstyled]="unstyled()" />
                                     }
                                     @if (isItemGroup(processedItem)) {
-                                        @if (!megaMenu.submenuIconTemplate() && !megaMenu._submenuIconTemplate) {
-                                            @if (orientation === 'horizontal' || mobileActive) {
+                                        @if (!megaMenu.submenuIconTemplate() && !megaMenu._submenuIconTemplate()) {
+                                            @if (orientation() === 'horizontal' || mobileActive()) {
                                                 <svg data-p-icon="angle-down" [class]="cx('submenuIcon')" [pBind]="getPTOptions(processedItem, index, 'submenuIcon')" [attr.aria-hidden]="true" />
                                             } @else {
-                                                @if (orientation === 'vertical') {
+                                                @if (orientation() === 'vertical') {
                                                     <svg data-p-icon="angle-right" [class]="cx('submenuIcon')" [pBind]="getPTOptions(processedItem, index, 'submenuIcon')" [attr.aria-hidden]="true" />
                                                 }
                                             }
                                         }
-                                        <ng-template *ngTemplateOutlet="megaMenu.submenuIconTemplate() || megaMenu._submenuIconTemplate" [attr.aria-hidden]="true"></ng-template>
+                                        <ng-template *ngTemplateOutlet="megaMenu.submenuIconTemplate() || megaMenu._submenuIconTemplate()" [attr.aria-hidden]="true"></ng-template>
                                     }
                                 </a>
                             }
@@ -170,21 +167,21 @@ const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INST
                                         <p-badge [styleClass]="getItemProp(processedItem, 'badgeStyleClass')" [value]="getItemProp(processedItem, 'badge')" [unstyled]="unstyled()" />
                                     }
                                     @if (isItemGroup(processedItem)) {
-                                        @if (!megaMenu.submenuIconTemplate() && !megaMenu._submenuIconTemplate) {
-                                            @if (orientation === 'horizontal') {
+                                        @if (!megaMenu.submenuIconTemplate() && !megaMenu._submenuIconTemplate()) {
+                                            @if (orientation() === 'horizontal') {
                                                 <svg data-p-icon="angle-down" [class]="cx('submenuIcon')" [pBind]="getPTOptions(processedItem, index, 'submenuIcon')" [attr.aria-hidden]="true" />
                                             }
-                                            @if (orientation === 'vertical') {
+                                            @if (orientation() === 'vertical') {
                                                 <svg data-p-icon="angle-right" [class]="cx('submenuIcon')" [pBind]="getPTOptions(processedItem, index, 'submenuIcon')" [attr.aria-hidden]="true" />
                                             }
                                         }
-                                        <ng-template *ngTemplateOutlet="megaMenu.submenuIconTemplate() || megaMenu._submenuIconTemplate" [attr.aria-hidden]="true"></ng-template>
+                                        <ng-template *ngTemplateOutlet="megaMenu.submenuIconTemplate() || megaMenu._submenuIconTemplate()" [attr.aria-hidden]="true"></ng-template>
                                     }
                                 </a>
                             }
                         }
-                        @if (itemTemplate) {
-                            <ng-template *ngTemplateOutlet="itemTemplate; context: { $implicit: processedItem.item }"></ng-template>
+                        @if (itemTemplate()) {
+                            <ng-template *ngTemplateOutlet="itemTemplate(); context: { $implicit: processedItem.item }"></ng-template>
                         }
                     </div>
                     @if (isItemVisible(processedItem) && isItemGroup(processedItem)) {
@@ -198,11 +195,11 @@ const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INST
                                                 [id]="getSubListId(submenu)"
                                                 [submenu]="submenu"
                                                 [items]="submenu.items"
-                                                [itemTemplate]="itemTemplate"
-                                                [mobileActive]="mobileActive"
-                                                [menuId]="menuId"
-                                                [focusedItemId]="focusedItemId"
-                                                [level]="level + 1"
+                                                [itemTemplate]="itemTemplate()"
+                                                [mobileActive]="mobileActive()"
+                                                [menuId]="menuId()"
+                                                [focusedItemId]="focusedItemId()"
+                                                [level]="level() + 1"
                                                 [root]="false"
                                                 (itemClick)="itemClick.emit($event)"
                                                 (itemMouseEnter)="onItemMouseEnter($event)"
@@ -220,20 +217,17 @@ const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INST
         }
     `,
     encapsulation: ViewEncapsulation.None,
-    providers: [
-        { provide: MEGAMENU_SUB_INSTANCE, useExisting: MegaMenuSub },
-        { provide: PARENT_INSTANCE, useExisting: MegaMenuSub }
-    ],
+    providers: [{ provide: PARENT_INSTANCE, useExisting: MegaMenuSub }],
     host: {
-        '[class]': 'root ? cx("rootList") : cx("submenu")',
+        '[class]': 'root() ? cx("rootList") : cx("submenu")',
         '[style]': 'sx("rootList")',
-        '[style.display]': 'isSubmenuVisible(submenu) ? null : "none"',
-        '[attr.role]': 'root ? "menubar" : "menu"',
-        '[attr.id]': 'id',
-        '[attr.aria-orientation]': 'orientation',
-        '[tabindex]': 'tabindex',
-        '[attr.aria-activedescendant]': 'focusedItemId',
-        '[attr.data-pc-section]': 'root ? "rootlist" : "submenu"',
+        '[style.display]': 'isSubmenuVisible(submenu()) ? null : "none"',
+        '[attr.role]': 'root() ? "menubar" : "menu"',
+        '[attr.id]': 'id()',
+        '[attr.aria-orientation]': 'orientation()',
+        '[tabindex]': 'tabindex()',
+        '[attr.aria-activedescendant]': 'focusedItemId()',
+        '[attr.data-pc-section]': 'root() ? "rootlist" : "submenu"',
         '(keydown)': 'menuKeydown.emit($event)',
         '(focus)': 'menuFocus.emit($event)',
         '(blur)': 'menuBlur.emit($event)',
@@ -244,43 +238,39 @@ const MEGAMENU_SUB_INSTANCE = new InjectionToken<MegaMenuSub>('MEGAMENU_SUB_INST
 export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    $pcMegaMenu: MegaMenu | undefined = inject(MEGAMENU_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
+    readonly id = input<string | undefined>(undefined);
 
-    $pcMegaMenuSub: MegaMenuSub | undefined = inject(MEGAMENU_SUB_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
+    readonly items = input<any[] | undefined>(undefined);
 
-    @Input() id: string | undefined;
+    readonly itemTemplate = input<TemplateRef<MegaMenuItemTemplateContext> | undefined>(undefined);
 
-    @Input() items: any[] | undefined;
+    readonly menuId = input<string | undefined>(undefined);
 
-    @Input() itemTemplate: TemplateRef<MegaMenuItemTemplateContext> | undefined;
+    readonly ariaLabel = input<string | undefined>(undefined);
 
-    @Input() menuId: string | undefined;
+    readonly ariaLabelledBy = input<string | undefined>(undefined);
 
-    @Input() ariaLabel: string | undefined;
+    readonly level = input<number, unknown>(0, { transform: numberAttribute });
 
-    @Input() ariaLabelledBy: string | undefined;
+    readonly focusedItemId = input<string | undefined>(undefined);
 
-    @Input({ transform: numberAttribute }) level: number = 0;
+    readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
 
-    @Input() focusedItemId: string | undefined;
+    readonly orientation = input<string | undefined>(undefined);
 
-    @Input({ transform: booleanAttribute }) disabled: boolean = false;
+    readonly activeItem = input<any>(undefined);
 
-    @Input() orientation: string | undefined;
+    readonly submenu = input<any>(undefined);
 
-    @Input() activeItem: any;
+    readonly queryMatches = input<boolean, unknown>(false, { transform: booleanAttribute });
 
-    @Input() submenu: any;
+    readonly mobileActive = input<boolean, unknown>(false, { transform: booleanAttribute });
 
-    @Input({ transform: booleanAttribute }) queryMatches: boolean = false;
+    readonly scrollHeight = input<string>(undefined as any);
 
-    @Input({ transform: booleanAttribute }) mobileActive: boolean = false;
+    readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
 
-    @Input() scrollHeight: string;
-
-    @Input({ transform: numberAttribute }) tabindex: number = 0;
-
-    @Input({ transform: booleanAttribute }) root: boolean = false;
+    readonly root = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     readonly itemClick = output<any>();
 
@@ -298,8 +288,12 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
 
     _componentStyle = inject(MegaMenuStyle);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm(this.root ? 'rootList' : 'submenu'));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm(this.root() ? 'rootList' : 'submenu'));
+        });
     }
 
     onItemClick(event: any, processedItem: any) {
@@ -312,7 +306,7 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
     }
 
     getItemId(processedItem: any): string {
-        return processedItem.item && processedItem.item?.id ? processedItem.item.id : `${this.menuId}_${processedItem.key}`;
+        return processedItem.item && processedItem.item?.id ? processedItem.item.id : `${this.menuId()}_${processedItem.key}`;
     }
 
     getSubListId(processedItem) {
@@ -324,7 +318,7 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
     }
 
     isSubmenuVisible(submenu: any) {
-        if (this.submenu && !this.root) {
+        if (this.submenu() && !this.root()) {
             return this.isItemVisible(submenu);
         } else {
             return true;
@@ -336,7 +330,7 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
     }
 
     isItemActive(processedItem) {
-        return isNotEmpty(this.activeItem) ? this.activeItem.key === processedItem.key : false;
+        return isNotEmpty(this.activeItem()) ? this.activeItem().key === processedItem.key : false;
     }
 
     isItemDisabled(processedItem: any): boolean {
@@ -344,7 +338,7 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
     }
 
     isItemFocused(processedItem: any): boolean {
-        return this.focusedItemId === this.getItemId(processedItem);
+        return this.focusedItemId() === this.getItemId(processedItem);
     }
 
     isItemGroup(processedItem: any): boolean {
@@ -352,11 +346,17 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
     }
 
     getAriaSetSize() {
-        return this.items?.filter((processedItem) => this.isItemVisible(processedItem) && !this.getItemProp(processedItem, 'separator')).length;
+        return this.items()?.filter((processedItem) => this.isItemVisible(processedItem) && !this.getItemProp(processedItem, 'separator')).length;
     }
 
     getAriaPosInset(index: number) {
-        return index - (this.items?.slice(0, index).filter((processedItem) => this.isItemVisible(processedItem) && this.getItemProp(processedItem, 'separator')).length || 0) + 1;
+        return (
+            index -
+            (this.items()
+                ?.slice(0, index)
+                .filter((processedItem) => this.isItemVisible(processedItem) && this.getItemProp(processedItem, 'separator')).length || 0) +
+            1
+        );
     }
 
     onItemMouseEnter(param: any) {
@@ -384,54 +384,53 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
  */
 @Component({
     selector: 'p-megaMenu, p-megamenu, p-mega-menu',
-    standalone: true,
     imports: [CommonModule, RouterModule, MegaMenuSub, TooltipModule, BarsIcon, BadgeModule, SharedModule, Bind],
     template: `
-        @if (startTemplate() || _startTemplate) {
+        @if (startTemplate() || _startTemplate()) {
             <div [class]="cx('start')" [pBind]="ptm('start')">
-                <ng-container *ngTemplateOutlet="startTemplate() || _startTemplate"></ng-container>
+                <ng-container *ngTemplateOutlet="startTemplate() || _startTemplate()"></ng-container>
             </div>
         }
-        @if (!buttonTemplate() && !_buttonTemplate) {
-            @if (model && model.length > 0) {
+        @if (!buttonTemplate() && !_buttonTemplate()) {
+            @if (model() && model().length > 0) {
                 <a
                     #menubutton
                     role="button"
                     tabindex="0"
                     [class]="cx('button')"
-                    [attr.aria-haspopup]="model.length && model.length > 0 ? true : false"
-                    [attr.aria-expanded]="mobileActive"
-                    [attr.aria-controls]="id"
+                    [attr.aria-haspopup]="model().length && model().length > 0 ? true : false"
+                    [attr.aria-expanded]="mobileActive()"
+                    [attr.aria-controls]="$id()"
                     [attr.aria-label]="config.translation.aria.navigation"
                     [pBind]="ptm('button')"
                     (click)="menuButtonClick($event)"
                     (keydown)="menuButtonKeydown($event)"
                 >
-                    @if (!buttonIconTemplate() && !_buttonIconTemplate) {
+                    @if (!buttonIconTemplate() && !_buttonIconTemplate()) {
                         <svg data-p-icon="bars" [pBind]="ptm('buttonIcon')" />
                     }
-                    <ng-template *ngTemplateOutlet="buttonIconTemplate() || _buttonIconTemplate"></ng-template>
+                    <ng-template *ngTemplateOutlet="buttonIconTemplate() || _buttonIconTemplate()"></ng-template>
                 </a>
             }
         }
-        <ng-container *ngTemplateOutlet="buttonTemplate() || _buttonTemplate"></ng-container>
+        <ng-container *ngTemplateOutlet="buttonTemplate() || _buttonTemplate()"></ng-container>
         <ul
             pMegaMenuSub
             #rootmenu
-            [itemTemplate]="itemTemplate() || _itemTemplate"
+            [itemTemplate]="itemTemplate() || _itemTemplate()"
             [items]="processedItems"
-            [attr.id]="id + '_list'"
-            [menuId]="id"
+            [attr.id]="$id() + '_list'"
+            [menuId]="$id()"
             [root]="true"
-            [orientation]="orientation"
-            [ariaLabel]="ariaLabel"
-            [disabled]="disabled"
-            [tabindex]="!disabled ? tabindex : -1"
+            [orientation]="orientation()"
+            [ariaLabel]="ariaLabel()"
+            [disabled]="disabled()"
+            [tabindex]="!disabled() ? tabindex() : -1"
             [activeItem]="activeItem()"
             [level]="0"
-            [ariaLabelledBy]="ariaLabelledBy"
-            [focusedItemId]="focused ? focusedItemId : undefined"
-            [mobileActive]="mobileActive"
+            [ariaLabelledBy]="ariaLabelledBy()"
+            [focusedItemId]="focused() ? focusedItemId() : undefined"
+            [mobileActive]="mobileActive()"
             (itemClick)="onItemClick($event)"
             (menuFocus)="onMenuFocus($event)"
             (menuBlur)="onMenuBlur($event)"
@@ -439,22 +438,22 @@ export class MegaMenuSub extends BaseComponent<MegaMenuPassThrough> {
             (menuMouseDown)="onMenuMouseDown($event)"
             (itemMouseEnter)="onItemMouseEnter($event)"
             [queryMatches]="queryMatches()"
-            [scrollHeight]="scrollHeight"
+            [scrollHeight]="scrollHeight()"
             [pt]="pt()"
             [unstyled]="unstyled()"
         ></ul>
-        @if (endTemplate() || _endTemplate) {
+        @if (endTemplate() || _endTemplate()) {
             <div [class]="cx('end')" [pBind]="ptm('end')">
-                <ng-container *ngTemplateOutlet="endTemplate() || _endTemplate"></ng-container>
+                <ng-container *ngTemplateOutlet="endTemplate() || _endTemplate()"></ng-container>
             </div>
         }
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [MegaMenuStyle, { provide: MEGAMENU_INSTANCE, useExisting: MegaMenu }, { provide: PARENT_INSTANCE, useExisting: MegaMenu }],
+    providers: [MegaMenuStyle, { provide: PARENT_INSTANCE, useExisting: MegaMenu }],
     host: {
-        '[class]': 'cn(cx("root"), styleClass)',
-        '[id]': 'id'
+        '[class]': 'cn(cx("root"), styleClass())',
+        '[id]': '$id()'
     },
     hostDirectives: [Bind]
 })
@@ -466,59 +465,55 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
      * An array of menuitems.
      * @group Props
      */
-    @Input() set model(value: MegaMenuItem[] | undefined) {
-        this._model = value;
-        this._processedItems = this.createProcessedItems(this._model || []);
-    }
-    get model(): MegaMenuItem[] | undefined {
-        return this._model;
-    }
+    readonly model = input<MegaMenuItem[] | undefined>(undefined);
     /**
      * Class of the element.
      * @deprecated since v20.0.0, use `class` instead.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    readonly styleClass = input<string | undefined>(undefined);
     /**
      * Defines the orientation.
      * @group Props
      */
-    @Input() orientation: 'horizontal' | 'vertical' | string = 'horizontal';
+    readonly orientation = input<'horizontal' | 'vertical' | string>('horizontal');
     /**
      * Current id state as a string.
      * @group Props
      */
-    @Input() id: string | undefined;
+    readonly id = input<string | undefined>(undefined);
+
+    $id = computed(() => this.id() || this.generatedId);
     /**
      * Defines a string value that labels an interactive element.
      * @group Props
      */
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>(undefined);
     /**
      * Identifier of the underlying input element.
      * @group Props
      */
-    @Input() ariaLabelledBy: string | undefined;
+    readonly ariaLabelledBy = input<string | undefined>(undefined);
     /**
      * The breakpoint to define the maximum width boundary.
      * @group Props
      */
-    @Input() breakpoint: string = '960px';
+    readonly breakpoint = input<string>('960px');
     /**
      * Height of the viewport, a scrollbar is defined if height of list exceeds this value.
      * @group Props
      */
-    @Input() scrollHeight: string = '20rem';
+    readonly scrollHeight = input<string>('20rem');
     /**
      * When present, it specifies that the component should be disabled.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) disabled: boolean = false;
+    readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) tabindex: number = 0;
+    readonly tabindex = input<number, unknown>(0, { transform: numberAttribute });
     /**
      * Defines template option for start.
      * @group Templates
@@ -558,49 +553,52 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
 
     readonly rootmenu = viewChild.required<MegaMenuSub>('rootmenu');
 
-    _startTemplate: TemplateRef<void> | undefined;
+    _startTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('start'));
 
-    _endTemplate: TemplateRef<void> | undefined;
+    _endTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('end'));
 
-    _menuIconTemplate: TemplateRef<void> | undefined;
+    _submenuIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('submenuicon'));
 
-    _submenuIconTemplate: TemplateRef<void> | undefined;
+    _itemTemplate = computed<TemplateRef<MegaMenuItemTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => !['start', 'end', 'menuicon', 'submenuicon', 'button', 'buttonicon'].includes(item.getType()))
+                .at(-1)?.template
+    );
 
-    _itemTemplate: TemplateRef<MegaMenuItemTemplateContext> | undefined;
+    _buttonTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('button'));
 
-    _buttonTemplate: TemplateRef<void> | undefined;
+    _buttonIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('buttonicon'));
 
-    _buttonIconTemplate: TemplateRef<void> | undefined;
+    outsideClickListener = signal<VoidListener>(undefined);
 
-    outsideClickListener: VoidListener;
+    resizeListener = signal<((event: any) => void) | null>(null);
 
-    resizeListener: (event: any) => void;
+    dirty = signal<boolean>(false);
 
-    dirty: boolean = false;
-
-    focused: boolean = false;
+    focused = signal<boolean>(false);
 
     activeItem = signal<any>(null);
 
     focusedItemInfo = signal<any>({ index: -1, level: 0, parentKey: '', item: null });
 
-    searchValue: string = '';
+    searchValue = signal<string>('');
 
-    searchTimeout: any;
+    searchTimeout = signal<any>(undefined);
 
-    _processedItems: any[];
+    _processedItems = computed<any[]>(() => this.createProcessedItems(this.model() || []));
 
-    _model: MegaMenuItem[] | undefined;
+    private generatedId = uuid('pn_id_');
 
     _componentStyle = inject(MegaMenuStyle);
 
-    private matchMediaListener: () => void;
+    private matchMediaListener = signal<(() => void) | null>(null);
 
-    private query: MediaQueryList;
+    private query = signal<MediaQueryList>(undefined as any);
 
     public queryMatches = signal<boolean>(false);
 
-    public mobileActive: boolean = false;
+    public mobileActive = signal<boolean>(false);
 
     get visibleItems() {
         const processedItem = isNotEmpty(this.activeItem()) ? this.activeItem() : null;
@@ -619,16 +617,15 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     get processedItems() {
-        if (!this._processedItems || !this._processedItems.length) {
-            this._processedItems = this.createProcessedItems(this.model || []);
-        }
-        return this._processedItems;
+        const processedItems = this._processedItems();
+
+        return processedItems && processedItems.length ? processedItems : this.createProcessedItems(this.model() || []);
     }
 
-    get focusedItemId() {
+    focusedItemId = computed(() => {
         const focusedItem = this.focusedItemInfo();
-        return focusedItem?.item && focusedItem.item?.id ? focusedItem.item.id : isNotEmpty(focusedItem.key) ? `${this.id}_${focusedItem.key}` : null;
-    }
+        return focusedItem?.item && focusedItem.item?.id ? focusedItem.item.id : isNotEmpty(focusedItem.key) ? `${this.$id()}_${focusedItem.key}` : null;
+    });
 
     constructor() {
         super();
@@ -642,78 +639,47 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
                 this.unbindResizeListener();
             }
         });
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
     }
 
     onInit(): void {
         this.bindMatchMediaListener();
-        this.id = this.id || uuid('pn_id_');
     }
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
-    }
-
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'start':
-                    this._startTemplate = item.template;
-                    break;
-
-                case 'end':
-                    this._endTemplate = item.template;
-                    break;
-
-                case 'menuicon':
-                    this._menuIconTemplate = item.template;
-                    break;
-
-                case 'submenuicon':
-                    this._submenuIconTemplate = item.template;
-                    break;
-
-                case 'item':
-                    this._itemTemplate = item.template;
-                    break;
-
-                case 'button':
-                    this._buttonTemplate = item.template;
-                    break;
-
-                case 'buttonicon':
-                    this._buttonIconTemplate = item.template;
-                    break;
-
-                default:
-                    this._itemTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            ?.filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
     bindMatchMediaListener() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.matchMediaListener) {
-                const query = window.matchMedia(`(max-width: ${this.breakpoint})`);
+            if (!this.matchMediaListener()) {
+                const query = window.matchMedia(`(max-width: ${this.breakpoint()})`);
 
-                this.query = query;
+                this.query.set(query);
                 this.queryMatches.set(query.matches);
 
-                this.matchMediaListener = () => {
+                const matchMediaListener = () => {
                     this.queryMatches.set(query.matches);
-                    this.mobileActive = false;
-                    this.cd.markForCheck();
+                    this.mobileActive.set(false);
                 };
 
-                query.addEventListener('change', this.matchMediaListener);
+                this.matchMediaListener.set(matchMediaListener);
+                query.addEventListener('change', matchMediaListener);
             }
         }
     }
 
     unbindMatchMediaListener() {
-        if (this.matchMediaListener) {
-            this.query.removeEventListener('change', this.matchMediaListener);
-            this.matchMediaListener = null!;
+        const matchMediaListener = this.matchMediaListener();
+
+        if (matchMediaListener) {
+            this.query().removeEventListener('change', matchMediaListener);
+            this.matchMediaListener.set(null);
         }
     }
 
@@ -747,7 +713,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     onItemClick(event: any) {
-        this.dirty = true;
+        this.dirty.set(true);
         const { originalEvent, processedItem } = event;
         const grouped = this.isProcessedItemGroup(processedItem);
         const root = isEmpty(processedItem.parent);
@@ -759,8 +725,8 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
             this.activeItem.set(null);
             this.focusedItemInfo.set({ index, key, parentKey, item });
 
-            this.dirty = !root;
-            if (!this.mobileActive) {
+            this.dirty.set(!root);
+            if (!this.mobileActive()) {
                 focus(this.rootmenu().el?.nativeElement, { preventScroll: true });
             }
         } else {
@@ -773,7 +739,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     onItemMouseEnter(event) {
-        if (!this.mobileActive && this.dirty) {
+        if (!this.mobileActive() && this.dirty()) {
             this.onItemChange(event);
         }
     }
@@ -787,12 +753,12 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     toggle(event: MouseEvent) {
-        if (this.mobileActive) {
-            this.mobileActive = false;
+        if (this.mobileActive()) {
+            this.mobileActive.set(false);
             ZIndexUtils.clear(this.rootmenu().el.nativeElement);
             this.hide();
         } else {
-            this.mobileActive = true;
+            this.mobileActive.set(true);
             ZIndexUtils.set('menu', this.rootmenu().el.nativeElement, this.config.zIndex.menu);
             setTimeout(() => {
                 this.show();
@@ -810,7 +776,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     scrollInView(index: number = -1) {
-        const id = index !== -1 ? `${this.id}_${index}` : this.focusedItemId;
+        const id = index !== -1 ? `${this.$id()}_${index}` : this.focusedItemId();
 
         let element;
 
@@ -838,13 +804,13 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         }
         this.focusedItemInfo.set({ index, key, parentKey, item });
 
-        grouped && (this.dirty = true);
+        grouped && this.dirty.set(true);
         isFocus && focus(this.rootmenu().el?.nativeElement);
     }
 
     hide(event?, isFocus?: boolean) {
-        if (this.mobileActive) {
-            this.mobileActive = false;
+        if (this.mobileActive()) {
+            this.mobileActive.set(false);
             setTimeout(() => {
                 focus(this.menubuttonViewChild()?.nativeElement);
                 this.scrollInView();
@@ -855,20 +821,20 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         this.focusedItemInfo.set({ index: -1, key: '', parentKey: '', item: null });
 
         isFocus && focus(this.rootmenu().el?.nativeElement);
-        this.dirty = false;
+        this.dirty.set(false);
     }
 
     onMenuMouseDown(event: any) {
-        this.dirty = true;
+        this.dirty.set(true);
     }
 
     onMenuFocus(event: any) {
-        this.focused = true;
+        this.focused.set(true);
 
         const relatedTarget = event.relatedTarget;
         const isFromOutside = !relatedTarget || !this.el.nativeElement.contains(relatedTarget);
 
-        if (isFromOutside && this.focusedItemInfo().index === -1 && isEmpty(this.activeItem()) && !this.dirty) {
+        if (isFromOutside && this.focusedItemInfo().index === -1 && isEmpty(this.activeItem()) && !this.dirty()) {
             const index = this.findFirstFocusedItemIndex();
             const processedItem = this.findVisibleItem(index);
 
@@ -888,10 +854,10 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
                 return;
             }
 
-            this.focused = false;
+            this.focused.set(false);
             this.focusedItemInfo.set({ index: -1, level: 0, parentKey: '', item: null });
-            this.searchValue = '';
-            this.dirty = false;
+            this.searchValue.set('');
+            this.dirty.set(false);
         });
     }
 
@@ -995,7 +961,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     isItemMatched(processedItem: any): boolean {
-        return this.isValidItem(processedItem) && this.getProccessedItemLabel(processedItem).toLocaleLowerCase().startsWith(this.searchValue.toLocaleLowerCase());
+        return this.isValidItem(processedItem) && this.getProccessedItemLabel(processedItem).toLocaleLowerCase().startsWith(this.searchValue().toLocaleLowerCase());
     }
 
     isProccessedItemGroup(processedItem: any): boolean {
@@ -1003,7 +969,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     searchItems(event: any, char: string) {
-        this.searchValue = (this.searchValue || '') + char;
+        this.searchValue.set((this.searchValue() || '') + char);
 
         let itemIndex = -1;
         let matched = false;
@@ -1027,14 +993,16 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
             this.changeFocusedItemInfo(event, itemIndex);
         }
 
-        if (this.searchTimeout) {
-            clearTimeout(this.searchTimeout);
+        if (this.searchTimeout()) {
+            clearTimeout(this.searchTimeout());
         }
 
-        this.searchTimeout = setTimeout(() => {
-            this.searchValue = '';
-            this.searchTimeout = null;
-        }, 500);
+        this.searchTimeout.set(
+            setTimeout(() => {
+                this.searchValue.set('');
+                this.searchTimeout.set(null);
+            }, 500)
+        );
 
         return matched;
     }
@@ -1058,7 +1026,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     onArrowDownKey(event: KeyboardEvent) {
-        if (this.orientation === 'horizontal') {
+        if (this.orientation() === 'horizontal') {
             if (isNotEmpty(this.activeItem()) && this.activeItem().key === this.focusedItemInfo().key) {
                 const { key, item } = this.activeItem();
                 this.focusedItemInfo.set({ index: -1, key: '', parentKey: key, item });
@@ -1070,7 +1038,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
                     const { parentKey, key, item } = processedItem;
                     this.onItemChange({ originalEvent: event, processedItem });
                     this.focusedItemInfo.set({ index: -1, key: key, parentKey: parentKey, item: item });
-                    this.searchValue = '';
+                    this.searchValue.set('');
                 }
             }
         }
@@ -1085,7 +1053,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         const grouped = this.isProccessedItemGroup(processedItem);
 
         if (grouped) {
-            if (this.orientation === 'vertical') {
+            if (this.orientation() === 'vertical') {
                 if (isNotEmpty(this.activeItem()) && this.activeItem().key === processedItem.key) {
                     this.focusedItemInfo.set({ index: -1, key: '', parentKey: this.activeItem().key, item: processedItem.item });
                 } else {
@@ -1100,7 +1068,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
                             parentKey: processedItem.parentKey,
                             item: processedItem.item
                         });
-                        this.searchValue = '';
+                        this.searchValue.set('');
                     }
                 }
             }
@@ -1119,7 +1087,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     onArrowUpKey(event: KeyboardEvent) {
-        if (event.altKey && this.orientation === 'horizontal') {
+        if (event.altKey && this.orientation() === 'horizontal') {
             if (this.focusedItemInfo().index !== -1) {
                 const processedItem = this.findVisibleItem(this.focusedItemInfo().index);
                 const grouped = this.isProccessedItemGroup(processedItem);
@@ -1153,13 +1121,13 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         const grouped = this.isProccessedItemGroup(processedItem);
 
         if (grouped) {
-            if (this.orientation === 'horizontal') {
+            if (this.orientation() === 'horizontal') {
                 const itemIndex = this.focusedItemInfo().index !== -1 ? this.findPrevItemIndex(this.focusedItemInfo().index) : this.findLastFocusedItemIndex();
 
                 this.changeFocusedItemInfo(event, itemIndex);
             }
         } else {
-            if (this.orientation === 'vertical' && isNotEmpty(this.activeItem())) {
+            if (this.orientation() === 'vertical' && isNotEmpty(this.activeItem())) {
                 if (processedItem.columnIndex === 0) {
                     this.focusedItemInfo.set({
                         index: this.activeItem().index,
@@ -1216,7 +1184,7 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
 
     onEnterKey(event: KeyboardEvent) {
         if (this.focusedItemInfo().index !== -1) {
-            const element = <any>findSingle(this.rootmenu().el?.nativeElement, `li[id="${`${this.focusedItemId}`}"]`);
+            const element = <any>findSingle(this.rootmenu().el?.nativeElement, `li[id="${`${this.focusedItemId()}`}"]`);
             const anchorElement = element && (<any>findSingle(element, '[data-pc-section="itemlink"]') || findSingle(element, 'a,button'));
 
             anchorElement ? anchorElement.click() : element && element.click();
@@ -1256,44 +1224,49 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
     }
 
     bindResizeListener() {
-        if (!this.resizeListener) {
-            this.resizeListener = (event) => {
+        if (!this.resizeListener()) {
+            const resizeListener = (event: any) => {
                 if (!isTouchDevice()) {
                     this.hide(event, true);
                 }
 
-                this.mobileActive = false;
+                this.mobileActive.set(false);
             };
 
-            window.addEventListener('resize', this.resizeListener);
+            this.resizeListener.set(resizeListener);
+            window.addEventListener('resize', resizeListener);
         }
     }
 
     bindOutsideClickListener() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.outsideClickListener) {
-                this.outsideClickListener = this.renderer.listen(this.document, 'click', (event) => {
-                    const isOutsideContainer = this.el?.nativeElement !== event.target && !this.el?.nativeElement.contains(event.target);
+            if (!this.outsideClickListener()) {
+                this.outsideClickListener.set(
+                    this.renderer.listen(this.document, 'click', (event) => {
+                        const isOutsideContainer = this.el?.nativeElement !== event.target && !this.el?.nativeElement.contains(event.target);
 
-                    if (isOutsideContainer) {
-                        this.hide();
-                    }
-                });
+                        if (isOutsideContainer) {
+                            this.hide();
+                        }
+                    })
+                );
             }
         }
     }
 
     unbindOutsideClickListener() {
-        if (this.outsideClickListener) {
-            this.outsideClickListener();
-            this.outsideClickListener = null;
+        if (this.outsideClickListener()) {
+            this.outsideClickListener()?.();
+            this.outsideClickListener.set(null);
         }
     }
 
     unbindResizeListener() {
-        if (this.resizeListener) {
-            window.removeEventListener('resize', this.resizeListener);
-            this.resizeListener = null!;
+        const resizeListener = this.resizeListener();
+
+        if (resizeListener) {
+            window.removeEventListener('resize', resizeListener);
+            this.resizeListener.set(null);
         }
     }
 

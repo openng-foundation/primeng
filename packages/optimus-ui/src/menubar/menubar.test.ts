@@ -1168,6 +1168,15 @@ describe('Menubar', () => {
             expect(fixture.debugElement.queryAll(By.css('li[role="menuitem"]')).length).toBe(0);
         });
 
+        it('should read the focused item id again after the item id is changed in place', () => {
+            const item = { id: 'old-id', label: 'Focused' };
+            menubarInstance.focusedItemInfo.set({ index: 0, level: 0, parentKey: '', key: '0', item });
+            expect(menubarInstance.focusedItemId()).toBe('old-id');
+
+            item.id = 'new-id';
+            expect(menubarInstance.focusedItemId()).toBe('new-id');
+        });
+
         it('should pick up items pushed into an initially empty model and keep their processed identities', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,

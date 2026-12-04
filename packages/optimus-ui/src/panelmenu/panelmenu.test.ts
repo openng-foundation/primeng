@@ -1474,3 +1474,57 @@ describe('PanelMenu', () => {
         });
     });
 });
+
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: ` <p-panelmenu [model]="model"> </p-panelmenu> `
+})
+class TestLeafRootPanelMenuComponent {
+    model: MenuItem[] = [{ label: 'Shipments' }, { label: 'Orders', items: [{ label: 'Pending' }] }];
+}
+
+describe('PanelMenu root item without children', () => {
+    let fixture: ComponentFixture<TestLeafRootPanelMenuComponent>;
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+    const headers = () => fixture.debugElement.queryAll(By.css('.p-panelmenu-header'));
+
+    const contentContainers = () => fixture.nativeElement.querySelectorAll('.p-panelmenu-content-container') as NodeListOf<HTMLElement>;
+
+    const clickHeader = async (index: number) => {
+        const header = headers()[index];
+
+        header.triggerEventHandler('click', { currentTarget: header.nativeElement });
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+    };
+
+    beforeEach(async () => {
+        await TestBed.configureTestingModule({
+            imports: [PanelMenu, SharedModule, RouterTestingModule],
+            declarations: [TestLeafRootPanelMenuComponent],
+            providers: [provideZonelessChangeDetection()]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(TestLeafRootPanelMenuComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+    });
+
+    it('should not show an empty content area when the item is clicked', async () => {
+        await clickHeader(0);
+
+        expect(getComputedStyle(contentContainers()[0]).display).toBe('none');
+    });
+
+    it('should still show the content of an item with children when it is clicked', async () => {
+        await clickHeader(1);
+
+        expect(getComputedStyle(contentContainers()[1]).display).not.toBe('none');
+    });
+});

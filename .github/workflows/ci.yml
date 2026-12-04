@@ -122,6 +122,10 @@ jobs:
               run: |
                   pnpm run build:packages
 
+            - name: Test consumer template types
+              run: |
+                  pnpm exec ngc -p packages/optimus-ui/tsconfig.type-tests.json
+
             # The manifest tests read the library typings and API docs the build just generated
             - name: Test manifest
               run: |

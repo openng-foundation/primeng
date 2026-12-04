@@ -465,6 +465,29 @@ describe('CascadeSelect', () => {
             expect(cascadeSelectInstance.options.every((item: any) => typeof item === 'number')).toBe(true);
         });
 
+        it.each([
+            { selectOnFocus: false, focusOnHover: false },
+            { selectOnFocus: false, focusOnHover: true },
+            { selectOnFocus: true, focusOnHover: false },
+            { selectOnFocus: true, focusOnHover: true }
+        ])('should focus a numeric option when typing its label (selectOnFocus: $selectOnFocus, focusOnHover: $focusOnHover)', async ({ selectOnFocus, focusOnHover }) => {
+            const numericFixture = TestBed.createComponent(CascadeSelect);
+            numericFixture.componentRef.setInput('options', [10, 20, 30]);
+            numericFixture.componentRef.setInput('selectOnFocus', selectOnFocus);
+            numericFixture.componentRef.setInput('focusOnHover', focusOnHover);
+            await numericFixture.whenStable();
+
+            const selectedValues: unknown[] = [];
+            numericFixture.componentInstance.onChange.subscribe(({ value }) => selectedValues.push(value));
+
+            const input = numericFixture.debugElement.query(By.css('.p-hidden-accessible input')).nativeElement as HTMLInputElement;
+            input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2', key: '2', bubbles: true }));
+
+            expect(numericFixture.componentInstance.focusedOptionInfo().index).toBe(1);
+            expect(numericFixture.componentInstance.modelValue()).toBe(selectOnFocus ? 20 : null);
+            expect(selectedValues).toEqual(selectOnFocus ? [20] : []);
+        });
+
         it('should work with object array', async () => {
             testComponent.options = testComponent.objectOptions;
             testComponent.optionLabel = 'name';

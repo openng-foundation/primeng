@@ -1,0 +1,14 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "strict": true,
+        "paths": {
+            "@openng/optimus-ui/cascadeselect": ["./dist/types/openng-optimus-ui-cascadeselect.d.ts"]
+        }
+    },
+    "angularCompilerOptions": {
+        "strictTemplates": true
+    },
+    "include": ["tests/types/**/*.ts"]
+}

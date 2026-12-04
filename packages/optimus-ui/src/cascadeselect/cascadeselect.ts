@@ -480,10 +480,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     @Input() styleClass: string | undefined;
     /**
-     * An array of selectitems to display as the available options.
+     * The available options, including primitive values and nested option objects.
      * @group Props
      */
-    @Input() options: string[] | string | undefined;
+    @Input() options: readonly unknown[] | null | undefined;
     /**
      * Property name or getter function to use as the label of an option.
      * @group Props
@@ -510,10 +510,10 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      */
     @Input() placeholder: string | undefined;
     /**
-     * Selected value of the component.
+     * The selected option or its configured option value.
      * @group Props
      */
-    @Input() value: string | undefined | null;
+    @Input() value: unknown;
     /**
      * A property to uniquely identify an option.
      * @group Props
@@ -1187,7 +1187,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             this.focusedOptionInfo.set({ ...focusedOptionInfo, index });
             this.scrollInView();
 
-            if (this.focusOnHover) {
+            if (this.focusOnHover || (this.selectOnFocus && preventSelection === false)) {
                 this.onOptionClick({ originalEvent: event, processedOption: this.visibleOptions()[index], isHide: false, preventSelection });
             }
 
@@ -1234,7 +1234,12 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
     }
 
     isOptionMatched(processedOption) {
-        return this.isValidOption(processedOption) && this.getProccessedOptionLabel(processedOption).toLocaleLowerCase(this.searchLocale).startsWith(this.searchValue?.toLocaleLowerCase(this.searchLocale));
+        return (
+            this.isValidOption(processedOption) &&
+            String(this.getProccessedOptionLabel(processedOption) ?? '')
+                .toLocaleLowerCase(this.searchLocale)
+                .startsWith(this.searchValue?.toLocaleLowerCase(this.searchLocale) ?? '')
+        );
     }
 
     isOptionDisabled(option) {
@@ -1347,7 +1352,7 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
 
         if (optionIndex !== -1) {
-            this.changeFocusedOptionIndex(event, optionIndex);
+            this.changeFocusedOptionIndex(event, optionIndex, !this.selectOnFocus);
         }
 
         if (this.searchTimeout) {

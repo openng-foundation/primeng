@@ -1235,8 +1235,11 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
             return;
         }
 
-        if (!this.isSelected(option)) {
-            const value = this.getOptionValue(option);
+        const value = this.getOptionValue(option);
+        // An option without a value does not change a model that is not set.
+        const isUnchanged = this.isSelected(option) || (value === undefined && this.modelValue() === undefined);
+
+        if (!isUnchanged) {
             this.updateModel(value, event);
             this.focusedOptionIndex.set(this.findSelectedOptionIndex());
             preventChange === false && this.onChange.emit({ originalEvent: event, value: value });
@@ -1269,7 +1272,14 @@ export class Select extends BaseInput<SelectPassThrough> implements AfterViewIni
 
     private isOptionValueEqualsModelValue(option: any) {
         // Don't check isValidOption here since we need to match disabled options too
-        return option !== undefined && option !== null && !this.isOptionGroup(option) && equals(this.modelValue(), this.getOptionValue(option), this.equalityKey());
+        if (option === undefined || option === null || this.isOptionGroup(option)) {
+            return false;
+        }
+
+        const optionValue = this.getOptionValue(option);
+
+        // An option without a value, e.g. when it lacks the optionValue field, is not the selection of an unset model.
+        return optionValue !== undefined && equals(this.modelValue(), optionValue, this.equalityKey());
     }
 
     onAfterViewInit() {

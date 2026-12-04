@@ -50,7 +50,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `model`, `orientation`, `ariaLabel`, `ariaLabelledBy`, `breakpoint`, `scrollHeight`, `disabled` and `tabindex` are now signal inputs; `focusedItemId`, `_processedItems` and the `_startTemplate`, `_endTemplate`, `_submenuIconTemplate`, `_itemTemplate`, `_buttonTemplate` and `_buttonIconTemplate` template fields are now `computed()`s; and `mobileActive`, `focused`, `dirty`, `searchValue`, `searchTimeout`, `outsideClickListener` and `resizeListener` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. The `processedItems` and `visibleItems` getters and the public methods are unchanged.
+- **Changed**: `model`, `orientation`, `ariaLabel`, `ariaLabelledBy`, `breakpoint`, `scrollHeight`, `disabled` and `tabindex` are now signal inputs; `focusedItemId` and the `_startTemplate`, `_endTemplate`, `_submenuIconTemplate`, `_itemTemplate`, `_buttonTemplate` and `_buttonIconTemplate` template fields are now `computed()`s; and `mobileActive`, `focused`, `dirty`, `searchValue`, `searchTimeout`, `outsideClickListener` and `resizeListener` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, including inside `pt` callbacks that receive `instance`, and the inputs can no longer be assigned. The `processedItems` and `visibleItems` getters and the public methods are unchanged.
 
     **Before**
 

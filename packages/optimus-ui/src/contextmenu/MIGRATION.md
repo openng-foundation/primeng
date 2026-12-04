@@ -19,7 +19,7 @@
     }
     ```
 
-    Delete the assignment. To bind a trigger element, use the template binding (`[target]="element"`). This depends on the call site, so it is not suited to an automated codemod.
+    Delete the assignment. To bind a trigger element, use the template binding (`[target]="element"`). If an `onShow` handler or other application code read `contextMenu.target` to learn which element was clicked, keep that element in your own state instead (`this.activeTarget = event.currentTarget`): `target()` now holds only the bound input, and is `undefined` when nothing is bound. This depends on the call site, so it is not suited to an automated codemod.
 
 - **Changed**: `id` is now a signal input and no longer holds the generated id. When no `id` is bound, the id used for the menu and its items is generated as before; read the effective value from `$id()`.
 

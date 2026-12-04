@@ -379,12 +379,12 @@ export class MenubarSub extends BaseComponent<MenubarPassThrough> {
                 <ng-container *ngTemplateOutlet="startTemplate() || _startTemplate()"></ng-container>
             </div>
         }
-        @if (hasModel()) {
+        @if ((model()?.length ?? 0) > 0) {
             <a
                 #menubutton
                 tabindex="0"
                 role="button"
-                [attr.aria-haspopup]="hasModel()"
+                [attr.aria-haspopup]="(model()?.length ?? 0) > 0"
                 [attr.aria-expanded]="mobileActive()"
                 [attr.aria-controls]="$id()"
                 [attr.aria-label]="config.translation.aria.navigation"
@@ -527,8 +527,6 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
     $id = computed(() => this.id() || this.generatedId);
 
-    hasModel = computed(() => (this.model()?.length ?? 0) > 0);
-
     mobileActive = signal<boolean | undefined>(undefined);
 
     private matchMediaListener = signal<(() => void) | null>(null);
@@ -555,7 +553,10 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
 
     searchTimeout = signal<any>(undefined);
 
-    _processedItems = computed<any[]>(() => this.createProcessedItems(this.model() || []));
+    _processedItems: any[] = [];
+
+    // the model the processed items were last built from
+    private processedModel: MenuItem[] | undefined | null = null;
 
     _componentStyle = inject(MenuBarStyle);
 
@@ -568,10 +569,16 @@ export class Menubar extends BaseComponent<MenubarPassThrough> {
     }
 
     get processedItems() {
-        const processedItems = this._processedItems();
+        const model = this.model();
 
-        // an empty model is processed again on every read, so items pushed into the bound array are picked up
-        return processedItems.length ? processedItems : this.createProcessedItems(this.model() || []);
+        // Built again when the model is replaced and while the result is still empty, so items pushed into the bound
+        // array are picked up. A populated result is kept: the list tracks its items by identity.
+        if (this.processedModel !== model || !this._processedItems.length) {
+            this.processedModel = model;
+            this._processedItems = this.createProcessedItems(model || []);
+        }
+
+        return this._processedItems;
     }
 
     focusedItemId = computed(() => {

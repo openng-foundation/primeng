@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DebugElement, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DebugElement, provideZonelessChangeDetection, ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -1166,6 +1166,44 @@ describe('Menubar', () => {
 
             expect(fixture.debugElement.query(By.css('.p-menubar-button'))).toBeNull();
             expect(fixture.debugElement.queryAll(By.css('li[role="menuitem"]')).length).toBe(0);
+        });
+
+        it('should pick up items pushed into an initially empty model and keep their processed identities', async () => {
+            @Component({
+                changeDetection: ChangeDetectionStrategy.Eager,
+                imports: [Menubar],
+                template: `<p-menubar [model]="model" />`
+            })
+            class EmptyModelHost {
+                model: any[] = [];
+            }
+
+            const hostFixture = TestBed.createComponent(EmptyModelHost);
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+
+            const debugElement = hostFixture.debugElement.query(By.directive(Menubar));
+            const instance = debugElement.componentInstance as Menubar;
+            expect(instance).toBeInstanceOf(Menubar);
+            expect(instance.processedItems.length).toBe(0);
+
+            hostFixture.componentInstance.model.push({ label: 'Pushed' });
+            debugElement.injector.get(ChangeDetectorRef).markForCheck();
+            await hostFixture.whenStable();
+
+            const processedItems = instance.processedItems;
+            expect(processedItems.length).toBe(1);
+            expect(processedItems[0].item.label).toBe('Pushed');
+            // the same wrappers on every read, or the list would re-create its items on every check
+            expect(instance.processedItems).toBe(processedItems);
+            expect(hostFixture.debugElement.query(By.css('.p-menubar-button'))).toBeTruthy();
+            expect(hostFixture.debugElement.queryAll(By.css('li[role="menuitem"]')).length).toBe(1);
+
+            hostFixture.componentInstance.model = [{ label: 'Replaced' }, { label: 'Second' }];
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            expect(instance.processedItems.map((processedItem) => processedItem.item.label)).toEqual(['Replaced', 'Second']);
         });
 
         it('should call toggle method programmatically', () => {

@@ -11,7 +11,7 @@ import { PanelMenuList } from './panelmenu';
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: ` <p-panelmenu [id]="id" [model]="model" [multiple]="multiple" [transitionOptions]="transitionOptions" [styleClass]="styleClass" [tabindex]="tabindex"> </p-panelmenu> `
+    template: ` <p-panelmenu [id]="id" [model]="model" [multiple]="multiple" [class]="styleClass" [tabindex]="tabindex"> </p-panelmenu> `
 })
 class TestBasicPanelMenuComponent {
     id: string | undefined;
@@ -36,7 +36,6 @@ class TestBasicPanelMenuComponent {
         }
     ];
     multiple: boolean | undefined;
-    transitionOptions: string | undefined;
     styleClass: string | undefined;
     tabindex: number | undefined;
 }
@@ -180,7 +179,7 @@ class TestDisabledPanelMenuComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     selector: 'test-styled-panelmenu',
-    template: ` <p-panelmenu [model]="model" styleClass="custom-panel" [transitionOptions]="transitionOptions"> </p-panelmenu> `
+    template: ` <p-panelmenu [model]="model" class="custom-panel"> </p-panelmenu> `
 })
 class TestStyledPanelMenuComponent {
     model: MenuItem[] = [
@@ -190,7 +189,6 @@ class TestStyledPanelMenuComponent {
             items: [{ label: 'Styled Item' }]
         }
     ];
-    transitionOptions: string = '300ms ease-in';
 }
 
 @Component({
@@ -300,19 +298,17 @@ describe('PanelMenu', () => {
         });
 
         it('should have correct default values', () => {
-            expect(panelMenuInstance.multiple).toBe(false);
-
-            // Note: In test environment, @Input properties with default values may not be initialized
-            // unless explicitly set. This tests the actual default behavior when no input is provided.
-            expect(panelMenuInstance.transitionOptions || '400ms cubic-bezier(0.86, 0, 0.07, 1)').toBe('400ms cubic-bezier(0.86, 0, 0.07, 1)');
+            expect(panelMenuInstance.multiple()).toBe(false);
 
             // tabindex can be undefined, 0, or NaN in test environment
-            expect(panelMenuInstance.tabindex === undefined || panelMenuInstance.tabindex === 0 || isNaN(panelMenuInstance.tabindex)).toBe(true);
+            const tabindex = panelMenuInstance.tabindex();
+            expect(tabindex === undefined || tabindex === 0 || isNaN(tabindex)).toBe(true);
         });
 
         it('should generate unique id if not provided', () => {
-            expect(panelMenuInstance.id).toBeTruthy();
-            expect(panelMenuInstance.id).toMatch(/^pn_id_/);
+            expect(panelMenuInstance.$id()).toMatch(/^pn_id_/);
+            const header = fixture.debugElement.query(By.css('[data-pc-section="header"]')).nativeElement;
+            expect(header.id).toBe(`${panelMenuInstance.$id()}_0_header`);
         });
 
         it('should use custom id when provided', async () => {
@@ -320,12 +316,14 @@ describe('PanelMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.id).toBe('custom_panel_menu');
+            expect(panelMenuInstance.$id()).toBe('custom_panel_menu');
+            const header = fixture.debugElement.query(By.css('[data-pc-section="header"]')).nativeElement;
+            expect(header.id).toBe('custom_panel_menu_0_header');
         });
 
         it('should initialize with provided model', () => {
-            expect(panelMenuInstance.model).toEqual(component.model);
-            expect(panelMenuInstance.model!.length).toBe(2);
+            expect(panelMenuInstance.model()).toEqual(component.model);
+            expect(panelMenuInstance.model()!.length).toBe(2);
         });
 
         it('should have proper component structure', () => {
@@ -343,7 +341,7 @@ describe('PanelMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.model).toEqual(newModel);
+            expect(panelMenuInstance.model()).toEqual(newModel);
         });
 
         it('should update multiple property', async () => {
@@ -351,23 +349,17 @@ describe('PanelMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.multiple).toBe(true);
+            expect(panelMenuInstance.multiple()).toBe(true);
         });
 
-        it('should update transitionOptions property', async () => {
-            component.transitionOptions = '300ms ease-in';
-            fixture.changeDetectorRef.markForCheck();
-            await fixture.whenStable();
-
-            expect(panelMenuInstance.transitionOptions).toBe('300ms ease-in');
-        });
-
-        it('should update styleClass property', async () => {
+        it('should apply a bound class next to the root class', async () => {
             component.styleClass = 'custom-class';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.styleClass).toBe('custom-class');
+            const host = fixture.debugElement.query(By.directive(PanelMenu)).nativeElement;
+            expect(host.classList.contains('custom-class')).toBe(true);
+            expect(host.classList.contains('p-panelmenu')).toBe(true);
         });
 
         it('should update tabindex property', async () => {
@@ -375,7 +367,7 @@ describe('PanelMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.tabindex).toBe(1);
+            expect(panelMenuInstance.tabindex()).toBe(1);
         });
 
         it('should handle undefined model', async () => {
@@ -383,7 +375,7 @@ describe('PanelMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.model).toBeUndefined();
+            expect(panelMenuInstance.model()).toBeUndefined();
         });
 
         it('should handle empty model', async () => {
@@ -391,14 +383,13 @@ describe('PanelMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.model).toEqual([]);
+            expect(panelMenuInstance.model()).toEqual([]);
         });
     });
 
     describe('Panel Expansion and Collapse', () => {
         it('should expand panel on header click', async () => {
             // Set transition options to prevent animation errors
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
@@ -413,7 +404,6 @@ describe('PanelMenu', () => {
 
         it('should collapse expanded panel on header click', async () => {
             // Set transition options to prevent animation errors
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.model![0].expanded = true;
@@ -430,7 +420,6 @@ describe('PanelMenu', () => {
 
         it('should collapse other panels in single mode', async () => {
             // Set transition options to prevent animation errors
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.model![0].expanded = true;
@@ -470,7 +459,6 @@ describe('PanelMenu', () => {
         });
 
         it('should show panel content when expanded', async () => {
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.model![0].expanded = true;
@@ -571,8 +559,6 @@ describe('PanelMenu', () => {
 
             const panelMenuInstance = templateFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
 
-            expect(() => panelMenuInstance.ngAfterContentInit()).not.toThrow();
-
             expect(panelMenuInstance.templates).toBeDefined();
 
             const menuContent = templateFixture.debugElement.query(By.css('.p-panelmenu-content'));
@@ -587,8 +573,6 @@ describe('PanelMenu', () => {
             await itemTemplateFixture.whenStable();
 
             const panelMenuInstance = itemTemplateFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-
-            expect(() => panelMenuInstance.ngAfterContentInit()).not.toThrow();
 
             expect(panelMenuInstance.itemTemplate).toBeDefined();
 
@@ -605,8 +589,6 @@ describe('PanelMenu', () => {
 
             const pTemplatePanelMenu = pTemplateFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
             expect(pTemplatePanelMenu.templates).toBeDefined();
-            expect(() => pTemplatePanelMenu.ngAfterContentInit()).not.toThrow();
-
             const itemTemplateFixture = TestBed.createComponent(TestContentItemTemplatePanelMenuComponent);
             itemTemplateFixture.componentInstance.model[0].expanded = true;
             itemTemplateFixture.detectChanges();
@@ -637,7 +619,6 @@ describe('PanelMenu', () => {
             const panelMenuInstance = iconTemplateFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
 
             // Test that header icon template is processed
-            expect(() => panelMenuInstance.ngAfterContentInit()).not.toThrow();
             expect(panelMenuInstance.templates).toBeDefined();
 
             const customHeaderIcons = iconTemplateFixture.debugElement.queryAll(By.css('.custom-header-icon'));
@@ -656,7 +637,6 @@ describe('PanelMenu', () => {
             const panelMenuInstance = iconTemplateFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
 
             // Test that submenu icon template is processed
-            expect(() => panelMenuInstance.ngAfterContentInit()).not.toThrow();
             expect(panelMenuInstance.templates).toBeDefined();
 
             const customSubmenuIcons = iconTemplateFixture.debugElement.queryAll(By.css('.custom-submenu-icon'));
@@ -713,7 +693,6 @@ describe('PanelMenu', () => {
         });
 
         it('should update aria-expanded when panel state changes', async () => {
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
@@ -741,7 +720,6 @@ describe('PanelMenu', () => {
 
     describe('Keyboard Navigation', () => {
         it('should handle Enter key on panel header', async () => {
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
@@ -759,7 +737,6 @@ describe('PanelMenu', () => {
         });
 
         it('should handle Space key on panel header', async () => {
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
@@ -881,7 +858,7 @@ describe('PanelMenu', () => {
             expect(panelMenuElement.classList).toContain('p-component');
         });
 
-        it('should apply custom styleClass', () => {
+        it('should apply a static class to the host', () => {
             const styledFixture = TestBed.createComponent(TestStyledPanelMenuComponent);
             const styledElement = styledFixture.debugElement.query(By.directive(PanelMenu)).nativeElement;
             styledFixture.detectChanges();
@@ -903,7 +880,6 @@ describe('PanelMenu', () => {
         });
 
         it('should apply active styling to expanded panels', async () => {
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
@@ -983,14 +959,14 @@ describe('PanelMenu', () => {
             const dynamicComponent = dynamicFixture.componentInstance;
             const dynamicPanelMenu = dynamicFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
 
-            expect(dynamicPanelMenu.model || []).toEqual([]);
+            expect(dynamicPanelMenu.model() || []).toEqual([]);
 
             dynamicComponent.updateModel();
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicPanelMenu.model.length).toBe(1);
-            expect(dynamicPanelMenu.model[0].label).toBe('Dynamic Panel');
+            expect(dynamicPanelMenu.model().length).toBe(1);
+            expect(dynamicPanelMenu.model()[0].label).toBe('Dynamic Panel');
         });
 
         it('should handle model changes with expanded state', async () => {
@@ -1006,7 +982,7 @@ describe('PanelMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(panelMenuInstance.model).toEqual(newModel);
+            expect(panelMenuInstance.model()).toEqual(newModel);
 
             const panelContent = fixture.debugElement.query(By.css('.p-panelmenu-content'));
             expect(panelContent).toBeTruthy();
@@ -1026,13 +1002,63 @@ describe('PanelMenu', () => {
         });
     });
 
+    describe('Signal inputs', () => {
+        it('should render the panels of a replaced model', async () => {
+            component.model = [{ label: 'Only Panel', expanded: true, items: [{ label: 'Only Item' }] }];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const headers = fixture.debugElement.queryAll(By.css('[data-pc-section="header"]')).map((header) => header.nativeElement.getAttribute('aria-label'));
+            const items = fixture.debugElement.queryAll(By.css('li[role="treeitem"]')).map((item) => item.nativeElement.getAttribute('aria-label'));
+
+            expect(headers).toEqual(['Only Panel']);
+            expect(items).toEqual(['Only Item']);
+        });
+
+        it('should pick up expanded flags written to nested items when the active panel changes', async () => {
+            component.model = [
+                { label: 'First', items: [{ label: 'Group', items: [{ label: 'Leaf' }] }] },
+                { label: 'Second', items: [{ label: 'Other' }] }
+            ];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            const group = () => fixture.debugElement.query(By.css('li[role="treeitem"][aria-label="Group"]')).nativeElement;
+            expect(group().getAttribute('aria-expanded')).toBe('false');
+
+            // the list has no input that carries this write; it is processed again when a header is toggled
+            component.model[0].items![0].expanded = true;
+            fixture.debugElement.query(By.css('[data-pc-section="header"]')).nativeElement.click();
+            await fixture.whenStable();
+
+            expect(group().getAttribute('aria-expanded')).toBe('true');
+        });
+
+        it('should collapse the other panels on a header click unless multiple is set', async () => {
+            const headers = () => fixture.debugElement.queryAll(By.css('[data-pc-section="header"]')).map((header) => header.nativeElement);
+
+            headers()[0].click();
+            await fixture.whenStable();
+            headers()[1].click();
+            await fixture.whenStable();
+            expect(headers().map((header) => header.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+
+            component.multiple = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            headers()[0].click();
+            await fixture.whenStable();
+            expect(headers().map((header) => header.getAttribute('aria-expanded'))).toEqual(['true', 'true']);
+        });
+    });
+
     describe('Edge Cases and Error Handling', () => {
         it('should handle empty model gracefully', () => {
             const emptyFixture = TestBed.createComponent(TestEmptyPanelMenuComponent);
             emptyFixture.detectChanges();
 
             const emptyPanelMenu = emptyFixture.debugElement.query(By.directive(PanelMenu)).componentInstance;
-            expect(emptyPanelMenu.model).toEqual([]);
+            expect(emptyPanelMenu.model()).toEqual([]);
 
             const panels = emptyFixture.debugElement.queryAll(By.css('[data-pc-section="panel"]'));
             expect(panels.length).toBe(0);
@@ -1044,7 +1070,7 @@ describe('PanelMenu', () => {
             await fixture.whenStable();
 
             // Should not throw error
-            expect(panelMenuInstance.model).toEqual([]);
+            expect(panelMenuInstance.model()).toEqual([]);
         });
 
         it('should handle items without labels', async () => {
@@ -1121,7 +1147,6 @@ describe('PanelMenu', () => {
     describe('Public Methods', () => {
         it('should collapse all panels with collapseAll method', async () => {
             // Set transition options and expand multiple panels
-            component.transitionOptions = '400ms cubic-bezier(0.86, 0, 0.07, 1)';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.model![0].expanded = true;
@@ -1193,7 +1218,7 @@ describe('PanelMenu', () => {
         beforeEach(() => {
             fixture = TestBed.createComponent(PanelMenu);
             panelMenu = fixture.componentInstance;
-            panelMenu.model = [
+            fixture.componentRef.setInput('model', [
                 {
                     label: 'Documents',
                     icon: 'pi pi-file',
@@ -1202,7 +1227,7 @@ describe('PanelMenu', () => {
                         { label: 'Personal', icon: 'pi pi-user' }
                     ]
                 }
-            ];
+            ]);
         });
 
         describe('Case 1: Simple string classes', () => {
@@ -1304,11 +1329,11 @@ describe('PanelMenu', () => {
 
         describe('Case 4: Instance variables', () => {
             it('should use instance variables in PT', async () => {
-                panelMenu.multiple = true;
+                fixture.componentRef.setInput('multiple', true);
 
                 fixture.componentRef.setInput('pt', {
                     root: ({ instance }: any) => ({
-                        'data-multiple': instance?.multiple ? 'true' : 'false'
+                        'data-multiple': instance?.multiple?.() ? 'true' : 'false'
                     })
                 });
 
@@ -1350,7 +1375,7 @@ describe('PanelMenu', () => {
                 const testFixture = TestBed.createComponent(PanelMenu);
                 const testComponent = testFixture.componentInstance;
 
-                testComponent.model = [{ label: 'Test', items: [{ label: 'Item' }] }];
+                testFixture.componentRef.setInput('model', [{ label: 'Test', items: [{ label: 'Item' }] }]);
                 testFixture.componentRef.setInput('pt', { root: 'INLINE_TEST_CLASS' });
 
                 testFixture.detectChanges();
@@ -1365,7 +1390,7 @@ describe('PanelMenu', () => {
                 const testFixture = TestBed.createComponent(PanelMenu);
                 const testComponent = testFixture.componentInstance;
 
-                testComponent.model = [{ label: 'Test', items: [{ label: 'Item' }] }];
+                testFixture.componentRef.setInput('model', [{ label: 'Test', items: [{ label: 'Item' }] }]);
                 testFixture.componentRef.setInput('pt', {
                     root: { class: 'INLINE_OBJECT_CLASS' }
                 });
@@ -1421,7 +1446,6 @@ describe('PanelMenu', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [PanelMenu],
     template: ` <p-panelmenu [model]="model"></p-panelmenu> `
 })

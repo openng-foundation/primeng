@@ -428,6 +428,8 @@ export class PanelMenuList extends BaseComponent {
         this.motionOptions();
         this.pt();
         this.unstyled();
+        this.dt();
+        this.ptOptions();
 
         const items = this.items();
 

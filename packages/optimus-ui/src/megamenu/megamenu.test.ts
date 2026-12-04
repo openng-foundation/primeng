@@ -1240,6 +1240,15 @@ describe('MegaMenu', () => {
             expect(megaMenuInstance.mobileActive()).toBe(false);
         });
 
+        it('should read the focused item id again after the item id is changed in place', () => {
+            const item = { id: 'old-id', label: 'Focused' };
+            megaMenuInstance.focusedItemInfo.set({ index: 0, level: 0, parentKey: '', key: '0', item });
+            expect(megaMenuInstance.focusedItemId()).toBe('old-id');
+
+            item.id = 'new-id';
+            expect(megaMenuInstance.focusedItemId()).toBe('new-id');
+        });
+
         it('should pick up items pushed into an initially empty model and keep their processed identities', async () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,

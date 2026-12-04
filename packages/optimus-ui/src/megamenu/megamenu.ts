@@ -627,10 +627,11 @@ export class MegaMenu extends BaseComponent<MegaMenuPassThrough> {
         return this._processedItems;
     }
 
-    focusedItemId = computed(() => {
+    // a method, not a computed(): the id comes from the menu item, which callers may change in place
+    focusedItemId() {
         const focusedItem = this.focusedItemInfo();
         return focusedItem?.item && focusedItem.item?.id ? focusedItem.item.id : isNotEmpty(focusedItem.key) ? `${this.$id()}_${focusedItem.key}` : null;
-    });
+    }
 
     constructor() {
         super();

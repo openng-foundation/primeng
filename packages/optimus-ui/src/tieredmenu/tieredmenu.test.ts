@@ -12,7 +12,7 @@ import { TieredMenu } from './tieredmenu';
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: `<p-tieredmenu [model]="model" [styleClass]="styleClass" [style]="style" [popup]="popup" [disabled]="disabled" [autoDisplay]="autoDisplay"></p-tieredmenu>`
+    template: `<p-tieredmenu breakpoint="0px" [model]="model" [styleClass]="styleClass" [style]="style" [popup]="popup" [disabled]="disabled" [autoDisplay]="autoDisplay"></p-tieredmenu>`
 })
 class TestBasicTieredMenuComponent {
     model: MenuItem[] = [
@@ -331,7 +331,7 @@ describe('TieredMenu', () => {
         });
 
         it('should show separators', async () => {
-            // Click on the Edit menu item to expand submenu (sets dirty=true and opens submenu)
+            // Click on the Edit menu item to expand its submenu
             const menuItems = fixture.debugElement.queryAll(By.css('li[role="menuitem"] .p-tieredmenu-item-content'));
             const editMenuItem = menuItems[1]; // Edit is the second root item
             editMenuItem.triggerEventHandler('click', { preventDefault: () => {} });
@@ -343,15 +343,139 @@ describe('TieredMenu', () => {
             expect(separators.length).toBeGreaterThan(0);
         });
 
-        it('should handle mouse enter on menu item', async () => {
-            const mouseEnterSpy = vi.spyOn(tieredMenu, 'onItemMouseEnter');
-            const menuItem = fixture.debugElement.query(By.css('li[role="menuitem"] .p-tieredmenu-item-content'));
+        describe('Desktop-width input', () => {
+            function enterItem(item: Element, pointerType: 'mouse' | 'touch' = 'mouse') {
+                const content = item.querySelector('.p-tieredmenu-item-content')!;
+                content.dispatchEvent(new PointerEvent('pointerenter', { pointerType }));
+                // A pointer entering an item can also produce a compatibility mouse event.
+                content.dispatchEvent(new MouseEvent('mouseenter'));
+            }
 
-            menuItem.triggerEventHandler('mouseenter', { target: menuItem.nativeElement });
-            await new Promise((resolve) => setTimeout(resolve, 100));
-            await fixture.whenStable();
+            it('should open on first mouse hover, preserve DOM focus and allow arrow-key navigation', async () => {
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                const outsideButton = document.createElement('button');
+                fixture.nativeElement.append(outsideButton);
+                outsideButton.focus();
 
-            expect(mouseEnterSpy).toHaveBeenCalled();
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+                expect(document.activeElement).toBe(outsideButton);
+
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(document.activeElement).toBe(outsideButton);
+
+                const rootList = tieredMenuElement.querySelector<HTMLElement>('ul[role="menu"]')!;
+                rootList.focus();
+
+                rootList.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
+                await fixture.whenStable();
+
+                const newItem = fileItem.querySelector('li[aria-label="New"]')!;
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(newItem.id);
+                expect(document.activeElement).toBe(rootList);
+
+                rootList.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft', bubbles: true }));
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+                expect(rootList.getAttribute('aria-activedescendant')).toBe(fileItem.id);
+                expect(document.activeElement).toBe(rootList);
+            });
+
+            it('should open a nested submenu on mouse hover', async () => {
+                component.model = [{ label: 'File', items: [{ label: 'New', items: [{ label: 'Project' }] }] }];
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                const newItem = fileItem.querySelector('li[aria-label="New"]')!;
+                expect(newItem.getAttribute('aria-expanded')).toBe('false');
+
+                enterItem(newItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(newItem.getAttribute('aria-expanded')).toBe('true');
+                expect(newItem.querySelector('li[aria-label="Project"]')).not.toBeNull();
+            });
+
+            it('should leave the submenu closed on mouse hover when autoDisplay is disabled', async () => {
+                component.autoDisplay = false;
+                fixture.changeDetectorRef.markForCheck();
+                await fixture.whenStable();
+                fixture.detectChanges();
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+            });
+
+            it('should preserve outside focus when resizing closes a hover-opened inline menu', async () => {
+                vi.spyOn(window.navigator, 'maxTouchPoints', 'get').mockReturnValue(0);
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                const outsideInput = document.createElement('input');
+                fixture.nativeElement.append(outsideInput);
+                outsideInput.focus();
+
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                expect(document.activeElement).toBe(outsideInput);
+
+                window.dispatchEvent(new Event('resize'));
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+                expect(document.activeElement).toBe(outsideInput);
+            });
+
+            it('should remove document and window listeners when an inline menu is destroyed after hover', async () => {
+                const listenForClick = vi.spyOn(document, 'addEventListener');
+                const stopListeningForClick = vi.spyOn(document, 'removeEventListener');
+                const listenForResize = vi.spyOn(window, 'addEventListener');
+                const stopListeningForResize = vi.spyOn(window, 'removeEventListener');
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+
+                enterItem(fileItem);
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+                const clickListener = listenForClick.mock.calls.find(([type]) => type === 'click');
+                const resizeListener = listenForResize.mock.calls.find(([type]) => type === 'resize');
+                expect(clickListener).toBeDefined();
+                expect(resizeListener).toBeDefined();
+
+                fixture.destroy();
+
+                expect(stopListeningForClick.mock.calls).toContainEqual(clickListener);
+                expect(stopListeningForResize.mock.calls).toContainEqual(resizeListener);
+            });
+
+            it('should open a submenu on the first tap on a desktop-width touch screen', async () => {
+                vi.spyOn(window.navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
+                const fileItem = tieredMenuElement.querySelector('li[aria-label="File"]')!;
+                const content = fileItem.querySelector('.p-tieredmenu-item-content')!;
+
+                enterItem(fileItem, 'touch');
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('false');
+
+                content.dispatchEvent(new PointerEvent('click', { pointerType: 'touch', bubbles: true }));
+                await fixture.whenStable();
+
+                expect(fileItem.getAttribute('aria-expanded')).toBe('true');
+            });
         });
     });
 
@@ -732,7 +856,7 @@ describe('TieredMenu', () => {
         });
 
         it('should handle disabled items correctly', async () => {
-            // Click on the Actions menu item to expand submenu (sets dirty=true and opens submenu)
+            // Click on the Actions menu item to expand its submenu
             const rootMenuItems = disabledFixture.debugElement.queryAll(By.css('li[role="menuitem"] .p-tieredmenu-item-content'));
             const actionsMenuItem = rootMenuItems[0]; // Actions is the first root item
             actionsMenuItem.triggerEventHandler('click', { preventDefault: () => {} });

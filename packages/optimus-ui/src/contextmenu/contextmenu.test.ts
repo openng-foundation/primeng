@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DebugElement, provideZonelessChangeDetection, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DebugElement, provideZonelessChangeDetection, viewChild, signal, ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -223,7 +223,6 @@ class TestDisabledItemsComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     selector: 'test-target-component',
     template: '<div>Target Page</div>'
 })
@@ -288,14 +287,14 @@ describe('ContextMenu', () => {
 
             const freshContextMenu = freshFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
 
-            expect(freshContextMenu.model).toBeUndefined();
-            expect(freshContextMenu.target).toBeUndefined();
-            expect(freshContextMenu.global).toBeFalsy();
-            expect(freshContextMenu.triggerEvent).toBe('contextmenu');
-            expect(freshContextMenu.autoZIndex).toBe(true);
-            expect(freshContextMenu.baseZIndex).toBe(0);
-            expect(freshContextMenu.breakpoint).toBe('960px');
-            expect(freshContextMenu.pressDelay).toBe(500);
+            expect(freshContextMenu.model()).toBeUndefined();
+            expect(freshContextMenu.target()).toBeUndefined();
+            expect(freshContextMenu.global()).toBeFalsy();
+            expect(freshContextMenu.triggerEvent()).toBe('contextmenu');
+            expect(freshContextMenu.autoZIndex()).toBe(true);
+            expect(freshContextMenu.baseZIndex()).toBe(0);
+            expect(freshContextMenu.breakpoint()).toBe('960px');
+            expect(freshContextMenu.pressDelay()).toBe(500);
         });
 
         it('should accept custom values', async () => {
@@ -310,19 +309,19 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.model).toBe(testModel);
-            expect(contextMenuInstance.global).toBe(true);
-            expect(contextMenuInstance.triggerEvent).toBe('click');
-            expect(contextMenuInstance.autoZIndex).toBe(false);
-            expect(contextMenuInstance.baseZIndex).toBe(100);
-            expect(contextMenuInstance.styleClass).toBe('custom-contextmenu');
-            expect(contextMenuInstance.ariaLabel).toBe('Custom Context Menu');
+            expect(contextMenuInstance.model()).toBe(testModel);
+            expect(contextMenuInstance.global()).toBe(true);
+            expect(contextMenuInstance.triggerEvent()).toBe('click');
+            expect(contextMenuInstance.autoZIndex()).toBe(false);
+            expect(contextMenuInstance.baseZIndex()).toBe(100);
+            expect(contextMenuInstance.styleClass()).toBe('custom-contextmenu');
+            expect(contextMenuInstance.ariaLabel()).toBe('Custom Context Menu');
         });
 
         it('should initialize with generated id', () => {
-            expect(contextMenuInstance.id).toBeTruthy();
-            expect(typeof contextMenuInstance.id).toBe('string');
-            expect(contextMenuInstance.id).toMatch(/^pn_id_/);
+            expect(contextMenuInstance.$id()).toBeTruthy();
+            expect(typeof contextMenuInstance.$id()).toBe('string');
+            expect(contextMenuInstance.$id()).toMatch(/^pn_id_/);
         });
 
         it('should have onShow and onHide output emitters', () => {
@@ -332,7 +331,7 @@ describe('ContextMenu', () => {
 
         it('should initialize signal states', () => {
             expect(contextMenuInstance.visible()).toBe(false);
-            expect(contextMenuInstance.focused).toBe(false);
+            expect(contextMenuInstance.focused()).toBe(false);
             expect(contextMenuInstance.submenuVisible()).toBe(false);
             expect(contextMenuInstance.activeItemPath()).toEqual([]);
         });
@@ -345,7 +344,7 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.model).toBe(newModel);
+            expect(contextMenuInstance.model()).toBe(newModel);
             expect(contextMenuInstance.processedItems).toBeTruthy();
         });
 
@@ -355,26 +354,26 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.target).toBe(targetElement);
+            expect(contextMenuInstance.target()).toBe(targetElement);
         });
 
         it('should update global input with booleanAttribute transform', async () => {
             component.global = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(contextMenuInstance.global).toBe(true);
+            expect(contextMenuInstance.global()).toBe(true);
 
             component.global = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(contextMenuInstance.global).toBe(false);
+            expect(contextMenuInstance.global()).toBe(false);
         });
 
         it('should update triggerEvent input', async () => {
             component.triggerEvent = 'click';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(contextMenuInstance.triggerEvent).toBe('click');
+            expect(contextMenuInstance.triggerEvent()).toBe('click');
         });
 
         it('should update style and styleClass inputs', async () => {
@@ -384,29 +383,29 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.style).toBe(customStyle);
-            expect(contextMenuInstance.styleClass).toBe('test-class');
+            expect(contextMenuInstance.style()).toBe(customStyle);
+            expect(contextMenuInstance.styleClass()).toBe('test-class');
         });
 
         it('should update autoZIndex with booleanAttribute transform', async () => {
             component.autoZIndex = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(contextMenuInstance.autoZIndex).toBe(false);
+            expect(contextMenuInstance.autoZIndex()).toBe(false);
         });
 
         it('should update baseZIndex with numberAttribute transform', async () => {
             component.baseZIndex = 1000;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(contextMenuInstance.baseZIndex).toBe(1000);
+            expect(contextMenuInstance.baseZIndex()).toBe(1000);
         });
 
         it('should update breakpoint input', async () => {
             component.breakpoint = '768px';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(contextMenuInstance.breakpoint).toBe('768px');
+            expect(contextMenuInstance.breakpoint()).toBe('768px');
         });
 
         it('should update ariaLabel and ariaLabelledBy inputs', async () => {
@@ -415,15 +414,15 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.ariaLabel).toBe('Test Menu');
-            expect(contextMenuInstance.ariaLabelledBy).toBe('menu-label');
+            expect(contextMenuInstance.ariaLabel()).toBe('Test Menu');
+            expect(contextMenuInstance.ariaLabelledBy()).toBe('menu-label');
         });
 
         it('should update pressDelay with numberAttribute transform', async () => {
             component.pressDelay = 1000;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(contextMenuInstance.pressDelay).toBe(1000);
+            expect(contextMenuInstance.pressDelay()).toBe(1000);
         });
     });
 
@@ -443,8 +442,8 @@ describe('ContextMenu', () => {
             contextMenuInstance.show(mockEvent);
 
             expect(contextMenuInstance.visible()).toBe(true);
-            expect(contextMenuInstance.pageX).toBe(100);
-            expect(contextMenuInstance.pageY).toBe(150);
+            expect(contextMenuInstance.pageX()).toBe(100);
+            expect(contextMenuInstance.pageY()).toBe(150);
         });
 
         it('should hide context menu on hide() call', () => {
@@ -526,8 +525,8 @@ describe('ContextMenu', () => {
             await targetFixture.whenStable();
 
             // Test the properties
-            expect(targetContextMenu.target).toBe('targetDiv');
-            expect(targetContextMenu.global).toBeFalsy();
+            expect(targetContextMenu.target()).toBe('targetDiv');
+            expect(targetContextMenu.global()).toBeFalsy();
             expect(targetContextMenu.bindTriggerEventListener).toHaveBeenCalled();
         });
 
@@ -536,7 +535,7 @@ describe('ContextMenu', () => {
             await globalFixture.whenStable();
 
             const globalContextMenu = globalFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
-            expect(globalContextMenu.global).toBe(true);
+            expect(globalContextMenu.global()).toBe(true);
         });
 
         it('should bind trigger event listener on init', () => {
@@ -544,7 +543,7 @@ describe('ContextMenu', () => {
 
             // Set up a proper target before calling ngOnInit
             const mockTarget = document.createElement('div');
-            contextMenuInstance.target = mockTarget;
+            contextMenuInstance._target.set(mockTarget);
 
             contextMenuInstance.ngOnInit();
 
@@ -568,7 +567,7 @@ describe('ContextMenu', () => {
             const itemTemplateContextMenu = itemTemplateFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
 
             expect(() => itemTemplateContextMenu.ngAfterContentInit()).not.toThrow();
-            expect(itemTemplateContextMenu.itemTemplate).toBeDefined();
+            expect(itemTemplateContextMenu.itemTemplate()).toBeDefined();
         });
 
         it('should handle pTemplate processing', async () => {
@@ -618,8 +617,8 @@ describe('ContextMenu', () => {
 
         it('should handle missing templates gracefully', () => {
             expect(() => contextMenuInstance.ngAfterContentInit()).not.toThrow();
-            expect(contextMenuInstance._itemTemplate).toBeUndefined();
-            expect(contextMenuInstance._submenuIconTemplate).toBeUndefined();
+            expect(contextMenuInstance._itemTemplate()).toBeUndefined();
+            expect(contextMenuInstance._submenuIconTemplate()).toBeUndefined();
         });
     });
 
@@ -656,7 +655,7 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.model).toBeUndefined();
+            expect(contextMenuInstance.model()).toBeUndefined();
         });
 
         it('should handle items with separators', async () => {
@@ -675,7 +674,7 @@ describe('ContextMenu', () => {
             await disabledFixture.whenStable();
 
             const disabledContextMenu = disabledFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
-            const disabledItem = disabledContextMenu.model[1];
+            const disabledItem = disabledContextMenu.model()[1];
 
             expect(contextMenuInstance.isItemDisabled(disabledItem)).toBe(true);
         });
@@ -836,7 +835,7 @@ describe('ContextMenu', () => {
                 expect(containerElement.nativeElement.classList.contains('custom-contextmenu-class')).toBe(true);
             } else {
                 // If not visible in test, just check that property is set
-                expect(contextMenuInstance.styleClass).toBe('custom-contextmenu-class');
+                expect(contextMenuInstance.styleClass()).toBe('custom-contextmenu-class');
             }
         });
 
@@ -949,8 +948,8 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.ariaLabel).toBe('Context menu');
-            expect(contextMenuInstance.ariaLabelledBy).toBe('menu-title');
+            expect(contextMenuInstance.ariaLabel()).toBe('Context menu');
+            expect(contextMenuInstance.ariaLabelledBy()).toBe('menu-title');
         });
 
         it('should handle focus and blur events', () => {
@@ -958,10 +957,10 @@ describe('ContextMenu', () => {
             const blurEvent = new FocusEvent('blur');
 
             contextMenuInstance.onMenuFocus(focusEvent);
-            expect(contextMenuInstance.focused).toBe(true);
+            expect(contextMenuInstance.focused()).toBe(true);
 
             contextMenuInstance.onMenuBlur(blurEvent);
-            expect(contextMenuInstance.focused).toBe(false);
+            expect(contextMenuInstance.focused()).toBe(false);
         });
 
         it('should have proper tabindex when not disabled', async () => {
@@ -1000,8 +999,8 @@ describe('ContextMenu', () => {
             fixture.detectChanges();
 
             // Set page coordinates
-            contextMenuInstance.pageX = 100;
-            contextMenuInstance.pageY = 150;
+            contextMenuInstance.pageX.set(100);
+            contextMenuInstance.pageY.set(150);
 
             // Position should not throw when menu is visible
             expect(() => contextMenuInstance.position()).not.toThrow();
@@ -1015,8 +1014,8 @@ describe('ContextMenu', () => {
             fixture.detectChanges();
 
             // Set position near edge
-            contextMenuInstance.pageX = window.innerWidth - 50;
-            contextMenuInstance.pageY = window.innerHeight - 50;
+            contextMenuInstance.pageX.set(window.innerWidth - 50);
+            contextMenuInstance.pageY.set(window.innerHeight - 50);
 
             expect(() => contextMenuInstance.position()).not.toThrow();
         });
@@ -1031,8 +1030,8 @@ describe('ContextMenu', () => {
 
             contextMenuInstance.show(mockEvent);
 
-            expect(contextMenuInstance.pageX).toBe(250);
-            expect(contextMenuInstance.pageY).toBe(300);
+            expect(contextMenuInstance.pageX()).toBe(250);
+            expect(contextMenuInstance.pageY()).toBe(300);
         });
     });
 
@@ -1046,7 +1045,7 @@ describe('ContextMenu', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
             }).not.toThrow();
-            expect(contextMenuInstance.model).toBeUndefined();
+            expect(contextMenuInstance.model()).toBeUndefined();
         });
 
         it('should handle empty model array', async () => {
@@ -1058,7 +1057,7 @@ describe('ContextMenu', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
             }).not.toThrow();
-            expect(contextMenuInstance.model).toEqual([]);
+            expect(contextMenuInstance.model()).toEqual([]);
         });
 
         it('should handle items without labels', async () => {
@@ -1070,7 +1069,7 @@ describe('ContextMenu', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
             }).not.toThrow();
-            expect(contextMenuInstance.model?.[0]?.icon).toBe('pi pi-file');
+            expect(contextMenuInstance.model()?.[0]?.icon).toBe('pi pi-file');
         });
 
         it('should handle deeply nested menu items', async () => {
@@ -1142,10 +1141,11 @@ describe('ContextMenu', () => {
             const instance1 = fixture1.debugElement.query(By.directive(ContextMenu)).componentInstance;
             const instance2 = fixture2.debugElement.query(By.directive(ContextMenu)).componentInstance;
 
-            expect(instance1.model?.[0]?.label).toBe('Menu 1');
-            expect(instance1.styleClass).toBe('menu-1');
-            expect(instance2.model?.[0]?.label).toBe('Menu 2');
-            expect(instance2.styleClass).toBe('menu-2');
+            expect(instance1.model()?.[0]?.label).toBe('Menu 1');
+            expect(instance1.styleClass()).toBe('menu-1');
+            expect(instance2.model()?.[0]?.label).toBe('Menu 2');
+            expect(instance2.styleClass()).toBe('menu-2');
+            expect(instance1.$id()).not.toBe(instance2.$id());
             expect(instance1).not.toBe(instance2);
         });
     });
@@ -1157,9 +1157,9 @@ describe('ContextMenu', () => {
 
             const routerContextMenu = routerFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
 
-            expect(routerContextMenu.model[0].routerLink).toBe('/');
-            expect(routerContextMenu.model[1].routerLink).toBe('/products');
-            expect(routerContextMenu.model[2].queryParams).toEqual({ tab: 'overview' });
+            expect(routerContextMenu.model()[0].routerLink).toBe('/');
+            expect(routerContextMenu.model()[1].routerLink).toBe('/products');
+            expect(routerContextMenu.model()[2].queryParams).toEqual({ tab: 'overview' });
         });
 
         it('should work with styled component', async () => {
@@ -1167,7 +1167,7 @@ describe('ContextMenu', () => {
             await styleFixture.whenStable();
 
             const styledContextMenu = styleFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
-            expect(styledContextMenu.styleClass).toBe('custom-contextmenu');
+            expect(styledContextMenu.styleClass()).toBe('custom-contextmenu');
         });
 
         it('should work with dynamic content changes', async () => {
@@ -1177,7 +1177,7 @@ describe('ContextMenu', () => {
 
             const dynamicContextMenu = dynamicFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
 
-            expect(dynamicContextMenu.model.length).toBe(0);
+            expect(dynamicContextMenu.model().length).toBe(0);
 
             // Add items dynamically
             dynamicComponent.addItem({ label: 'Dynamic 1', icon: 'pi pi-file' });
@@ -1185,15 +1185,15 @@ describe('ContextMenu', () => {
             dynamicFixture.changeDetectorRef.markForCheck();
             await dynamicFixture.whenStable();
 
-            expect(dynamicContextMenu.model.length).toBe(2);
-            expect(dynamicContextMenu.model[0].label).toBe('Dynamic 1');
+            expect(dynamicContextMenu.model().length).toBe(2);
+            expect(dynamicContextMenu.model()[0].label).toBe('Dynamic 1');
 
             // Clear items
             dynamicComponent.clearItems();
             dynamicFixture.changeDetectorRef.markForCheck();
             await dynamicFixture.whenStable();
 
-            expect(dynamicContextMenu.model.length).toBe(0);
+            expect(dynamicContextMenu.model().length).toBe(0);
         });
 
         it('should handle complete workflow with templates', async () => {
@@ -1203,9 +1203,9 @@ describe('ContextMenu', () => {
 
             const templateContextMenu = templateFixture.debugElement.query(By.directive(ContextMenu)).componentInstance;
 
-            expect(templateContextMenu.itemTemplate).toBeDefined();
-            expect(templateContextMenu.model).toBeTruthy();
-            expect(templateContextMenu.model.length).toBeGreaterThan(0);
+            expect(templateContextMenu.itemTemplate()).toBeDefined();
+            expect(templateContextMenu.model()).toBeTruthy();
+            expect(templateContextMenu.model().length).toBeGreaterThan(0);
         });
 
         it('should maintain state across property changes', async () => {
@@ -1214,8 +1214,8 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.model?.[0]?.label).toBe('Initial');
-            expect(contextMenuInstance.styleClass).toBe('initial-class');
+            expect(contextMenuInstance.model()?.[0]?.label).toBe('Initial');
+            expect(contextMenuInstance.styleClass()).toBe('initial-class');
 
             component.model = [{ label: 'Updated' }];
             component.styleClass = 'updated-class';
@@ -1223,9 +1223,9 @@ describe('ContextMenu', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(contextMenuInstance.model?.[0]?.label).toBe('Updated');
-            expect(contextMenuInstance.styleClass).toBe('updated-class');
-            expect(contextMenuInstance.autoZIndex).toBe(false);
+            expect(contextMenuInstance.model()?.[0]?.label).toBe('Updated');
+            expect(contextMenuInstance.styleClass()).toBe('updated-class');
+            expect(contextMenuInstance.autoZIndex()).toBe(false);
         });
     });
 
@@ -1240,6 +1240,64 @@ describe('ContextMenu', () => {
 
         it('should have toggle method', () => {
             expect(typeof contextMenuInstance.toggle).toBe('function');
+        });
+
+        it('should keep listeners bound by bindGlobalListeners() while the menu is hidden', async () => {
+            await fixture.whenStable();
+            expect(contextMenuInstance.visible()).toBe(false);
+
+            contextMenuInstance.bindGlobalListeners();
+            await fixture.whenStable();
+
+            expect(contextMenuInstance.documentClickListener()).toBeTruthy();
+            expect(contextMenuInstance.resizeListener()).toBeTruthy();
+
+            contextMenuInstance.unbindGlobalListeners();
+        });
+
+        it('should read the focused item id again after the item id is changed in place', () => {
+            const item = { id: 'old-id', label: 'Focused' };
+            contextMenuInstance.focusedItemInfo.set({ index: 0, level: 0, parentKey: '', key: '0', item });
+            expect(contextMenuInstance.focusedItemId()).toBe('old-id');
+
+            item.id = 'new-id';
+            expect(contextMenuInstance.focusedItemId()).toBe('new-id');
+        });
+
+        it('should pick up items pushed into an initially empty model and keep their processed identities', async () => {
+            @Component({
+                changeDetection: ChangeDetectionStrategy.Eager,
+                imports: [ContextMenu],
+                template: `<p-contextmenu [model]="model" />`
+            })
+            class EmptyModelHost {
+                model: any[] = [];
+            }
+
+            const hostFixture = TestBed.createComponent(EmptyModelHost);
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+
+            const debugElement = hostFixture.debugElement.query(By.directive(ContextMenu));
+            const instance = debugElement.componentInstance as ContextMenu;
+            expect(instance).toBeInstanceOf(ContextMenu);
+            expect(instance.processedItems.length).toBe(0);
+
+            hostFixture.componentInstance.model.push({ label: 'Pushed' });
+            debugElement.injector.get(ChangeDetectorRef).markForCheck();
+            await hostFixture.whenStable();
+
+            const processedItems = instance.processedItems;
+            expect(processedItems.length).toBe(1);
+            expect(processedItems[0].item.label).toBe('Pushed');
+            // the same wrappers on every read, or the list would re-create its items on every check
+            expect(instance.processedItems).toBe(processedItems);
+
+            hostFixture.componentInstance.model = [{ label: 'Replaced' }, { label: 'Second' }];
+            hostFixture.changeDetectorRef.markForCheck();
+            await hostFixture.whenStable();
+
+            expect(instance.processedItems.map((processedItem) => processedItem.item.label)).toEqual(['Replaced', 'Second']);
         });
 
         it('should call show method programmatically', () => {
@@ -1337,7 +1395,6 @@ describe('ContextMenu', () => {
         describe('Case 1: Basic PT - Root and RootList', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ContextMenu],
                 template: `<p-contextmenu #cm [model]="model" [pt]="pt" [global]="true"></p-contextmenu>`
             })
@@ -1391,7 +1448,6 @@ describe('ContextMenu', () => {
         describe('Case 2: PT with Objects - Root only', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ContextMenu],
                 template: `<p-contextmenu #cm [model]="model" [pt]="pt" [global]="true"></p-contextmenu>`
             })
@@ -1466,7 +1522,6 @@ describe('ContextMenu', () => {
         describe('Case 3: PT Mixed - Root only', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ContextMenu],
                 template: `<p-contextmenu #cm [model]="model" [pt]="pt" [global]="true"></p-contextmenu>`
             })
@@ -1517,7 +1572,6 @@ describe('ContextMenu', () => {
         describe('Case 4: ContextMenuSub getPTOptions - Basic String PT Test', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ContextMenu],
                 template: `<p-contextmenu #cm [model]="model" [pt]="pt" [global]="true"></p-contextmenu>`
             })
@@ -1586,7 +1640,6 @@ describe('ContextMenu', () => {
         describe('Case 5: ContextMenuSub getPTOptions - Object PT with Context', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [ContextMenu],
                 template: `<p-contextmenu #cm [model]="model" [pt]="pt" [global]="true"></p-contextmenu>`
             })
@@ -1715,7 +1768,6 @@ describe('ContextMenu', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [ContextMenu, SharedModule],
     template: ` <p-contextmenu [model]="model"> </p-contextmenu> `
 })
@@ -1746,18 +1798,48 @@ describe('ContextMenuSub', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [ContextMenuSub],
-            providers: [provideZonelessChangeDetection(), { provide: ContextMenu, useValue: {} }]
+            providers: [provideZonelessChangeDetection(), { provide: ContextMenu, useValue: { handleSubmenuAfterLeave: signal(null) } }]
         }).compileComponents();
 
         fixture = TestBed.createComponent(ContextMenuSub);
         instance = fixture.componentInstance;
-        instance.visible = true;
+        fixture.componentRef.setInput('visible', true);
         fixture.changeDetectorRef.markForCheck();
         await fixture.whenStable();
     });
 
     it('should create', () => {
         expect(instance).toBeTruthy();
+    });
+
+    it('should render while visible and render again after a leave when visible returns', async () => {
+        expect(instance.render()).toBe(true);
+        expect(fixture.nativeElement.querySelector('ul[role="menu"]')).toBeTruthy();
+
+        fixture.componentRef.setInput('visible', false);
+        await fixture.whenStable();
+        instance.onAfterLeave();
+        await fixture.whenStable();
+
+        expect(instance.render()).toBe(false);
+        expect(fixture.nativeElement.querySelector('ul[role="menu"]')).toBeNull();
+
+        fixture.componentRef.setInput('visible', true);
+        await fixture.whenStable();
+
+        expect(instance.render()).toBe(true);
+        expect(fixture.nativeElement.querySelector('ul[role="menu"]')).toBeTruthy();
+    });
+
+    it('should always render a root list, whatever visible is', async () => {
+        const rootFixture = TestBed.createComponent(ContextMenuSub);
+        rootFixture.componentRef.setInput('root', true);
+        rootFixture.componentRef.setInput('visible', false);
+        rootFixture.detectChanges();
+        await rootFixture.whenStable();
+
+        expect(rootFixture.componentInstance.render()).toBe(true);
+        expect(rootFixture.nativeElement.querySelector('ul[role="menu"]')).toBeTruthy();
     });
 
     it('should emit itemMouseEnter when onItemMouseEnter is called', () => {

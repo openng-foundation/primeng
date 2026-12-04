@@ -616,7 +616,7 @@ describe('Menubar', () => {
             expect(labels.length).toBeGreaterThan(0);
         });
 
-        it('should handle pTemplate processing', async () => {
+        it('should render items with a pTemplate="item" template', async () => {
             const pTemplateFixture = TestBed.createComponent(TestPTemplateMenubarComponent);
             pTemplateFixture.changeDetectorRef.markForCheck();
             await pTemplateFixture.whenStable();
@@ -625,6 +625,8 @@ describe('Menubar', () => {
 
             expect(pTemplateMenubar.templates().length).toBe(1);
             expect(pTemplateMenubar._itemTemplate()).toBeDefined();
+            const rendered = pTemplateFixture.debugElement.queryAll(By.css('.p-template-item')).map((el) => el.nativeElement.textContent.trim());
+            expect(rendered).toEqual(['PTemplate Item 1', 'PTemplate Item 2']);
         });
 
         it('should handle submenuicon template', async () => {

@@ -403,7 +403,7 @@ export class MenubarSub extends BaseComponent<MenubarPassThrough> {
             pMenubarSub
             #rootmenu
             [items]="processedItems"
-            [itemTemplate]="itemTemplate()"
+            [itemTemplate]="itemTemplate() || _itemTemplate()"
             tabindex="0"
             [menuId]="$id()"
             [root]="true"

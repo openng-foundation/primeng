@@ -1324,7 +1324,7 @@ export class TieredMenu extends BaseComponent<TieredMenuPassThrough> {
         const outsideClickListener = this.outsideClickListener();
 
         if (outsideClickListener) {
-            document.removeEventListener('click', outsideClickListener);
+            outsideClickListener();
             this.outsideClickListener.set(null);
         }
     }

@@ -475,6 +475,19 @@ describe('TieredMenu', () => {
             expect(popupTieredMenu.visible()).toBe(false);
         });
 
+        it('should stop reacting to outside clicks once the outside click listener is unbound', async () => {
+            popupTieredMenu.show({ currentTarget: popupComponent.toggleButton().nativeElement });
+            await vi.waitFor(() => expect(popupTieredMenu.outsideClickListener()).toBeTruthy());
+            await popupFixture.whenStable();
+
+            const hideSpy = vi.spyOn(popupTieredMenu, 'hide');
+            popupTieredMenu.unbindOutsideClickListener();
+            document.body.click();
+
+            expect(popupTieredMenu.outsideClickListener()).toBeNull();
+            expect(hideSpy).not.toHaveBeenCalled();
+        });
+
         it('should expose the first item as the active descendant after Escape', async () => {
             popupTieredMenu.show({ currentTarget: popupComponent.toggleButton().nativeElement });
             await vi.waitFor(() => expect(popupTieredMenu.outsideClickListener()).toBeTruthy());

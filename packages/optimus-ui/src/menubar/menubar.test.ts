@@ -13,7 +13,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
     template: `
         <p-menubar
             [model]="model"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [autoZIndex]="autoZIndex"
             [baseZIndex]="baseZIndex"
             [autoDisplay]="autoDisplay"
@@ -233,7 +233,7 @@ class TestDisabledItemsComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     selector: 'test-styled-menubar',
-    template: ` <p-menubar [styleClass]="customStyleClass"> </p-menubar> `
+    template: ` <p-menubar [class]="customStyleClass"> </p-menubar> `
 })
 class TestStyledMenubarComponent {
     customStyleClass = 'custom-menubar-class';
@@ -303,7 +303,6 @@ class TestAutoHideMenubarComponent {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     template: '<div>Target Page</div>'
 })
 class TestTargetComponent {}
@@ -372,12 +371,12 @@ describe('Menubar', () => {
 
             const freshMenubar = freshFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(freshMenubar.model).toBeUndefined();
-            expect(freshMenubar.autoZIndex).toBe(true);
-            expect(freshMenubar.baseZIndex).toBe(0);
-            expect(freshMenubar.autoDisplay).toBe(true);
-            expect(freshMenubar.breakpoint).toBe('960px');
-            expect(freshMenubar.autoHideDelay).toBe(100);
+            expect(freshMenubar.model()).toBeUndefined();
+            expect(freshMenubar.autoZIndex()).toBe(true);
+            expect(freshMenubar.baseZIndex()).toBe(0);
+            expect(freshMenubar.autoDisplay()).toBe(true);
+            expect(freshMenubar.breakpoint()).toBe('960px');
+            expect(freshMenubar.autoHideDelay()).toBe(100);
         });
 
         it('should accept custom values', async () => {
@@ -393,20 +392,20 @@ describe('Menubar', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(menubarInstance.model).toBe(testModel);
-            expect(menubarInstance.autoZIndex).toBe(false);
-            expect(menubarInstance.baseZIndex).toBe(1000);
-            expect(menubarInstance.autoDisplay).toBe(false);
-            expect(menubarInstance.autoHide).toBe(true);
-            expect(menubarInstance.breakpoint).toBe('768px');
-            expect(menubarInstance.styleClass).toBe('custom-menubar');
-            expect(menubarInstance.ariaLabel).toBe('Custom Menu Bar');
+            expect(menubarInstance.model()).toBe(testModel);
+            expect(menubarInstance.autoZIndex()).toBe(false);
+            expect(menubarInstance.baseZIndex()).toBe(1000);
+            expect(menubarInstance.autoDisplay()).toBe(false);
+            expect(menubarInstance.autoHide()).toBe(true);
+            expect(menubarInstance.breakpoint()).toBe('768px');
+            expect(fixture.debugElement.query(By.directive(Menubar)).nativeElement.classList.contains('custom-menubar')).toBe(true);
+            expect(menubarInstance.ariaLabel()).toBe('Custom Menu Bar');
         });
 
         it('should initialize with generated id', () => {
-            expect(menubarInstance.id).toBeTruthy();
-            expect(typeof menubarInstance.id).toBe('string');
-            expect(menubarInstance.id).toMatch(/^pn_id_/);
+            expect(menubarInstance.$id()).toBeTruthy();
+            expect(typeof menubarInstance.$id()).toBe('string');
+            expect(menubarInstance.$id()).toMatch(/^pn_id_/);
         });
 
         it('should have onFocus and onBlur output emitters', () => {
@@ -419,7 +418,7 @@ describe('Menubar', () => {
             expect(typeof menubarInstance.focusedItemInfo).toBe('function');
             expect(menubarInstance.activeItemPath()).toEqual([]);
             expect(menubarInstance.focusedItemInfo().index).toBe(-1);
-            expect(menubarInstance.focused).toBe(false);
+            expect(menubarInstance.focused()).toBe(false);
         });
     });
 
@@ -430,58 +429,60 @@ describe('Menubar', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(menubarInstance.model).toBe(newModel);
+            expect(menubarInstance.model()).toBe(newModel);
             expect(menubarInstance.processedItems).toBeTruthy();
         });
 
-        it('should update styleClass input', async () => {
+        it('should apply a bound class next to the root class', async () => {
             component.styleClass = 'test-class';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(menubarInstance.styleClass).toBe('test-class');
+            const host = fixture.debugElement.query(By.directive(Menubar)).nativeElement;
+            expect(host.classList.contains('test-class')).toBe(true);
+            expect(host.classList.contains('p-menubar')).toBe(true);
         });
 
         it('should update autoZIndex with booleanAttribute transform', async () => {
             component.autoZIndex = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(menubarInstance.autoZIndex).toBe(false);
+            expect(menubarInstance.autoZIndex()).toBe(false);
         });
 
         it('should update baseZIndex with numberAttribute transform', async () => {
             component.baseZIndex = 500;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(menubarInstance.baseZIndex).toBe(500);
+            expect(menubarInstance.baseZIndex()).toBe(500);
         });
 
         it('should update autoDisplay with booleanAttribute transform', async () => {
             component.autoDisplay = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(menubarInstance.autoDisplay).toBe(false);
+            expect(menubarInstance.autoDisplay()).toBe(false);
         });
 
         it('should update autoHide with booleanAttribute transform', async () => {
             component.autoHide = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(menubarInstance.autoHide).toBe(true);
+            expect(menubarInstance.autoHide()).toBe(true);
         });
 
         it('should update autoHideDelay with numberAttribute transform', async () => {
             component.autoHideDelay = 300;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(menubarInstance.autoHideDelay).toBe(300);
+            expect(menubarInstance.autoHideDelay()).toBe(300);
         });
 
         it('should update breakpoint input', async () => {
             component.breakpoint = '768px';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
-            expect(menubarInstance.breakpoint).toBe('768px');
+            expect(menubarInstance.breakpoint()).toBe('768px');
         });
 
         it('should update ariaLabel and ariaLabelledBy inputs', async () => {
@@ -490,8 +491,8 @@ describe('Menubar', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(menubarInstance.ariaLabel).toBe('Test Menubar');
-            expect(menubarInstance.ariaLabelledBy).toBe('menubar-label');
+            expect(menubarInstance.ariaLabel()).toBe('Test Menubar');
+            expect(menubarInstance.ariaLabelledBy()).toBe('menubar-label');
         });
     });
 
@@ -523,12 +524,12 @@ describe('Menubar', () => {
 
             const menuButton = fixture.debugElement.query(By.css('a[data-pc-section="button"]'));
 
-            expect(menubarInstance.mobileActive).toBeFalsy();
+            expect(menubarInstance.mobileActive()).toBeFalsy();
 
             menuButton.nativeElement.click();
             fixture.detectChanges();
 
-            expect(menubarInstance.mobileActive).toBe(true);
+            expect(menubarInstance.mobileActive()).toBe(true);
         });
 
         it('should show and hide menu programmatically', () => {
@@ -610,8 +611,9 @@ describe('Menubar', () => {
 
             const itemTemplateMenubar = itemTemplateFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(() => itemTemplateMenubar.ngAfterContentInit()).not.toThrow();
-            expect(itemTemplateMenubar.itemTemplate).toBeDefined();
+            expect(itemTemplateMenubar.itemTemplate()).toBeDefined();
+            const labels = itemTemplateFixture.debugElement.queryAll(By.css('.custom-item .custom-label'));
+            expect(labels.length).toBeGreaterThan(0);
         });
 
         it('should handle pTemplate processing', async () => {
@@ -621,8 +623,8 @@ describe('Menubar', () => {
 
             const pTemplateMenubar = pTemplateFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(() => pTemplateMenubar.ngAfterContentInit()).not.toThrow();
-            expect(pTemplateMenubar.templates).toBeDefined();
+            expect(pTemplateMenubar.templates().length).toBe(1);
+            expect(pTemplateMenubar._itemTemplate()).toBeDefined();
         });
 
         it('should handle submenuicon template', async () => {
@@ -632,8 +634,7 @@ describe('Menubar', () => {
 
             const submenuMenubar = submenuTemplateFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(() => submenuMenubar.ngAfterContentInit()).not.toThrow();
-            expect(submenuMenubar.submenuIconTemplate).toBeDefined();
+            expect(submenuMenubar.submenuIconTemplate()).toBeDefined();
         });
 
         it('should handle menuicon template', async () => {
@@ -643,15 +644,13 @@ describe('Menubar', () => {
 
             const menuIconMenubar = menuIconTemplateFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(() => menuIconMenubar.ngAfterContentInit()).not.toThrow();
-            expect(menuIconMenubar.menuIconTemplate).toBeDefined();
+            expect(menuIconMenubar.menuIconTemplate()).toBeDefined();
         });
 
         it('should handle missing templates gracefully', () => {
-            expect(() => menubarInstance.ngAfterContentInit()).not.toThrow();
-            expect(menubarInstance._itemTemplate).toBeUndefined();
-            expect(menubarInstance._startTemplate).toBeUndefined();
-            expect(menubarInstance._endTemplate).toBeUndefined();
+            expect(menubarInstance._itemTemplate()).toBeUndefined();
+            expect(menubarInstance._startTemplate()).toBeUndefined();
+            expect(menubarInstance._endTemplate()).toBeUndefined();
         });
     });
 
@@ -722,7 +721,7 @@ describe('Menubar', () => {
 
     describe('Keyboard Navigation Tests', () => {
         beforeEach(() => {
-            menubarInstance.focused = true;
+            menubarInstance.focused.set(true);
             menubarInstance.focusedItemInfo.set({ index: 0, level: 0, parentKey: '', item: null });
 
             // Mock the rootmenu property to prevent undefined errors
@@ -904,7 +903,7 @@ describe('Menubar', () => {
         });
 
         it('should set aria-activedescendant when focused', () => {
-            menubarInstance.focused = true;
+            menubarInstance.focused.set(true);
             menubarInstance.focusedItemInfo.set({ index: 0, level: 0, parentKey: '', item: null });
 
             // Force change detection and mark for check
@@ -916,7 +915,7 @@ describe('Menubar', () => {
 
             // The template uses: [attr.aria-activedescendant]="focused ? focusedItemId : undefined"
             // Since both focused=true and focusedItemId exists, it should be set
-            expect(rootMenu.nativeElement.getAttribute('aria-activedescendant')).toBe(menubarInstance.focusedItemId);
+            expect(rootMenu.nativeElement.getAttribute('aria-activedescendant')).toBe(menubarInstance.focusedItemId());
         });
 
         it('should update ariaLabel and ariaLabelledBy', async () => {
@@ -938,9 +937,9 @@ describe('Menubar', () => {
 
             const routerMenubar = routerFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(routerMenubar.model[0].routerLink).toBe('/');
-            expect(routerMenubar.model[1].routerLink).toBe('/products');
-            expect(routerMenubar.model[2].queryParams).toEqual({ tab: 'overview' });
+            expect(routerMenubar.model()[0].routerLink).toBe('/');
+            expect(routerMenubar.model()[1].routerLink).toBe('/products');
+            expect(routerMenubar.model()[2].queryParams).toEqual({ tab: 'overview' });
         });
 
         it('should handle router links in template', () => {
@@ -979,7 +978,7 @@ describe('Menubar', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(menubarInstance.breakpoint).toBe('768px');
+            expect(menubarInstance.breakpoint()).toBe('768px');
         });
     });
 
@@ -991,8 +990,8 @@ describe('Menubar', () => {
 
             const autoHideMenubar = autoHideFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(autoHideMenubar.autoHide).toBe(true);
-            expect(autoHideMenubar.autoHideDelay).toBe(200);
+            expect(autoHideMenubar.autoHide()).toBe(true);
+            expect(autoHideMenubar.autoHideDelay()).toBe(200);
         });
 
         it('should handle mouse leave with autoHide', () => {
@@ -1013,7 +1012,7 @@ describe('Menubar', () => {
             await fixture.whenStable();
 
             expect(() => fixture.changeDetectorRef.markForCheck()).not.toThrow();
-            expect(menubarInstance.model).toBeUndefined();
+            expect(menubarInstance.model()).toBeUndefined();
         });
 
         it('should handle empty model array', async () => {
@@ -1022,7 +1021,7 @@ describe('Menubar', () => {
             await fixture.whenStable();
 
             expect(() => fixture.changeDetectorRef.markForCheck()).not.toThrow();
-            expect(menubarInstance.model).toEqual([]);
+            expect(menubarInstance.model()).toEqual([]);
         });
 
         it('should handle items without labels', async () => {
@@ -1031,7 +1030,7 @@ describe('Menubar', () => {
             await fixture.whenStable();
 
             expect(() => fixture.changeDetectorRef.markForCheck()).not.toThrow();
-            expect(menubarInstance.model?.[0]?.icon).toBe('pi pi-file');
+            expect(menubarInstance.model()?.[0]?.icon).toBe('pi pi-file');
         });
 
         it('should handle disabled items', () => {
@@ -1039,7 +1038,7 @@ describe('Menubar', () => {
             disabledFixture.detectChanges();
 
             const disabledMenubar = disabledFixture.debugElement.query(By.directive(Menubar)).componentInstance;
-            const disabledItem = disabledMenubar.model[1];
+            const disabledItem = disabledMenubar.model()[1];
 
             expect(menubarInstance.isItemDisabled(disabledItem)).toBe(true);
         });
@@ -1052,7 +1051,7 @@ describe('Menubar', () => {
 
             const dynamicMenubar = dynamicFixture.debugElement.query(By.directive(Menubar)).componentInstance;
 
-            expect(dynamicMenubar.model.length).toBe(0);
+            expect(dynamicMenubar.model().length).toBe(0);
 
             // Add items dynamically
             dynamicComponent.addItem({ label: 'Dynamic 1', icon: 'pi pi-file' });
@@ -1060,14 +1059,14 @@ describe('Menubar', () => {
             dynamicFixture.changeDetectorRef.markForCheck();
             await dynamicFixture.whenStable();
 
-            expect(dynamicMenubar.model.length).toBe(2);
+            expect(dynamicMenubar.model().length).toBe(2);
 
             // Clear items
             dynamicComponent.clearItems();
             dynamicFixture.changeDetectorRef.markForCheck();
             await dynamicFixture.whenStable();
 
-            expect(dynamicMenubar.model.length).toBe(0);
+            expect(dynamicMenubar.model().length).toBe(0);
         });
 
         it('should handle rapid show/hide calls', () => {
@@ -1122,14 +1121,59 @@ describe('Menubar', () => {
             expect(menubarInstance.focusedItemInfo().index).toBe(-1);
         });
 
+        it('should keep the outside click listener bound by toggle() when no item is active', async () => {
+            menubarInstance.toggle(new MouseEvent('click'));
+            await fixture.whenStable();
+
+            const button = fixture.debugElement.query(By.css('.p-menubar-button')).nativeElement;
+            expect(menubarInstance.activeItemPath()).toEqual([]);
+            expect(menubarInstance.outsideClickListener()).toBeTruthy();
+            expect(button.getAttribute('aria-expanded')).toBe('true');
+
+            document.body.click();
+            await fixture.whenStable();
+
+            expect(menubarInstance.mobileActive()).toBe(false);
+            expect(button.getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('should use a bound id for the root list and the menu button, and the generated id otherwise', async () => {
+            const generatedId = menubarInstance.$id();
+            const list = () => fixture.debugElement.query(By.css('ul[role="menubar"]')).nativeElement;
+            const button = () => fixture.debugElement.query(By.css('.p-menubar-button')).nativeElement;
+
+            expect(generatedId).toMatch(/^pn_id_/);
+            expect(list().id).toBe(generatedId);
+            expect(button().getAttribute('aria-controls')).toBe(generatedId);
+
+            component.id = 'custom-menubar';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(list().id).toBe('custom-menubar');
+            expect(button().getAttribute('aria-controls')).toBe('custom-menubar');
+            expect(list().querySelector('li[role="menuitem"]').id).toBe('custom-menubar_0');
+        });
+
+        it('should render the menu button only while the model has items', async () => {
+            expect(fixture.debugElement.query(By.css('.p-menubar-button'))).toBeTruthy();
+
+            component.model = [];
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(fixture.debugElement.query(By.css('.p-menubar-button'))).toBeNull();
+            expect(fixture.debugElement.queryAll(By.css('li[role="menuitem"]')).length).toBe(0);
+        });
+
         it('should call toggle method programmatically', () => {
             const mockEvent = new MouseEvent('click');
             vi.spyOn(mockEvent, 'preventDefault').mockImplementation(() => {});
 
-            expect(menubarInstance.mobileActive).toBeFalsy();
+            expect(menubarInstance.mobileActive()).toBeFalsy();
 
             menubarInstance.toggle(mockEvent);
-            expect(menubarInstance.mobileActive).toBe(true);
+            expect(menubarInstance.mobileActive()).toBe(true);
             expect(mockEvent.preventDefault).toHaveBeenCalled();
         });
 
@@ -1195,7 +1239,7 @@ describe('Menubar', () => {
                     active: expect.any(Boolean),
                     focused: expect.any(Boolean),
                     disabled: expect.any(Boolean),
-                    level: menubarSub.level
+                    level: menubarSub.level()
                 }
             });
         });
@@ -1341,7 +1385,7 @@ describe('Menubar', () => {
 
             expect(menubarSub.ptm).toHaveBeenCalledWith('item', {
                 context: expect.objectContaining({
-                    level: menubarSub.level
+                    level: menubarSub.level()
                 })
             });
         });
@@ -1440,12 +1484,12 @@ describe('Menubar', () => {
             fixture.componentRef.setInput('pt', {
                 button: ({ instance }) => ({
                     class: {
-                        MOBILE_ACTIVE: instance.mobileActive
+                        MOBILE_ACTIVE: instance.mobileActive()
                     }
                 })
             });
 
-            menubar.mobileActive = true;
+            menubar.mobileActive.set(true);
             fixture.detectChanges();
 
             const buttonEl = fixture.nativeElement.querySelector('[class*="p-menubar-button"]');
@@ -1509,7 +1553,6 @@ describe('Menubar', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Menubar, SharedModule],
     template: ` <p-menubar [model]="model"> </p-menubar> `
 })

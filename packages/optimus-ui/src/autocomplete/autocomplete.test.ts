@@ -36,6 +36,7 @@ const mockItems = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5'];
             [readonly]="readonly"
             [placeholder]="placeholder"
             [minLength]="minLength"
+            [minQueryLength]="minQueryLength"
             [delay]="delay"
             [autoZIndex]="autoZIndex"
             [baseZIndex]="baseZIndex"
@@ -47,7 +48,7 @@ const mockItems = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5'];
             [autofocus]="autofocus"
             [inputId]="inputId"
             [inputStyle]="inputStyle"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [panelStyle]="panelStyle"
             [panelStyleClass]="panelStyleClass"
             [scrollHeight]="scrollHeight"
@@ -105,6 +106,7 @@ const mockItems = ['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5'];
     `
 })
 class TestAutocompleteComponent {
+    minQueryLength: number | undefined;
     selectedValue: any;
     suggestions: any[] = [];
     formSuggestions: any[] = [];
@@ -301,7 +303,7 @@ class TestAutocompleteComponent {
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
     template: `
-        <p-autocomplete [(ngModel)]="selectedValue" [suggestions]="suggestions" [optionLabel]="'name'" [multiple]="multiple" (completeMethod)="onSearch($event)">
+        <p-autocomplete [(ngModel)]="selectedValue" [suggestions]="suggestions" [optionLabel]="'name'" [multiple]="multiple" [showClear]="showClear" [dropdown]="dropdown" (completeMethod)="onSearch($event)">
             <!-- Item Template with pTemplate -->
             <ng-template pTemplate="item" let-item let-index="index">
                 <div class="ptemplate-item" [attr.data-index]="index">
@@ -388,6 +390,8 @@ class TestAutocompleteComponent {
     `
 })
 class TestPTemplateAutocompleteComponent {
+    showClear = false;
+    dropdown: boolean | undefined;
     selectedValue: any;
     suggestions: any[] = [];
     multiple: boolean = false;
@@ -453,16 +457,16 @@ describe('AutoComplete', () => {
         });
 
         it('should have default values', () => {
-            expect(component.minQueryLength || component.minLength).toBe(1);
-            expect(component.delay).toBe(300);
-            expect(component.type).toBe('text');
-            expect(component.autoZIndex).toBe(true);
-            expect(component.baseZIndex).toBe(0);
-            expect(component.scrollHeight).toBe('200px');
-            expect(component.unique).toBe(true);
-            expect(component.completeOnFocus).toBe(false);
-            expect(component.showClear).toBe(false);
-            expect(component.lazy).toBe(false);
+            expect(component.minQueryLength() || component.minLength()).toBe(1);
+            expect(component.delay()).toBe(300);
+            expect(component.type()).toBe('text');
+            expect(component.autoZIndex()).toBe(true);
+            expect(component.baseZIndex()).toBe(0);
+            expect(component.scrollHeight()).toBe('200px');
+            expect(component.unique()).toBe(true);
+            expect(component.completeOnFocus()).toBe(false);
+            expect(component.showClear()).toBe(false);
+            expect(component.lazy()).toBe(false);
         });
 
         it('should have value accessor provider', () => {
@@ -499,7 +503,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.suggestions.every((item) => typeof item === 'string')).toBe(true);
+            expect(autocompleteInstance.suggestions().every((item) => typeof item === 'string')).toBe(true);
         });
 
         it('should work with number array', async () => {
@@ -508,7 +512,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.suggestions.every((item) => typeof item === 'number')).toBe(true);
+            expect(autocompleteInstance.suggestions().every((item) => typeof item === 'number')).toBe(true);
         });
 
         it('should work with object array', async () => {
@@ -518,8 +522,8 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.suggestions.every((item) => typeof item === 'object')).toBe(true);
-            expect(autocompleteInstance.optionLabel).toBe('name');
+            expect(autocompleteInstance.suggestions().every((item) => typeof item === 'object')).toBe(true);
+            expect(autocompleteInstance.optionLabel()).toBe('name');
         });
 
         it('should work with getters and setters', async () => {
@@ -659,7 +663,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.optionLabel).toBe('name');
+            expect(autocompleteInstance.optionLabel()).toBe('name');
 
             const labelResult = autocompleteInstance.getOptionLabel(mockCountries[0]);
             expect(labelResult).toBe('Afghanistan');
@@ -693,7 +697,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.optionValue).toBe('code');
+            expect(autocompleteInstance.optionValue()).toBe('code');
         });
 
         it('should work with optionValue as function', async () => {
@@ -818,7 +822,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.lazy).toBe(true);
+            expect(autocompleteInstance.lazy()).toBe(true);
         });
 
         it('should work with virtualScroll', async () => {
@@ -828,8 +832,8 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.virtualScroll).toBe(true);
-            expect(autocompleteInstance.virtualScrollItemSize).toBe(50);
+            expect(autocompleteInstance.virtualScroll()).toBe(true);
+            expect(autocompleteInstance.virtualScrollItemSize()).toBe(50);
         });
 
         it('should work with placeholder', async () => {
@@ -858,8 +862,8 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.panelStyle).toEqual({ background: 'lightgray' });
-            expect(autocompleteInstance.panelStyleClass).toBe('custom-panel');
+            expect(autocompleteInstance.panelStyle()).toEqual({ background: 'lightgray' });
+            expect(autocompleteInstance.panelStyleClass()).toBe('custom-panel');
         });
     });
 
@@ -1083,35 +1087,6 @@ describe('AutoComplete', () => {
                 expect(autocompleteInstance.itemTemplate).toBeDefined();
             }
         });
-
-        it('should handle multiple template types (item, header, footer, empty)', () => {
-            const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-
-            // Mock templates processing
-            const mockTemplates = [
-                { getType: () => 'item', template: {} },
-                { getType: () => 'header', template: {} },
-                { getType: () => 'footer', template: {} },
-                { getType: () => 'empty', template: {} },
-                { getType: () => 'selecteditem', template: {} },
-                { getType: () => 'group', template: {} }
-            ];
-
-            autocompleteInstance.templates = (() => ({
-                forEach: (callback: (template: any) => void) => {
-                    mockTemplates.forEach(callback);
-                }
-            })) as any;
-
-            autocompleteInstance.ngAfterContentInit();
-
-            expect(autocompleteInstance._itemTemplate).toBeDefined();
-            expect(autocompleteInstance._headerTemplate).toBeDefined();
-            expect(autocompleteInstance._footerTemplate).toBeDefined();
-            expect(autocompleteInstance._emptyTemplate).toBeDefined();
-            expect(autocompleteInstance._selectedItemTemplate).toBeDefined();
-            expect(autocompleteInstance._groupTemplate).toBeDefined();
-        });
     });
 
     describe('pTemplate Content Projections with Context Parameters', () => {
@@ -1140,14 +1115,14 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._itemTemplate).toBeTruthy();
+                    expect(autocompleteInstance._itemTemplate()).toBeTruthy();
                 }
             });
 
             it('should process item template through ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
 
-                expect(autocompleteInstance._itemTemplate).toBeTruthy();
+                expect(autocompleteInstance._itemTemplate()).toBeTruthy();
                 expect(autocompleteInstance.ngAfterContentInit).toBeDefined();
             });
         });
@@ -1170,7 +1145,7 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._headerTemplate).toBeTruthy();
+                    expect(autocompleteInstance._headerTemplate()).toBeTruthy();
                 }
             });
 
@@ -1179,7 +1154,7 @@ describe('AutoComplete', () => {
                 await pTemplateFixture.whenStable();
 
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._headerTemplate).toBeTruthy();
+                expect(autocompleteInstance._headerTemplate()).toBeTruthy();
             });
         });
 
@@ -1200,13 +1175,13 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._footerTemplate).toBeTruthy();
+                    expect(autocompleteInstance._footerTemplate()).toBeTruthy();
                 }
             });
 
             it('should set _footerTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._footerTemplate).toBeTruthy();
+                expect(autocompleteInstance._footerTemplate()).toBeTruthy();
             });
         });
 
@@ -1228,13 +1203,13 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._emptyTemplate).toBeTruthy();
+                    expect(autocompleteInstance._emptyTemplate()).toBeTruthy();
                 }
             });
 
             it('should set _emptyTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._emptyTemplate).toBeTruthy();
+                expect(autocompleteInstance._emptyTemplate()).toBeTruthy();
             });
         });
 
@@ -1252,7 +1227,7 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._selectedItemTemplate).toBeTruthy();
+                    expect(autocompleteInstance._selectedItemTemplate()).toBeTruthy();
                 }
             });
 
@@ -1270,7 +1245,7 @@ describe('AutoComplete', () => {
 
             it('should set _selectedItemTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._selectedItemTemplate).toBeTruthy();
+                expect(autocompleteInstance._selectedItemTemplate()).toBeTruthy();
             });
         });
 
@@ -1280,17 +1255,17 @@ describe('AutoComplete', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
 
                 // Mock grouped data
-                autocompleteInstance.suggestions = groupedData;
+                pTemplateComponent.suggestions = groupedData as any;
                 pTemplateFixture.changeDetectorRef.markForCheck();
                 await pTemplateFixture.whenStable();
 
                 // Test group template setup
-                expect(autocompleteInstance._groupTemplate).toBeTruthy();
+                expect(autocompleteInstance._groupTemplate()).toBeTruthy();
             });
 
             it('should set _groupTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._groupTemplate).toBeTruthy();
+                expect(autocompleteInstance._groupTemplate()).toBeTruthy();
             });
         });
 
@@ -1302,12 +1277,12 @@ describe('AutoComplete', () => {
 
                 // Test loader template setup
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._loaderTemplate).toBeTruthy();
+                expect(autocompleteInstance._loaderTemplate()).toBeTruthy();
             });
 
             it('should set _loaderTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._loaderTemplate).toBeTruthy();
+                expect(autocompleteInstance._loaderTemplate()).toBeTruthy();
             });
         });
 
@@ -1320,7 +1295,7 @@ describe('AutoComplete', () => {
 
                 // Test remove icon template setup
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._removeIconTemplate).toBeTruthy();
+                expect(autocompleteInstance._removeIconTemplate()).toBeTruthy();
             });
 
             it('should handle remove callback functionality', async () => {
@@ -1335,13 +1310,13 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._removeIconTemplate).toBeTruthy();
+                    expect(autocompleteInstance._removeIconTemplate()).toBeTruthy();
                 }
             });
 
             it('should set _removeIconTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._removeIconTemplate).toBeTruthy();
+                expect(autocompleteInstance._removeIconTemplate()).toBeTruthy();
             });
         });
 
@@ -1357,20 +1332,20 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._loadingIconTemplate).toBeTruthy();
+                    expect(autocompleteInstance._loadingIconTemplate()).toBeTruthy();
                 }
             });
 
             it('should set _loadingIconTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._loadingIconTemplate).toBeTruthy();
+                expect(autocompleteInstance._loadingIconTemplate()).toBeTruthy();
             });
         });
 
         describe('Clear Icon Template (_clearIconTemplate)', () => {
             it('should render pTemplate="clearicon" when showClear is enabled', async () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                autocompleteInstance.showClear = true;
+                pTemplateComponent.showClear = true;
                 pTemplateComponent.selectedValue = 'test';
                 pTemplateFixture.changeDetectorRef.markForCheck();
                 await pTemplateFixture.whenStable();
@@ -1381,20 +1356,20 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._clearIconTemplate).toBeTruthy();
+                    expect(autocompleteInstance._clearIconTemplate()).toBeTruthy();
                 }
             });
 
             it('should set _clearIconTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._clearIconTemplate).toBeTruthy();
+                expect(autocompleteInstance._clearIconTemplate()).toBeTruthy();
             });
         });
 
         describe('Dropdown Icon Template (_dropdownIconTemplate)', () => {
             it('should render pTemplate="dropdownicon" when dropdown is enabled', async () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                autocompleteInstance.dropdown = true;
+                pTemplateComponent.dropdown = true;
                 pTemplateFixture.changeDetectorRef.markForCheck();
                 await pTemplateFixture.whenStable();
 
@@ -1404,13 +1379,13 @@ describe('AutoComplete', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._dropdownIconTemplate).toBeTruthy();
+                    expect(autocompleteInstance._dropdownIconTemplate()).toBeTruthy();
                 }
             });
 
             it('should set _dropdownIconTemplate in ngAfterContentInit', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                expect(autocompleteInstance._dropdownIconTemplate).toBeTruthy();
+                expect(autocompleteInstance._dropdownIconTemplate()).toBeTruthy();
             });
         });
 
@@ -1419,17 +1394,17 @@ describe('AutoComplete', () => {
                 const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
 
                 // Verify all templates are set
-                expect(autocompleteInstance._itemTemplate).toBeTruthy();
-                expect(autocompleteInstance._headerTemplate).toBeTruthy();
-                expect(autocompleteInstance._footerTemplate).toBeTruthy();
-                expect(autocompleteInstance._emptyTemplate).toBeTruthy();
-                expect(autocompleteInstance._selectedItemTemplate).toBeTruthy();
-                expect(autocompleteInstance._groupTemplate).toBeTruthy();
-                expect(autocompleteInstance._loaderTemplate).toBeTruthy();
-                expect(autocompleteInstance._removeIconTemplate).toBeTruthy();
-                expect(autocompleteInstance._loadingIconTemplate).toBeTruthy();
-                expect(autocompleteInstance._clearIconTemplate).toBeTruthy();
-                expect(autocompleteInstance._dropdownIconTemplate).toBeTruthy();
+                expect(autocompleteInstance._itemTemplate()).toBeTruthy();
+                expect(autocompleteInstance._headerTemplate()).toBeTruthy();
+                expect(autocompleteInstance._footerTemplate()).toBeTruthy();
+                expect(autocompleteInstance._emptyTemplate()).toBeTruthy();
+                expect(autocompleteInstance._selectedItemTemplate()).toBeTruthy();
+                expect(autocompleteInstance._groupTemplate()).toBeTruthy();
+                expect(autocompleteInstance._loaderTemplate()).toBeTruthy();
+                expect(autocompleteInstance._removeIconTemplate()).toBeTruthy();
+                expect(autocompleteInstance._loadingIconTemplate()).toBeTruthy();
+                expect(autocompleteInstance._clearIconTemplate()).toBeTruthy();
+                expect(autocompleteInstance._dropdownIconTemplate()).toBeTruthy();
             });
 
             it('should handle context parameters correctly for all templates', async () => {
@@ -1451,7 +1426,7 @@ describe('AutoComplete', () => {
                 } else {
                     // If templates not rendered, at least verify they are loaded
                     const autocompleteInstance = pTemplateFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-                    expect(autocompleteInstance._itemTemplate).toBeTruthy();
+                    expect(autocompleteInstance._itemTemplate()).toBeTruthy();
                 }
 
                 const headerTemplate = pTemplateFixture.debugElement.query(By.css('.ptemplate-header .header-count'));
@@ -1631,7 +1606,7 @@ describe('AutoComplete', () => {
 
         it('should handle minimum length constraint', async () => {
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            autocompleteInstance.minQueryLength = 3; // Use the correct property name
+            testComponent.minQueryLength = 3;
 
             testComponent.minLength = 3;
             vi.spyOn(testComponent, 'onSearch');
@@ -1664,7 +1639,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.multiple).toBe(true);
+            expect(autocompleteInstance.multiple()).toBe(true);
         });
 
         // TODO: Feature works, test will be debugged.
@@ -1674,7 +1649,7 @@ describe('AutoComplete', () => {
         //     testFixture.detectChanges();
 
         //     const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-        //     expect(autocompleteInstance.optionGroupLabel).toBe('label');
+        //     expect(autocompleteInstance.optionGroupLabel()).toBe('label');
         // });
 
         it('should handle virtual scrolling with large datasets', async () => {
@@ -1684,8 +1659,8 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.virtualScroll).toBe(true);
-            expect(autocompleteInstance.suggestions.length).toBe(1000);
+            expect(autocompleteInstance.virtualScroll()).toBe(true);
+            expect(autocompleteInstance.suggestions().length).toBe(1000);
         });
 
         it('should handle disabled and readonly states', async () => {
@@ -1730,7 +1705,7 @@ describe('AutoComplete', () => {
 
         it('should not change focusedOptionIndex when onOptionMouseEnter fires while dropdown is closed', () => {
             component.focusedOptionIndex.set(0);
-            component.overlayVisible = false;
+            component.overlayVisible.set(false);
 
             component.onOptionMouseEnter({}, 1);
 
@@ -1749,7 +1724,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.autoHighlight).toBe(true);
+            expect(autocompleteInstance.autoHighlight()).toBe(true);
         });
 
         it('should handle completeOnFocus feature', async () => {
@@ -1758,7 +1733,6 @@ describe('AutoComplete', () => {
             vi.spyOn(testComponent, 'onSearch');
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            autocompleteInstance.completeOnFocus = true;
 
             const inputElement = testFixture.debugElement.query(By.css('input'));
             inputElement.nativeElement.value = ''; // completeOnFocus works with empty value
@@ -1767,7 +1741,7 @@ describe('AutoComplete', () => {
 
             // CompleteOnFocus may not trigger onSearch if minLength > 0
             // So we verify the property is set correctly
-            expect(autocompleteInstance.completeOnFocus).toBe(true);
+            expect(autocompleteInstance.completeOnFocus()).toBe(true);
         });
     });
 
@@ -1831,7 +1805,6 @@ describe('AutoComplete', () => {
 
         it('should handle delay configuration for performance', async () => {
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            autocompleteInstance.delay = 500;
 
             testComponent.delay = 500;
             vi.spyOn(testComponent, 'onSearch');
@@ -1861,7 +1834,7 @@ describe('AutoComplete', () => {
             await testFixture.whenStable();
 
             const autocompleteInstance = testFixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
-            expect(autocompleteInstance.unique).toBe(true);
+            expect(autocompleteInstance.unique()).toBe(true);
         });
     });
 
@@ -2419,8 +2392,7 @@ describe('AutoComplete', () => {
 
                 // Setup component to have visible options
                 testComponent.suggestions = ['Option 1', 'Option 2'];
-                autocompleteComponent.suggestions = ['Option 1', 'Option 2'];
-                autocompleteComponent.overlayVisible = true;
+                autocompleteComponent.overlayVisible.set(true);
                 testFixture.changeDetectorRef.markForCheck();
                 await testFixture.whenStable();
 
@@ -2727,8 +2699,8 @@ describe('AutoComplete', () => {
                 fixture.componentRef.setInput('dropdown', true);
                 fixture.componentRef.setInput('pt', {
                     dropdown: ({ instance }) => ({
-                        class: instance?.dropdown ? 'DROPDOWN_ENABLED' : 'DROPDOWN_DISABLED',
-                        'data-dropdown': instance?.dropdown
+                        class: instance?.dropdown() ? 'DROPDOWN_ENABLED' : 'DROPDOWN_DISABLED',
+                        'data-dropdown': instance?.dropdown()
                     })
                 });
                 fixture.changeDetectorRef.markForCheck();
@@ -2818,7 +2790,7 @@ describe('AutoComplete', () => {
                 fixture.componentRef.setInput('pt', {
                     dropdown: ({ instance }) => ({
                         class: 'FUNC_DROPDOWN',
-                        'data-has-suggestions': instance?.suggestions?.length > 0
+                        'data-has-suggestions': instance?.suggestions()?.length > 0
                     })
                 });
                 fixture.changeDetectorRef.markForCheck();
@@ -2870,7 +2842,7 @@ describe('AutoComplete generic typing', () => {
         let selectedName: string | undefined;
 
         typedComponent.onSelect.subscribe((event) => (selectedName = event.value.name));
-        typedComponent.suggestions = [afghanistan];
+        typedFixture.componentRef.setInput('suggestions', [afghanistan]);
         typedComponent.onOptionSelect(new Event('click'), afghanistan);
 
         expect(selectedName).toBe('Afghanistan');
@@ -2893,7 +2865,6 @@ describe('AutoComplete generic typing', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [AutoComplete, SharedModule],
     template: `
         <p-autocomplete [suggestions]="suggestions">
@@ -2920,5 +2891,87 @@ describe('AutoComplete Signal Query API', () => {
         expect(instance.removeIconTemplate()).toBeDefined();
         expect(instance.itemsViewChild()).toBeUndefined();
         expect(instance.scroller()).toBeUndefined();
+    });
+});
+
+describe('AutoComplete signal inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [AutoComplete, FormsModule],
+        template: ` <p-autocomplete [(ngModel)]="value" [id]="id" [suggestions]="suggestions" [placeholder]="placeholder" [class]="hostClass" (completeMethod)="queries.push($event.query)" /> `
+    })
+    class SignalInputsHost {
+        value: any = null;
+        id: string | undefined;
+        suggestions: string[] = [];
+        placeholder: string | undefined = 'Search';
+        hostClass = 'custom-host';
+        queries: string[] = [];
+    }
+
+    let fixture: ComponentFixture<SignalInputsHost>;
+    let host: SignalInputsHost;
+    let autoComplete: AutoComplete;
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(SignalInputsHost);
+        host = fixture.componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        autoComplete = fixture.debugElement.query(By.directive(AutoComplete)).componentInstance;
+    });
+
+    it('should render the real component with the native class next to the root class', () => {
+        const element: HTMLElement = fixture.debugElement.query(By.directive(AutoComplete)).nativeElement;
+
+        expect(autoComplete).toBeInstanceOf(AutoComplete);
+        expect(element.classList.contains('custom-host')).toBe(true);
+        expect(element.classList.contains('p-autocomplete')).toBe(true);
+    });
+
+    it('should use a bound id, and the generated id otherwise', async () => {
+        const generatedId = autoComplete.$id();
+        expect(generatedId).toMatch(/^pn_id_/);
+
+        await update(() => (host.id = 'countries'));
+        expect(autoComplete.$id()).toBe('countries');
+
+        await update(() => (host.id = undefined));
+        expect(autoComplete.$id()).toBe(generatedId);
+    });
+
+    it('should not open the overlay for new suggestions when no search is pending', async () => {
+        await update(() => (host.suggestions = ['Alpha', 'Beta']));
+
+        expect(autoComplete.suggestions()).toEqual(['Alpha', 'Beta']);
+        expect(autoComplete.overlayVisible()).toBeFalsy();
+    });
+
+    it('should open the overlay and clear the loading state when the suggestions of a pending search arrive', async () => {
+        autoComplete.search(new Event('input'), 'al', 'input');
+
+        expect(host.queries).toEqual(['al']);
+        expect(autoComplete.loading()).toBe(true);
+
+        await update(() => (host.suggestions = ['Alpha', 'Algebra']));
+
+        expect(autoComplete.loading()).toBe(false);
+        expect(autoComplete.overlayVisible()).toBe(true);
+        expect(fixture.debugElement.query(By.css('input')).nativeElement.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('should update the placeholder of the input', async () => {
+        const input: HTMLInputElement = fixture.debugElement.query(By.css('input')).nativeElement;
+        expect(input.getAttribute('placeholder')).toBe('Search');
+
+        await update(() => (host.placeholder = 'Find a country'));
+        expect(input.getAttribute('placeholder')).toBe('Find a country');
     });
 });

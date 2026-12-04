@@ -275,6 +275,21 @@ class TestDeferredVisibilityComponent {
     items = Array.from({ length: 50 }, (_, i) => `Item ${i}`);
 }
 
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
+    template: `
+        <p-scroller [items]="items" [itemSize]="38" [style]="{ height: '200px' }" [autoSize]="true">
+            <ng-template #item let-item>
+                <div class="autosize-item" style="height: 38px">{{ item }}</div>
+            </ng-template>
+        </p-scroller>
+    `
+})
+class TestAutoSizeScrollerComponent {
+    items: string[] = Array.from({ length: 50 }, (_, i) => `Item ${i}`);
+}
+
 describe('Scroller', () => {
     describe('Component Initialization', () => {
         let component: TestBasicScrollerComponent;
@@ -4533,6 +4548,73 @@ describe('Scroller', () => {
             fixture.destroy();
 
             expect(scroller.visibilityObserver).toBeUndefined();
+        });
+    });
+
+    describe('Auto Size', () => {
+        let fixture: ComponentFixture<TestAutoSizeScrollerComponent>;
+        let element: HTMLElement;
+
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+        const setItems = async (count: number) => {
+            fixture.componentInstance.items = Array.from({ length: count }, (_, i) => `Item ${i}`);
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            await settle();
+        };
+
+        beforeEach(async () => {
+            await TestBed.configureTestingModule({
+                imports: [Scroller],
+                providers: [provideZonelessChangeDetection()],
+                declarations: [TestAutoSizeScrollerComponent]
+            }).compileComponents();
+
+            fixture = TestBed.createComponent(TestAutoSizeScrollerComponent);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            await settle();
+            element = fixture.debugElement.query(By.css('.p-virtualscroller')).nativeElement;
+        });
+
+        it('should keep its height when the items overflow it', () => {
+            expect(element.offsetHeight).toBe(200);
+        });
+
+        it('should shrink to a single item', async () => {
+            await setItems(1);
+
+            expect(element.offsetHeight).toBe(38);
+        });
+
+        it('should shrink to a single item when its content had the same height at initialization', async () => {
+            // The content can already hold a single row when the default sizes are measured, see #2137.
+            fixture.debugElement.query(By.directive(Scroller)).componentInstance.defaultContentHeight = 38;
+
+            await setItems(1);
+
+            expect(element.offsetHeight).toBe(38);
+        });
+
+        it('should shrink when the items no longer fill its height', async () => {
+            await setItems(3);
+
+            expect(element.offsetHeight).toBe(114);
+        });
+
+        it('should collapse when there are no items', async () => {
+            await setItems(0);
+
+            expect(element.offsetHeight).toBe(0);
+        });
+
+        it('should grow back to its height when the items overflow it again', async () => {
+            await setItems(1);
+            await setItems(50);
+
+            expect(element.offsetHeight).toBe(200);
         });
     });
 });

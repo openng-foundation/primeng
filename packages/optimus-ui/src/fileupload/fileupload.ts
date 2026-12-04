@@ -1,19 +1,23 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpEvent, HttpEventType, HttpHeaders } from '@angular/common/http';
 import {
+    afterEveryRender,
     booleanAttribute,
     ChangeDetectionStrategy,
     Component,
+    computed,
+    effect,
     ElementRef,
     inject,
     InjectionToken,
     input,
-    Input,
     NgModule,
     NgZone,
     numberAttribute,
     output,
+    signal,
     TemplateRef,
+    untracked,
     ViewEncapsulation,
     contentChild,
     viewChild,
@@ -54,7 +58,6 @@ const FILEUPLOAD_INSTANCE = new InjectionToken<FileUpload>('FILEUPLOAD_INSTANCE'
 
 @Component({
     selector: '[pFileContent]',
-    standalone: true,
     template: `@for (file of files(); track file?.name + '-' + $index; let index = $index) {
         <div [class]="cx('file')" [pBind]="$pcFileUpload.ptm('file')">
             <img role="presentation" [class]="cx('fileThumbnail')" [attr.alt]="file.name" [src]="file.objectURL" [width]="previewWidth()" [pBind]="$pcFileUpload.ptm('fileThumbnail')" />
@@ -122,22 +125,31 @@ export class FileContent extends BaseComponent {
  */
 @Component({
     selector: 'p-fileupload, p-fileUpload',
-    standalone: true,
     imports: [CommonModule, Button, ProgressBar, Message, PlusIcon, UploadIcon, TimesIcon, SharedModule, FileContent, Bind],
     template: `
-        <div [class]="cn(cx('root'), styleClass)" [ngStyle]="style" *ngIf="mode === 'advanced'" [pBind]="ptm('root')">
-            <input [attr.aria-label]="browseFilesLabel" #advancedfileinput type="file" (change)="onFileSelect($event)" [multiple]="multiple" [accept]="accept" [disabled]="disabled || isChooseDisabled()" [attr.title]="''" [pBind]="ptm('input')" />
+        <div [class]="cn(cx('root'), styleClass())" [ngStyle]="style()" *ngIf="mode() === 'advanced'" [pBind]="ptm('root')">
+            <input
+                [attr.aria-label]="browseFilesLabel"
+                #advancedfileinput
+                type="file"
+                (change)="onFileSelect($event)"
+                [multiple]="multiple()"
+                [accept]="accept()"
+                [disabled]="disabled() || isChooseDisabled()"
+                [attr.title]="''"
+                [pBind]="ptm('input')"
+            />
             <div [class]="cx('header')" [pBind]="ptm('header')">
-                <ng-container *ngIf="!headerTemplate() && !_headerTemplate">
+                <ng-container *ngIf="!headerTemplate() && !_headerTemplate()">
                     <p-button
-                        [styleClass]="cn(cx('pcChooseButton'), chooseStyleClass)"
-                        [disabled]="disabled || isChooseDisabled()"
+                        [styleClass]="cn(cx('pcChooseButton'), chooseStyleClass())"
+                        [disabled]="disabled() || isChooseDisabled()"
                         (focus)="onFocus()"
                         [label]="chooseButtonLabel"
                         (blur)="onBlur()"
                         (onClick)="choose()"
                         (keydown.enter)="choose()"
-                        [buttonProps]="chooseButtonProps"
+                        [buttonProps]="chooseButtonProps()"
                         [pt]="ptm('pcChooseButton')"
                         [unstyled]="unstyled()"
                     >
@@ -146,59 +158,59 @@ export class FileContent extends BaseComponent {
                             #advancedfileinput
                             type="file"
                             (change)="onFileSelect($event)"
-                            [multiple]="multiple"
-                            [accept]="accept"
-                            [disabled]="disabled || isChooseDisabled()"
+                            [multiple]="multiple()"
+                            [accept]="accept()"
+                            [disabled]="disabled() || isChooseDisabled()"
                             [attr.title]="''"
                             [pBind]="ptm('input')"
                         />
                         <ng-template #icon>
-                            <span *ngIf="chooseIcon" [class]="chooseIcon" [attr.aria-label]="true" [pBind]="ptm('pcChooseButton')?.icon"></span>
-                            <ng-container *ngIf="!chooseIcon">
-                                <svg data-p-icon="plus" *ngIf="!chooseIconTemplate() && !_chooseIconTemplate" [attr.aria-label]="true" [pBind]="ptm('pcChooseButton')?.icon" />
-                                <span *ngIf="chooseIconTemplate() || _chooseIconTemplate" [attr.aria-label]="true" [pBind]="ptm('pcChooseButton')?.icon">
-                                    <ng-template *ngTemplateOutlet="chooseIconTemplate() || _chooseIconTemplate"></ng-template>
+                            <span *ngIf="chooseIcon()" [class]="chooseIcon()" [attr.aria-label]="true" [pBind]="ptm('pcChooseButton')?.icon"></span>
+                            <ng-container *ngIf="!chooseIcon()">
+                                <svg data-p-icon="plus" *ngIf="!chooseIconTemplate() && !_chooseIconTemplate()" [attr.aria-label]="true" [pBind]="ptm('pcChooseButton')?.icon" />
+                                <span *ngIf="chooseIconTemplate() || _chooseIconTemplate()" [attr.aria-label]="true" [pBind]="ptm('pcChooseButton')?.icon">
+                                    <ng-template *ngTemplateOutlet="chooseIconTemplate() || _chooseIconTemplate()"></ng-template>
                                 </span>
                             </ng-container>
                         </ng-template>
                     </p-button>
 
                     <p-button
-                        *ngIf="!auto && showUploadButton"
+                        *ngIf="!auto() && showUploadButton"
                         [label]="uploadButtonLabel"
                         (onClick)="upload()"
                         [disabled]="!hasFiles() || isFileLimitExceeded()"
-                        [styleClass]="cn(cx('pcUploadButton'), uploadStyleClass)"
-                        [buttonProps]="uploadButtonProps"
+                        [styleClass]="cn(cx('pcUploadButton'), uploadStyleClass())"
+                        [buttonProps]="uploadButtonProps()"
                         [pt]="ptm('pcUploadButton')"
                         [unstyled]="unstyled()"
                     >
                         <ng-template #icon>
-                            <span *ngIf="uploadIcon" [ngClass]="uploadIcon" [attr.aria-hidden]="true" [pBind]="ptm('pcUploadButton')?.icon"></span>
-                            <ng-container *ngIf="!uploadIcon">
-                                <svg data-p-icon="upload" *ngIf="!uploadIconTemplate() && !_uploadIconTemplate" [pBind]="ptm('pcUploadButton')?.icon" />
-                                <span *ngIf="uploadIconTemplate() || _uploadIconTemplate" [attr.aria-hidden]="true" [pBind]="ptm('pcUploadButton')?.icon">
-                                    <ng-template *ngTemplateOutlet="uploadIconTemplate() || _uploadIconTemplate"></ng-template>
+                            <span *ngIf="uploadIcon()" [ngClass]="uploadIcon()" [attr.aria-hidden]="true" [pBind]="ptm('pcUploadButton')?.icon"></span>
+                            <ng-container *ngIf="!uploadIcon()">
+                                <svg data-p-icon="upload" *ngIf="!uploadIconTemplate() && !_uploadIconTemplate()" [pBind]="ptm('pcUploadButton')?.icon" />
+                                <span *ngIf="uploadIconTemplate() || _uploadIconTemplate()" [attr.aria-hidden]="true" [pBind]="ptm('pcUploadButton')?.icon">
+                                    <ng-template *ngTemplateOutlet="uploadIconTemplate() || _uploadIconTemplate()"></ng-template>
                                 </span>
                             </ng-container>
                         </ng-template>
                     </p-button>
                     <p-button
-                        *ngIf="!auto && showCancelButton"
+                        *ngIf="!auto() && showCancelButton"
                         [label]="cancelButtonLabel"
                         (onClick)="clear()"
-                        [disabled]="!hasFiles() || uploading"
-                        [styleClass]="cn(cx('pcCancelButton'), cancelStyleClass)"
-                        [buttonProps]="cancelButtonProps"
+                        [disabled]="!hasFiles() || uploading()"
+                        [styleClass]="cn(cx('pcCancelButton'), cancelStyleClass())"
+                        [buttonProps]="cancelButtonProps()"
                         [pt]="ptm('pcCancelButton')"
                         [unstyled]="unstyled()"
                     >
                         <ng-template #icon>
-                            <span *ngIf="cancelIcon" [ngClass]="cancelIcon"></span>
-                            <ng-container *ngIf="!cancelIcon">
-                                <svg data-p-icon="times" *ngIf="!cancelIconTemplate() && !_cancelIconTemplate" [attr.aria-hidden]="true" />
-                                <span *ngIf="cancelIconTemplate() || _cancelIconTemplate" [attr.aria-hidden]="true">
-                                    <ng-template *ngTemplateOutlet="cancelIconTemplate() || _cancelIconTemplate"></ng-template>
+                            <span *ngIf="cancelIcon()" [ngClass]="cancelIcon()"></span>
+                            <ng-container *ngIf="!cancelIcon()">
+                                <svg data-p-icon="times" *ngIf="!cancelIconTemplate() && !_cancelIconTemplate()" [attr.aria-hidden]="true" />
+                                <span *ngIf="cancelIconTemplate() || _cancelIconTemplate()" [attr.aria-hidden]="true">
+                                    <ng-template *ngTemplateOutlet="cancelIconTemplate() || _cancelIconTemplate()"></ng-template>
                                 </span>
                             </ng-container>
                         </ng-template>
@@ -206,123 +218,134 @@ export class FileContent extends BaseComponent {
                 </ng-container>
                 <ng-container
                     *ngTemplateOutlet="
-                        headerTemplate() || _headerTemplate;
+                        headerTemplate() || _headerTemplate();
                         context: {
-                            $implicit: files,
-                            uploadedFiles: uploadedFiles,
+                            $implicit: _files(),
+                            uploadedFiles: uploadedFiles(),
                             chooseCallback: choose.bind(this),
                             clearCallback: clear.bind(this),
                             uploadCallback: upload.bind(this)
                         }
                     "
                 ></ng-container>
-                <ng-container *ngTemplateOutlet="toolbarTemplate() || _toolbarTemplate"></ng-container>
+                <ng-container *ngTemplateOutlet="toolbarTemplate() || _toolbarTemplate()"></ng-container>
             </div>
             <div #content [class]="cx('content')" (dragenter)="onDragEnter($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)" [pBind]="ptm('content')">
-                @if (contentTemplate() || _contentTemplate) {
+                @if (contentTemplate() || _contentTemplate()) {
                     <ng-container
                         *ngTemplateOutlet="
-                            contentTemplate() || _contentTemplate;
+                            contentTemplate() || _contentTemplate();
                             context: {
-                                $implicit: files,
-                                uploadedFiles: uploadedFiles,
+                                $implicit: _files(),
+                                uploadedFiles: uploadedFiles(),
                                 chooseCallback: choose.bind(this),
                                 clearCallback: clear.bind(this),
                                 removeUploadedFileCallback: removeUploadedFile.bind(this),
                                 removeFileCallback: remove.bind(this),
-                                progress: progress,
-                                messages: msgs
+                                progress: progress(),
+                                messages: msgs()
                             }
                         "
                     ></ng-container>
                 } @else {
-                    <p-progressbar [value]="progress" [showValue]="false" *ngIf="hasFiles()" [pt]="ptm('pcProgressBar')"></p-progressbar>
-                    @for (message of msgs; track message) {
+                    <p-progressbar [value]="progress()" [showValue]="false" *ngIf="hasFiles()" [pt]="ptm('pcProgressBar')"></p-progressbar>
+                    @for (message of msgs(); track message) {
                         <p-message [severity]="message.severity" [text]="message.text" [pt]="ptm('pcMessage')" [unstyled]="unstyled()"></p-message>
                     }
 
                     @if (hasFiles()) {
                         <div [class]="cx('fileList')" [pBind]="ptm('fileList')">
-                            <ng-template ngFor [ngForOf]="files" [ngForTemplate]="fileTemplate() || _fileTemplate"></ng-template>
-                            @if (!fileTemplate() && !_fileTemplate) {
+                            <ng-template ngFor [ngForOf]="_files()" [ngForTemplate]="fileTemplate() || _fileTemplate()"></ng-template>
+                            @if (!fileTemplate() && !_fileTemplate()) {
                                 <div
                                     pFileContent
                                     [unstyled]="unstyled()"
-                                    [files]="files"
+                                    [files]="_files()"
                                     (onRemove)="onRemoveClick($event)"
                                     [badgeValue]="pendingLabel"
-                                    [previewWidth]="previewWidth"
-                                    [fileRemoveIconTemplate]="cancelIconTemplate() || _cancelIconTemplate"
+                                    [previewWidth]="previewWidth()"
+                                    [fileRemoveIconTemplate]="cancelIconTemplate() || _cancelIconTemplate()"
                                 ></div>
                             }
                         </div>
                     }
                     @if (hasUploadedFiles()) {
                         <div [class]="cx('fileList')" [pBind]="ptm('fileList')">
-                            <ng-template ngFor [ngForOf]="uploadedFiles" [ngForTemplate]="fileTemplate() || _fileTemplate"></ng-template>
-                            @if (!fileTemplate() && !_fileTemplate) {
+                            <ng-template ngFor [ngForOf]="uploadedFiles()" [ngForTemplate]="fileTemplate() || _fileTemplate()"></ng-template>
+                            @if (!fileTemplate() && !_fileTemplate()) {
                                 <div
                                     pFileContent
                                     [unstyled]="unstyled()"
-                                    [files]="uploadedFiles"
+                                    [files]="uploadedFiles()"
                                     (onRemove)="onRemoveUploadedFileClick($event)"
                                     [badgeValue]="completedLabel()"
                                     badgeSeverity="success"
-                                    [previewWidth]="previewWidth"
-                                    [fileRemoveIconTemplate]="cancelIconTemplate() || _cancelIconTemplate"
+                                    [previewWidth]="previewWidth()"
+                                    [fileRemoveIconTemplate]="cancelIconTemplate() || _cancelIconTemplate()"
                                 ></div>
                             }
                         </div>
                     }
                 }
-                @if ((emptyTemplate() || _emptyTemplate) && !hasFiles() && !hasUploadedFiles()) {
-                    <ng-container *ngTemplateOutlet="emptyTemplate() || _emptyTemplate" [pBind]="ptm('empty')"></ng-container>
+                @if ((emptyTemplate() || _emptyTemplate()) && !hasFiles() && !hasUploadedFiles()) {
+                    <ng-container *ngTemplateOutlet="emptyTemplate() || _emptyTemplate()" [pBind]="ptm('empty')"></ng-container>
                 }
             </div>
         </div>
-        <div [class]="cn(cx('root'), styleClass)" *ngIf="mode === 'basic'" [pBind]="ptm('root')">
-            @for (message of msgs; track message) {
+        <div [class]="cn(cx('root'), styleClass())" *ngIf="mode() === 'basic'" [pBind]="ptm('root')">
+            @for (message of msgs(); track message) {
                 <p-message [severity]="message.severity" [text]="message.text" [pt]="ptm('pcMessage')" [unstyled]="unstyled()"></p-message>
             }
 
             <div [class]="cx('basicContent')" [pBind]="ptm('basicContent')">
                 <p-button
-                    [styleClass]="cn(cx('pcChooseButton'), chooseStyleClass)"
-                    [disabled]="disabled"
+                    [styleClass]="cn(cx('pcChooseButton'), chooseStyleClass())"
+                    [disabled]="disabled()"
                     [label]="chooseButtonLabel"
-                    [style]="style"
+                    [style]="style()"
                     (onClick)="onBasicUploaderClick()"
                     (keydown)="onBasicKeydown($event)"
-                    [buttonProps]="chooseButtonProps"
+                    [buttonProps]="chooseButtonProps()"
                     [pt]="ptm('pcChooseButton')"
                     [unstyled]="unstyled()"
                 >
                     <ng-template #icon>
-                        @if (hasFiles() && !auto) {
-                            <span *ngIf="uploadIcon" class="p-button-icon p-button-icon-left" [ngClass]="uploadIcon" [pBind]="ptm('pcChooseButton')?.icon"></span>
-                            <ng-container *ngIf="!uploadIcon">
-                                <svg data-p-icon="upload" *ngIf="!uploadIconTemplate() && !_uploadIconTemplate" [class]="'p-button-icon p-button-icon-left'" [pBind]="ptm('pcChooseButton')?.icon" />
-                                <span *ngIf="_uploadIconTemplate || uploadIconTemplate()" class="p-button-icon p-button-icon-left" [pBind]="ptm('pcChooseButton')?.icon">
-                                    <ng-template *ngTemplateOutlet="_uploadIconTemplate || uploadIconTemplate()"></ng-template>
+                        @if (hasFiles() && !auto()) {
+                            <span *ngIf="uploadIcon()" class="p-button-icon p-button-icon-left" [ngClass]="uploadIcon()" [pBind]="ptm('pcChooseButton')?.icon"></span>
+                            <ng-container *ngIf="!uploadIcon()">
+                                <svg data-p-icon="upload" *ngIf="!uploadIconTemplate() && !_uploadIconTemplate()" [class]="'p-button-icon p-button-icon-left'" [pBind]="ptm('pcChooseButton')?.icon" />
+                                <span *ngIf="_uploadIconTemplate() || uploadIconTemplate()" class="p-button-icon p-button-icon-left" [pBind]="ptm('pcChooseButton')?.icon">
+                                    <ng-template *ngTemplateOutlet="_uploadIconTemplate() || uploadIconTemplate()"></ng-template>
                                 </span>
                             </ng-container>
                         } @else {
-                            <span *ngIf="chooseIcon" class="p-button-icon p-button-icon-left pi" [ngClass]="chooseIcon" [pBind]="ptm('pcChooseButton')?.icon"></span>
-                            <ng-container *ngIf="!chooseIcon">
-                                <svg data-p-icon="plus" *ngIf="!chooseIconTemplate() && !_chooseIconTemplate" [pBind]="ptm('pcChooseButton')?.icon" />
-                                <ng-template *ngTemplateOutlet="chooseIconTemplate() || _chooseIconTemplate"></ng-template>
+                            <span *ngIf="chooseIcon()" class="p-button-icon p-button-icon-left pi" [ngClass]="chooseIcon()" [pBind]="ptm('pcChooseButton')?.icon"></span>
+                            <ng-container *ngIf="!chooseIcon()">
+                                <svg data-p-icon="plus" *ngIf="!chooseIconTemplate() && !_chooseIconTemplate()" [pBind]="ptm('pcChooseButton')?.icon" />
+                                <ng-template *ngTemplateOutlet="chooseIconTemplate() || _chooseIconTemplate()"></ng-template>
                             </ng-container>
                         }
                     </ng-template>
-                    <input [attr.aria-label]="browseFilesLabel" #basicfileinput type="file" [accept]="accept" [multiple]="multiple" [disabled]="disabled" (change)="onFileSelect($event)" (focus)="onFocus()" (blur)="onBlur()" [pBind]="ptm('input')" />
+                    <input
+                        [attr.aria-label]="browseFilesLabel"
+                        #basicfileinput
+                        type="file"
+                        [accept]="accept()"
+                        [multiple]="multiple()"
+                        [disabled]="disabled()"
+                        (change)="onFileSelect($event)"
+                        (focus)="onFocus()"
+                        (blur)="onBlur()"
+                        [pBind]="ptm('input')"
+                    />
                 </p-button>
-                @if (!auto) {
-                    @if (!fileLabelTemplate() && !_fileLabelTemplate) {
+                @if (!auto()) {
+                    @if (!fileLabelTemplate() && !_fileLabelTemplate()) {
                         <span>
                             {{ basicFileChosenLabel() }}
                         </span>
                     } @else {
-                        <ng-container *ngTemplateOutlet="fileLabelTemplate() || _fileLabelTemplate; context: { $implicit: files }"></ng-container>
+                        <ng-container *ngTemplateOutlet="fileLabelTemplate() || _fileLabelTemplate(); context: { $implicit: _files() }"></ng-container>
                     }
                 }
             </div>
@@ -338,195 +361,209 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+        });
+
+        effect(() => {
+            const files = this.files();
+
+            untracked(() => {
+                if (files !== undefined) {
+                    this.setFiles(files);
+                }
+            });
+        });
     }
 
     /**
      * Name of the request parameter to identify the files at backend.
      * @group Props
      */
-    @Input() name: string | undefined;
+    readonly name = input<string | undefined>(undefined);
     /**
      * Remote url to upload the files.
      * @group Props
      */
-    @Input() url: string | undefined;
+    readonly url = input<string | undefined>(undefined);
     /**
      * HTTP method to send the files to the url such as "post" and "put".
      * @group Props
      */
-    @Input() method: 'post' | 'put' | undefined = 'post';
+    readonly method = input<'post' | 'put' | undefined>('post');
     /**
      * Used to select multiple files at once from file dialog.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) multiple: boolean | undefined;
+    readonly multiple = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Comma-separated list of pattern to restrict the allowed file types. Can be any combination of either the MIME types (such as "image/*") or the file extensions (such as ".jpg").
      * @group Props
      */
-    @Input() accept: string | undefined;
+    readonly accept = input<string | undefined>(undefined);
     /**
      * Disables the upload functionality.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) disabled: boolean | undefined;
+    readonly disabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * When enabled, upload begins automatically after selection is completed.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) auto: boolean | undefined;
+    readonly auto = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Cross-site Access-Control requests should be made using credentials such as cookies, authorization headers or TLS client certificates.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) withCredentials: boolean | undefined;
+    readonly withCredentials = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Maximum file size allowed in bytes.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) maxFileSize: number | undefined;
+    readonly maxFileSize = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
     /**
      * Summary message of the invalid file size.
      * @group Props
      */
-    @Input() invalidFileSizeMessageSummary: string = '{0}: Invalid file size, ';
+    readonly invalidFileSizeMessageSummary = input<string>('{0}: Invalid file size, ');
     /**
      * Detail message of the invalid file size.
      * @group Props
      */
-    @Input() invalidFileSizeMessageDetail: string = 'maximum upload size is {0}.';
+    readonly invalidFileSizeMessageDetail = input<string>('maximum upload size is {0}.');
     /**
      * Summary message of the invalid file type.
      * @group Props
      */
-    @Input() invalidFileTypeMessageSummary: string = '{0}: Invalid file type, ';
+    readonly invalidFileTypeMessageSummary = input<string>('{0}: Invalid file type, ');
     /**
      * Detail message of the invalid file type.
      * @group Props
      */
-    @Input() invalidFileTypeMessageDetail: string = 'allowed file types: {0}.';
+    readonly invalidFileTypeMessageDetail = input<string>('allowed file types: {0}.');
     /**
      * Detail message of the invalid file type.
      * @group Props
      */
-    @Input() invalidFileLimitMessageDetail: string = 'limit is {0} at most.';
+    readonly invalidFileLimitMessageDetail = input<string>('limit is {0} at most.');
     /**
      * Summary message of the invalid file type.
      * @group Props
      */
-    @Input() invalidFileLimitMessageSummary: string = 'Maximum number of files exceeded, ';
+    readonly invalidFileLimitMessageSummary = input<string>('Maximum number of files exceeded, ');
     /**
      * Inline style of the element.
      * @group Props
      */
-    @Input() style: { [klass: string]: any } | null | undefined;
+    readonly style = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Class of the element.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    readonly styleClass = input<string | undefined>(undefined);
     /**
      * Width of the image thumbnail in pixels.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) previewWidth: number = 50;
+    readonly previewWidth = input<number, unknown>(50, { transform: numberAttribute });
     /**
      * Label of the choose button. Defaults to Optimus Locale configuration.
      * @group Props
      */
-    @Input() chooseLabel: string | undefined;
+    readonly chooseLabel = input<string | undefined>(undefined);
     /**
      * Label of the upload button. Defaults to Optimus Locale configuration.
      * @group Props
      */
-    @Input() uploadLabel: string | undefined;
+    readonly uploadLabel = input<string | undefined>(undefined);
     /**
      * Label of the cancel button. Defaults to Optimus Locale configuration.
      * @group Props
      */
-    @Input() cancelLabel: string | undefined;
+    readonly cancelLabel = input<string | undefined>(undefined);
     /**
      * Icon of the choose button.
      * @group Props
      */
-    @Input() chooseIcon: string | undefined;
+    readonly chooseIcon = input<string | undefined>(undefined);
     /**
      * Icon of the upload button.
      * @group Props
      */
-    @Input() uploadIcon: string | undefined;
+    readonly uploadIcon = input<string | undefined>(undefined);
     /**
      * Icon of the cancel button.
      * @group Props
      */
-    @Input() cancelIcon: string | undefined;
+    readonly cancelIcon = input<string | undefined>(undefined);
     /**
      * Whether to show the upload button.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showUploadButton: boolean = true;
+    readonly showUploadButton = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether to show the cancel button.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showCancelButton: boolean = true;
+    readonly showCancelButton = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Defines the UI of the component.
      * @group Props
      */
-    @Input() mode: 'advanced' | 'basic' | undefined = 'advanced';
+    readonly mode = input<'advanced' | 'basic' | undefined>('advanced');
     /**
      * HttpHeaders class represents the header configuration options for an HTTP request.
      * @group Props
      */
-    @Input() headers: HttpHeaders | undefined;
+    readonly headers = input<HttpHeaders | undefined>(undefined);
     /**
      * Whether to use the default upload or a manual implementation defined in uploadHandler callback. Defaults to Optimus Locale configuration.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) customUpload: boolean | undefined;
+    readonly customUpload = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Maximum number of files that can be uploaded.
      * @group Props
      */
-    @Input({ transform: (value: unknown) => optionalNumberAttribute(value) }) fileLimit: number | undefined;
+    readonly fileLimit = input<number | undefined, unknown>(undefined, { transform: (value: unknown) => optionalNumberAttribute(value) });
     /**
      * Style class of the upload button.
      * @group Props
      */
-    @Input() uploadStyleClass: string | undefined;
+    readonly uploadStyleClass = input<string | undefined>(undefined);
     /**
      * Style class of the cancel button.
      * @group Props
      */
-    @Input() cancelStyleClass: string | undefined;
+    readonly cancelStyleClass = input<string | undefined>(undefined);
     /**
      * Style class of the remove button.
      * @group Props
      */
-    @Input() removeStyleClass: string | undefined;
+    readonly removeStyleClass = input<string | undefined>(undefined);
     /**
      * Style class of the choose button.
      * @group Props
      */
-    @Input() chooseStyleClass: string | undefined;
+    readonly chooseStyleClass = input<string | undefined>(undefined);
     /**
      * Used to pass all properties of the ButtonProps to the choose button inside the component.
      * @group Props
      */
-    @Input() chooseButtonProps: ButtonProps;
+    readonly chooseButtonProps = input<ButtonProps>(undefined as any);
     /**
      * Used to pass all properties of the ButtonProps to the upload button inside the component.
      * @group Props
      */
-    @Input() uploadButtonProps: ButtonProps = { severity: 'secondary' };
+    readonly uploadButtonProps = input<ButtonProps>({ severity: 'secondary' });
     /**
      * Used to pass all properties of the ButtonProps to the cancel button inside the component.
      * @group Props
      */
-    @Input() cancelButtonProps: ButtonProps = { severity: 'secondary' };
+    readonly cancelButtonProps = input<ButtonProps>({ severity: 'secondary' });
     /**
      * Callback to invoke before file upload is initialized.
      * @param {FileBeforeUploadEvent} event - Custom upload event.
@@ -657,8 +694,10 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
 
     readonly content = viewChild<ElementRef>('content');
 
-    @Input() set files(files) {
-        this._files = [];
+    readonly files = input<File[] | undefined>(undefined);
+
+    private setFiles(files: File[]) {
+        const validFiles: File[] = [];
 
         for (let i = 0; i < files.length; i++) {
             let file = files[i];
@@ -668,44 +707,42 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
                     (<any>file).objectURL = this.sanitizer.bypassSecurityTrustUrl(window.URL.createObjectURL(files[i]));
                 }
 
-                this._files.push(files[i]);
+                validFiles.push(files[i]);
             }
         }
-    }
 
-    get files(): File[] {
-        return this._files;
+        this._files.set(validFiles);
     }
 
     public get basicButtonLabel(): string {
-        if (this.auto || !this.hasFiles()) {
-            return this.chooseLabel as string;
+        if (this.auto() || !this.hasFiles()) {
+            return this.chooseLabel() as string;
         }
 
-        return this.uploadLabel ?? this.files[0].name;
+        return this.uploadLabel() ?? this._files()[0].name;
     }
 
-    public _files: File[] = [];
+    public _files = signal<File[]>([]);
 
-    public progress: number = 0;
+    public progress = signal<number>(0);
 
-    public dragHighlight: boolean | undefined;
+    public dragHighlight = signal<boolean | undefined>(undefined);
 
-    public msgs: any[] | undefined;
+    public msgs = signal<any[] | undefined>(undefined);
 
-    public uploadedFileCount: number = 0;
+    public uploadedFileCount = signal<number>(0);
 
     focus: boolean | undefined;
 
-    uploading: boolean | undefined;
+    uploading = signal<boolean | undefined>(undefined);
 
-    duplicateIEEvent: boolean | undefined; // flag to recognize duplicate onchange event for file input
+    duplicateIEEvent = signal<boolean | undefined>(undefined); // flag to recognize duplicate onchange event for file input
 
     translationSubscription: Subscription | undefined;
 
-    dragOverListener: VoidListener;
+    dragOverListener = signal<VoidListener>(undefined);
 
-    public uploadedFiles: File[] = [];
+    public uploadedFiles = signal<File[]>([]);
 
     sanitizer: DomSanitizer = inject(DomSanitizer);
 
@@ -723,89 +760,54 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
 
     onAfterViewInit() {
         if (isPlatformBrowser(this.platformId)) {
-            if (this.mode === 'advanced') {
+            if (this.mode() === 'advanced') {
                 this.zone.runOutsideAngular(() => {
                     const content = this.content();
                     if (content) {
-                        this.dragOverListener = this.renderer.listen(content.nativeElement, 'dragover', this.onDragOver.bind(this));
+                        this.dragOverListener.set(this.renderer.listen(content.nativeElement, 'dragover', this.onDragOver.bind(this)));
                     }
                 });
             }
         }
     }
 
-    _headerTemplate: TemplateRef<FileUploadHeaderTemplateContext> | undefined;
+    _headerTemplate = computed<TemplateRef<FileUploadHeaderTemplateContext> | undefined>(() => this.findTemplate('header'));
 
-    _contentTemplate: TemplateRef<FileUploadContentTemplateContext> | undefined;
+    _contentTemplate = computed<TemplateRef<FileUploadContentTemplateContext> | undefined>(() => this.findTemplate('content'));
 
-    _toolbarTemplate: TemplateRef<void> | undefined;
+    _toolbarTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('toolbar'));
 
-    _chooseIconTemplate: TemplateRef<void> | undefined;
+    _chooseIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('chooseicon'));
 
-    _uploadIconTemplate: TemplateRef<void> | undefined;
+    _uploadIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('uploadicon'));
 
-    _cancelIconTemplate: TemplateRef<void> | undefined;
+    _cancelIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('cancelicon'));
 
-    _emptyTemplate: TemplateRef<void> | undefined;
+    _emptyTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('empty'));
 
-    _fileTemplate: TemplateRef<void> | undefined;
+    _fileTemplate = computed<TemplateRef<void> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => !['header', 'content', 'toolbar', 'chooseicon', 'uploadicon', 'cancelicon', 'empty', 'filelabel'].includes(item.getType()))
+                .at(-1)?.template
+    );
 
-    _fileLabelTemplate: TemplateRef<FileUploadFileLabelTemplateContext> | undefined;
+    _fileLabelTemplate = computed<TemplateRef<FileUploadFileLabelTemplateContext> | undefined>(() => this.findTemplate('filelabel'));
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'header':
-                    this._headerTemplate = item.template;
-                    break;
-
-                case 'file':
-                    this._fileTemplate = item.template;
-                    break;
-
-                case 'content':
-                    this._contentTemplate = item.template;
-                    break;
-
-                case 'toolbar':
-                    this._toolbarTemplate = item.template;
-                    break;
-
-                case 'chooseicon':
-                    this._chooseIconTemplate = item.template;
-                    break;
-
-                case 'uploadicon':
-                    this._uploadIconTemplate = item.template;
-                    break;
-
-                case 'cancelicon':
-                    this._cancelIconTemplate = item.template;
-                    break;
-
-                case 'empty':
-                    this._emptyTemplate = item.template;
-                    break;
-
-                case 'filelabel':
-                    this._fileLabelTemplate = item.template;
-                    break;
-
-                default:
-                    this._fileTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            ?.filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
     basicFileChosenLabel() {
-        if (this.auto) return this.chooseButtonLabel;
+        if (this.auto()) return this.chooseButtonLabel;
         else if (this.hasFiles()) {
-            if (this.files && this.files.length === 1) return this.files[0].name;
+            if (this._files() && this._files().length === 1) return this._files()[0].name;
 
-            return this.config.getTranslation('fileChosenMessage')?.replace('{0}', this.files.length);
+            return this.config.getTranslation('fileChosenMessage')?.replace('{0}', this._files().length);
         }
 
         return this.config.getTranslation('noFileChosenMessage') || '';
@@ -824,17 +826,17 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     }
 
     onFileSelect(event: any) {
-        if (event.type !== 'drop' && this.isIE11() && this.duplicateIEEvent) {
-            this.duplicateIEEvent = false;
+        if (event.type !== 'drop' && this.isIE11() && this.duplicateIEEvent()) {
+            this.duplicateIEEvent.set(false);
             return;
         }
 
-        if (!this.multiple) {
-            this.files = [];
+        if (!this.multiple()) {
+            this.setFiles([]);
         }
 
-        this.msgs = [];
-        this.files = this.files || [];
+        this.msgs.set([]);
+        this.setFiles(this._files() || []);
         let files = event.dataTransfer ? event.dataTransfer.files : event.target.files;
 
         for (let i = 0; i < files.length; i++) {
@@ -846,17 +848,17 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
                         file.objectURL = this.sanitizer.bypassSecurityTrustUrl(window.URL.createObjectURL(files[i]));
                     }
 
-                    this.files.push(files[i]);
+                    this._files.update((selectedFiles) => [...selectedFiles, files[i]]);
                 }
             }
         }
 
-        this.onSelect.emit({ originalEvent: event, files: files, currentFiles: this.files });
+        this.onSelect.emit({ originalEvent: event, files: files, currentFiles: this._files() });
 
         // this will check the fileLimit with the uploaded files
         this.checkFileLimit(files);
 
-        if (this.hasFiles() && this.auto && (this.mode !== 'advanced' || !this.isFileLimitExceeded())) {
+        if (this.hasFiles() && this.auto() && (this.mode() !== 'advanced' || !this.isFileLimitExceeded())) {
             this.upload();
         }
 
@@ -868,7 +870,7 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     }
 
     isFileSelected(file: File): boolean {
-        for (let sFile of this.files) {
+        for (let sFile of this._files()) {
             if (sFile.name + sFile.type + sFile.size === file.name + file.type + file.size) {
                 return true;
             }
@@ -884,22 +886,34 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     }
 
     validate(file: File): boolean {
-        this.msgs = this.msgs || [];
-        if (this.accept && !this.isFileTypeValid(file)) {
-            const text = `${this.invalidFileTypeMessageSummary.replace('{0}', file.name)} ${this.invalidFileTypeMessageDetail.replace('{0}', this.accept)}`;
-            this.msgs.push({
-                severity: 'error',
-                text: text
-            });
+        const accept = this.accept();
+        const maxFileSize = this.maxFileSize();
+
+        if (!this.msgs()) {
+            this.msgs.set([]);
+        }
+
+        if (accept && !this.isFileTypeValid(file)) {
+            const text = `${this.invalidFileTypeMessageSummary().replace('{0}', file.name)} ${this.invalidFileTypeMessageDetail().replace('{0}', accept)}`;
+            this.msgs.update((msgs) => [
+                ...(msgs || []),
+                {
+                    severity: 'error',
+                    text: text
+                }
+            ]);
             return false;
         }
 
-        if (this.maxFileSize && file.size > this.maxFileSize) {
-            const text = `${this.invalidFileSizeMessageSummary.replace('{0}', file.name)} ${this.invalidFileSizeMessageDetail.replace('{0}', this.formatSize(this.maxFileSize))}`;
-            this.msgs.push({
-                severity: 'error',
-                text: text
-            });
+        if (maxFileSize && file.size > maxFileSize) {
+            const text = `${this.invalidFileSizeMessageSummary().replace('{0}', file.name)} ${this.invalidFileSizeMessageDetail().replace('{0}', this.formatSize(maxFileSize))}`;
+            this.msgs.update((msgs) => [
+                ...(msgs || []),
+                {
+                    severity: 'error',
+                    text: text
+                }
+            ]);
             return false;
         }
 
@@ -907,7 +921,9 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     }
 
     private isFileTypeValid(file: File): boolean {
-        let acceptableTypes = this.accept?.split(',').map((type) => type.trim());
+        let acceptableTypes = this.accept()
+            ?.split(',')
+            .map((type) => type.trim());
         for (let type of acceptableTypes!) {
             let acceptable = this.isWildcard(type) ? this.getTypeClass(file.type) === this.getTypeClass(type) : file.type == type || this.getFileExtension(file).toLowerCase() === type.toLowerCase();
 
@@ -943,36 +959,36 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
      * @group Method
      */
     uploader() {
-        if (this.customUpload) {
-            if (this.fileLimit) {
-                this.uploadedFileCount += this.files.length;
+        if (this.customUpload()) {
+            if (this.fileLimit()) {
+                this.uploadedFileCount.update((count) => count + this._files().length);
             }
 
             this.uploadHandler.emit({
-                files: this.files
+                files: this._files()
             });
 
             this.cd.markForCheck();
         } else {
-            this.uploading = true;
-            this.msgs = [];
+            this.uploading.set(true);
+            this.msgs.set([]);
             let formData = new FormData();
 
             this.onBeforeUpload.emit({
                 formData: formData
             });
 
-            for (let i = 0; i < this.files.length; i++) {
-                formData.append(this.name!, this.files[i], this.files[i].name);
+            for (let i = 0; i < this._files().length; i++) {
+                formData.append(this.name()!, this._files()[i], this._files()[i].name);
             }
 
             this.http
-                .request(<string>this.method, this.url as string, {
+                .request(<string>this.method(), this.url() as string, {
                     body: formData,
-                    headers: this.headers,
+                    headers: this.headers(),
                     reportProgress: true,
                     observe: 'events',
-                    withCredentials: this.withCredentials
+                    withCredentials: this.withCredentials()
                 })
                 .subscribe(
                     (event: HttpEvent<any>) => {
@@ -984,27 +1000,27 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
                                 });
                                 break;
                             case HttpEventType.Response:
-                                this.uploading = false;
-                                this.progress = 0;
+                                this.uploading.set(false);
+                                this.progress.set(0);
 
                                 if (event['status'] >= 200 && event['status'] < 300) {
-                                    if (this.fileLimit) {
-                                        this.uploadedFileCount += this.files.length;
+                                    if (this.fileLimit()) {
+                                        this.uploadedFileCount.update((count) => count + this._files().length);
                                     }
 
-                                    this.onUpload.emit({ originalEvent: event, files: this.files });
+                                    this.onUpload.emit({ originalEvent: event, files: this._files() });
                                 } else {
-                                    this.onError.emit({ files: this.files });
+                                    this.onError.emit({ files: this._files() });
                                 }
-                                this.uploadedFiles = [...this.uploadedFiles, ...this.files];
+                                this.uploadedFiles.set([...this.uploadedFiles(), ...this._files()]);
                                 this.clear();
                                 break;
                             case HttpEventType.UploadProgress: {
                                 if (event['loaded']) {
-                                    this.progress = Math.round((event['loaded'] * 100) / event['total']!);
+                                    this.progress.set(Math.round((event['loaded'] * 100) / event['total']!));
                                 }
 
-                                this.onProgress.emit({ originalEvent: event, progress: this.progress });
+                                this.onProgress.emit({ originalEvent: event, progress: this.progress() });
                                 break;
                             }
                         }
@@ -1012,8 +1028,8 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
                         this.cd.markForCheck();
                     },
                     (error: ErrorEvent) => {
-                        this.uploading = false;
-                        this.onError.emit({ files: this.files, error: error });
+                        this.uploading.set(false);
+                        this.onError.emit({ files: this._files(), error: error });
                     }
                 );
         }
@@ -1035,10 +1051,10 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
      * @group Method
      */
     clear() {
-        this.files = [];
+        this.setFiles([]);
         this.onClear.emit(undefined);
         this.clearInputElement();
-        this.msgs = [];
+        this.msgs.set([]);
         this.cd.markForCheck();
     }
     /**
@@ -1049,9 +1065,9 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
      */
     remove(event: Event, index: number) {
         this.clearInputElement();
-        this.onRemove.emit({ originalEvent: event, file: this.files[index] });
-        this.files.splice(index, 1);
-        this.checkFileLimit(this.files);
+        this.onRemove.emit({ originalEvent: event, file: this._files()[index] });
+        this._files.update((files) => files.filter((_, i) => i !== index));
+        this.checkFileLimit(this._files());
     }
     /**
      * Removes uploaded file.
@@ -1059,42 +1075,49 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
      * @group Method
      */
     removeUploadedFile(index: number) {
-        let removedFile = this.uploadedFiles.splice(index, 1)[0];
-        this.uploadedFiles = [...this.uploadedFiles];
-        this.onRemoveUploadedFile.emit({ file: removedFile, files: this.uploadedFiles });
+        const removedFile = this.uploadedFiles()[index];
+        this.uploadedFiles.update((uploadedFiles) => uploadedFiles.filter((_, i) => i !== index));
+        this.onRemoveUploadedFile.emit({ file: removedFile, files: this.uploadedFiles() });
     }
 
     isFileLimitExceeded() {
-        const isAutoMode = this.auto;
-        const totalFileCount = isAutoMode ? this.files.length : this.files.length + this.uploadedFileCount;
+        const isAutoMode = this.auto();
+        const fileLimit = this.fileLimit();
+        const totalFileCount = isAutoMode ? this._files().length : this._files().length + this.uploadedFileCount();
 
-        if (this.fileLimit && this.fileLimit <= totalFileCount && this.focus) {
+        if (fileLimit && fileLimit <= totalFileCount && this.focus) {
             this.focus = false;
         }
 
-        return this.fileLimit && this.fileLimit < totalFileCount;
+        return fileLimit && fileLimit < totalFileCount;
     }
 
     isChooseDisabled() {
-        if (this.auto) {
-            return this.fileLimit && this.fileLimit <= this.files.length;
+        const fileLimit = this.fileLimit();
+
+        if (this.auto()) {
+            return fileLimit && fileLimit <= this._files().length;
         } else {
-            return this.fileLimit && this.fileLimit <= this.files.length + this.uploadedFileCount;
+            return fileLimit && fileLimit <= this._files().length + this.uploadedFileCount();
         }
     }
 
     checkFileLimit(files: File[]) {
-        this.msgs ??= [];
-        const hasExistingValidationMessages = this.msgs.length > 0 && this.fileLimit && this.fileLimit < files.length;
+        const fileLimit = this.fileLimit();
+        const msgs = this.msgs() ?? [];
+        const hasExistingValidationMessages = msgs.length > 0 && fileLimit && fileLimit < files.length;
 
         if (this.isFileLimitExceeded() || hasExistingValidationMessages) {
-            const text = `${this.invalidFileLimitMessageSummary.replace('{0}', (this.fileLimit as number).toString())} ${this.invalidFileLimitMessageDetail.replace('{0}', (this.fileLimit as number).toString())}`;
-            this.msgs.push({
-                severity: 'error',
-                text: text
-            });
+            const text = `${this.invalidFileLimitMessageSummary().replace('{0}', (fileLimit as number).toString())} ${this.invalidFileLimitMessageDetail().replace('{0}', (fileLimit as number).toString())}`;
+            this.msgs.set([
+                ...msgs,
+                {
+                    severity: 'error',
+                    text: text
+                }
+            ]);
         } else {
-            this.msgs = this.msgs.filter((msg) => !msg.text.includes(this.invalidFileLimitMessageSummary));
+            this.msgs.set(msgs.filter((msg) => !msg.text.includes(this.invalidFileLimitMessageSummary())));
         }
     }
 
@@ -1113,52 +1136,52 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     clearIEInput() {
         const advancedFileInput = this.advancedFileInput();
         if (advancedFileInput && advancedFileInput.nativeElement) {
-            this.duplicateIEEvent = true; //IE11 fix to prevent onFileChange trigger again
+            this.duplicateIEEvent.set(true); //IE11 fix to prevent onFileChange trigger again
             advancedFileInput.nativeElement.value = '';
         }
     }
 
     hasFiles(): boolean {
-        return this.files && this.files.length > 0;
+        return this._files() && this._files().length > 0;
     }
 
     hasUploadedFiles() {
-        return this.uploadedFiles && this.uploadedFiles.length > 0;
+        return this.uploadedFiles() && this.uploadedFiles().length > 0;
     }
 
     onDragEnter(e: DragEvent) {
-        if (!this.disabled) {
+        if (!this.disabled()) {
             e.stopPropagation();
             e.preventDefault();
         }
     }
 
     onDragOver(e: DragEvent) {
-        if (!this.disabled) {
+        if (!this.disabled()) {
             !this.$unstyled() && addClass(this.content()?.nativeElement, 'p-fileupload-highlight');
             this.content()?.nativeElement.setAttribute('data-p-highlight', true);
-            this.dragHighlight = true;
+            this.dragHighlight.set(true);
             e.stopPropagation();
             e.preventDefault();
         }
     }
 
     onDragLeave(event: DragEvent) {
-        if (!this.disabled) {
+        if (!this.disabled()) {
             !this.$unstyled() && removeClass(this.content()?.nativeElement, 'p-fileupload-highlight');
             this.content()?.nativeElement.setAttribute('data-p-highlight', false);
         }
     }
 
     onDrop(event: any) {
-        if (!this.disabled) {
+        if (!this.disabled()) {
             !this.$unstyled() && removeClass(this.content()?.nativeElement, 'p-fileupload-highlight');
             this.content()?.nativeElement.setAttribute('data-p-highlight', false);
             event.stopPropagation();
             event.preventDefault();
 
             let files = event.dataTransfer ? event.dataTransfer.files : event.target.files;
-            let allowDrop = this.multiple || (files && files.length === 1);
+            let allowDrop = this.multiple() || (files && files.length === 1);
 
             if (allowDrop) {
                 this.onFileSelect(event);
@@ -1217,15 +1240,15 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     }
 
     get chooseButtonLabel(): string {
-        return this.chooseLabel || this.config.getTranslation(TranslationKeys.CHOOSE);
+        return this.chooseLabel() || this.config.getTranslation(TranslationKeys.CHOOSE);
     }
 
     get uploadButtonLabel(): string {
-        return this.uploadLabel || this.config.getTranslation(TranslationKeys.UPLOAD);
+        return this.uploadLabel() || this.config.getTranslation(TranslationKeys.UPLOAD);
     }
 
     get cancelButtonLabel(): string {
-        return this.cancelLabel || this.config.getTranslation(TranslationKeys.CANCEL);
+        return this.cancelLabel() || this.config.getTranslation(TranslationKeys.CANCEL);
     }
 
     get browseFilesLabel(): string {
@@ -1239,9 +1262,9 @@ export class FileUpload extends BaseComponent<FileUploadPassThrough> implements 
     onDestroy() {
         const content = this.content();
         if (content && content.nativeElement) {
-            if (this.dragOverListener) {
-                this.dragOverListener();
-                this.dragOverListener = null;
+            if (this.dragOverListener()) {
+                this.dragOverListener()?.();
+                this.dragOverListener.set(null);
             }
         }
 

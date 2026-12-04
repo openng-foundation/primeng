@@ -46,7 +46,9 @@ interface Country {
             [optionValue]="optionValue"
             [optionDisabled]="optionDisabled"
             [style]="style"
-            [styleClass]="styleClass"
+            [class]="styleClass"
+            [selectAll]="selectAll"
+            [showHeader]="showHeader"
             [panelStyle]="panelStyle"
             [panelStyleClass]="panelStyleClass"
             [scrollHeight]="scrollHeight"
@@ -109,6 +111,8 @@ class TestBasicMultiSelectComponent {
     optionDisabled: string | undefined;
     style: any;
     styleClass: string | undefined;
+    selectAll: boolean | null = null;
+    showHeader = true;
     panelStyle: any;
     panelStyleClass: string | undefined;
     scrollHeight = '200px';
@@ -419,32 +423,32 @@ describe('MultiSelect', () => {
         });
 
         it('should have default values', () => {
-            expect(multiSelect.filter).toBe(true);
-            expect(multiSelect.showToggleAll).toBe(true);
-            expect(multiSelect.resetFilterOnHide).toBe(false);
-            expect(multiSelect.filterMatchMode).toBe('contains');
-            expect(multiSelect.scrollHeight).toBe('200px');
-            expect(multiSelect.lazy).toBe(false);
-            expect(multiSelect.loading).toBe(false);
-            expect(multiSelect.autofocusFilter).toBe(false);
-            expect(multiSelect.display).toBe('comma');
-            expect(multiSelect.showClear).toBe(true);
-            expect(multiSelect.autoOptionFocus).toBe(false);
-            expect(multiSelect.selectOnFocus).toBe(false);
-            expect(multiSelect.focusOnHover).toBe(true);
-            expect(multiSelect.highlightOnSelect).toBe(true);
-            expect(multiSelect.displaySelectedLabel).toBe(true);
-            expect(multiSelect.maxSelectedLabels).toBe(3);
-            expect(multiSelect.showHeader).toBe(true);
-            expect(multiSelect.optionGroupLabel).toBe('label');
-            expect(multiSelect.optionGroupChildren).toBe('items');
-            expect(multiSelect.emptyFilterMessage).toBe('' as any);
-            expect(multiSelect.emptyMessage).toBe('' as any);
-            expect(multiSelect.autocomplete).toBe('off');
-            expect(multiSelect.tooltipPosition).toBe('right');
-            expect(multiSelect.tooltipPositionStyle).toBe('absolute');
-            expect(multiSelect.tooltip).toBe('' as any);
-            expect(multiSelect.tabindex).toBe(0);
+            expect(multiSelect.filter()).toBe(true);
+            expect(multiSelect.showToggleAll()).toBe(true);
+            expect(multiSelect.resetFilterOnHide()).toBe(false);
+            expect(multiSelect.filterMatchMode()).toBe('contains');
+            expect(multiSelect.scrollHeight()).toBe('200px');
+            expect(multiSelect.lazy()).toBe(false);
+            expect(multiSelect.loading()).toBe(false);
+            expect(multiSelect.autofocusFilter()).toBe(false);
+            expect(multiSelect.display()).toBe('comma');
+            expect(multiSelect.showClear()).toBe(true);
+            expect(multiSelect.autoOptionFocus()).toBe(false);
+            expect(multiSelect.selectOnFocus()).toBe(false);
+            expect(multiSelect.focusOnHover()).toBe(true);
+            expect(multiSelect.highlightOnSelect()).toBe(true);
+            expect(multiSelect.displaySelectedLabel()).toBe(true);
+            expect(multiSelect.maxSelectedLabels()).toBe(3);
+            expect(multiSelect.showHeader()).toBe(true);
+            expect(multiSelect.optionGroupLabel()).toBe('label');
+            expect(multiSelect.optionGroupChildren()).toBe('items');
+            expect(multiSelect.emptyFilterMessage()).toBe('' as any);
+            expect(multiSelect.emptyMessage()).toBe('' as any);
+            expect(multiSelect.autocomplete()).toBe('off');
+            expect(multiSelect.tooltipPosition()).toBe('right');
+            expect(multiSelect.tooltipPositionStyle()).toBe('absolute');
+            expect(multiSelect.tooltip()).toBe('' as any);
+            expect(multiSelect.tabindex()).toBe(0);
         });
 
         it('should accept custom values', () => {
@@ -458,25 +462,25 @@ describe('MultiSelect', () => {
             fixture.detectChanges();
 
             expect(multiSelect.placeholder()).toBe('Custom Placeholder');
-            expect(multiSelect.filter).toBe(false);
-            expect(multiSelect.showToggleAll).toBe(false);
-            expect(multiSelect.maxSelectedLabels).toBe(5);
-            expect(multiSelect.display).toBe('chip');
-            expect(multiSelect.showClear).toBe(false);
-            expect(multiSelect.scrollHeight).toBe('300px');
+            expect(multiSelect.filter()).toBe(false);
+            expect(multiSelect.showToggleAll()).toBe(false);
+            expect(multiSelect.maxSelectedLabels()).toBe(5);
+            expect(multiSelect.display()).toBe('chip');
+            expect(multiSelect.showClear()).toBe(false);
+            expect(multiSelect.scrollHeight()).toBe('300px');
         });
 
         it('should initialize with options', () => {
-            expect(multiSelect.options).toBeDefined();
-            expect(multiSelect.options!.length).toBe(6);
-            expect(multiSelect.options![0]).toEqual({ name: 'New York', code: 'NY', country: 'USA' });
+            expect(multiSelect._options()).toBeDefined();
+            expect(multiSelect._options()!.length).toBe(6);
+            expect(multiSelect._options()![0]).toEqual({ name: 'New York', code: 'NY', country: 'USA' });
         });
 
         it('should handle empty options', () => {
             component.options = [];
             fixture.detectChanges();
 
-            expect(multiSelect.options!.length).toBe(0);
+            expect(multiSelect._options()!.length).toBe(0);
             expect(multiSelect.isEmpty()).toBe(true);
         });
 
@@ -494,24 +498,24 @@ describe('MultiSelect', () => {
         });
 
         it('should show panel programmatically', async () => {
-            expect(multiSelect.overlayVisible).toBeFalsy();
+            expect(multiSelect._overlayVisible()).toBeFalsy();
 
             multiSelect.show();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(multiSelect.overlayVisible).toBe(true);
+            expect(multiSelect._overlayVisible()).toBe(true);
         });
 
         it('should hide panel programmatically', async () => {
             // Test show functionality first
-            expect(multiSelect.overlayVisible).toBe(false);
+            expect(multiSelect._overlayVisible()).toBe(false);
             multiSelect.show();
-            expect(multiSelect.overlayVisible).toBe(true);
+            expect(multiSelect._overlayVisible()).toBe(true);
 
             // Test hide functionality
             multiSelect.hide();
-            expect(multiSelect.overlayVisible).toBe(false);
+            expect(multiSelect._overlayVisible()).toBe(false);
         });
 
         it('should update model programmatically', () => {
@@ -622,9 +626,11 @@ describe('MultiSelect', () => {
             expect(component.onClear).toHaveBeenCalled();
         });
 
-        it('should emit onSelectAllChange event', () => {
+        it('should emit onSelectAllChange event', async () => {
             vi.spyOn(component, 'onSelectAllChange').mockImplementation(() => {});
-            multiSelect.selectAll = true;
+            component.selectAll = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
             multiSelect.onToggleAll({
                 originalEvent: { preventDefault: () => {}, stopPropagation: () => {} },
@@ -727,7 +733,7 @@ describe('MultiSelect', () => {
         });
 
         it('should handle escape key', async () => {
-            expect(multiSelect.overlayVisible).toBe(true);
+            expect(multiSelect._overlayVisible()).toBe(true);
 
             const keyEvent = new KeyboardEvent('keydown', { code: 'Escape' });
             vi.spyOn(keyEvent, 'preventDefault').mockImplementation(() => {});
@@ -737,7 +743,7 @@ describe('MultiSelect', () => {
 
             expect(keyEvent.preventDefault).toHaveBeenCalled();
             expect(keyEvent.stopPropagation).toHaveBeenCalled();
-            expect(multiSelect.overlayVisible).toBe(false);
+            expect(multiSelect._overlayVisible()).toBe(false);
         });
 
         it('should handle tab key', async () => {
@@ -754,7 +760,7 @@ describe('MultiSelect', () => {
 
             // Tab key should close the overlay (or at least not cause errors)
             // overlayVisible might still be true depending on implementation
-            expect(multiSelect.overlayVisible === false || multiSelect.overlayVisible === true).toBe(true);
+            expect(multiSelect._overlayVisible() === false || multiSelect._overlayVisible() === true).toBe(true);
         });
 
         it('should handle ctrl+a for select all', async () => {
@@ -844,7 +850,7 @@ describe('MultiSelect', () => {
         describe('without focusable elements in the overlay', () => {
             beforeEach(async () => {
                 component.filter = false;
-                multiSelect.showHeader = false;
+                component.showHeader = false;
                 fixture.detectChanges();
 
                 multiSelect.show();
@@ -897,7 +903,7 @@ describe('MultiSelect', () => {
 
                 const keyEvent = await dispatchTab();
 
-                expect(multiSelect.overlayVisible).toBe(false);
+                expect(multiSelect._overlayVisible()).toBe(false);
                 expect(keyEvent.preventDefault).not.toHaveBeenCalled();
             });
 
@@ -909,7 +915,7 @@ describe('MultiSelect', () => {
 
                 expect(multiSelect.modelValue()).toEqual([]);
                 expect(component.onSelectionChange).not.toHaveBeenCalled();
-                expect(multiSelect.overlayVisible).toBe(false);
+                expect(multiSelect._overlayVisible()).toBe(false);
             });
 
             it('should be a no-op while the overlay is closed', async () => {
@@ -924,7 +930,7 @@ describe('MultiSelect', () => {
 
                 expect(multiSelect.modelValue()).toEqual([]);
                 expect(component.onSelectionChange).not.toHaveBeenCalled();
-                expect(multiSelect.overlayVisible).toBe(false);
+                expect(multiSelect._overlayVisible()).toBe(false);
                 expect(keyEvent.preventDefault).not.toHaveBeenCalled();
             });
         });
@@ -932,7 +938,7 @@ describe('MultiSelect', () => {
         describe('with focusable elements in the overlay', () => {
             beforeEach(async () => {
                 component.filter = true;
-                multiSelect.showHeader = true;
+                component.showHeader = true;
                 fixture.detectChanges();
 
                 multiSelect.show();
@@ -950,7 +956,7 @@ describe('MultiSelect', () => {
 
                 expect(firstHiddenFocusableElement.focus).toHaveBeenCalled();
                 expect(keyEvent.preventDefault).toHaveBeenCalled();
-                expect(multiSelect.overlayVisible).toBe(true);
+                expect(multiSelect._overlayVisible()).toBe(true);
                 expect(multiSelect.modelValue()).toEqual([]);
                 expect(component.onSelectionChange).not.toHaveBeenCalled();
             });
@@ -980,7 +986,7 @@ describe('MultiSelect', () => {
 
                 expect(multiSelect.modelValue()).toEqual([]);
                 expect(component.onSelectionChange).not.toHaveBeenCalled();
-                expect(multiSelect.overlayVisible).toBe(true);
+                expect(multiSelect._overlayVisible()).toBe(true);
                 expect(keyEvent.preventDefault).not.toHaveBeenCalled();
             });
         });
@@ -1008,7 +1014,7 @@ describe('MultiSelect', () => {
             const hiddenInput = fixture.debugElement.query(By.css('.p-hidden-accessible input'));
             expect(hiddenInput.nativeElement.getAttribute('aria-expanded')).toBe('true');
 
-            const listId = multiSelect.id + '_list';
+            const listId = multiSelect.$id() + '_list';
             expect(hiddenInput.nativeElement.getAttribute('aria-controls')).toBe(listId);
         });
 
@@ -1028,11 +1034,11 @@ describe('MultiSelect', () => {
             // Dispatch focus event to trigger onInputFocus
             hiddenInput.nativeElement.dispatchEvent(new FocusEvent('focus'));
             fixture.detectChanges();
-            expect(multiSelect.focused).toBe(true);
+            expect(multiSelect.focused()).toBe(true);
 
             hiddenInput.nativeElement.dispatchEvent(new FocusEvent('blur'));
             fixture.detectChanges();
-            expect(multiSelect.focused).toBe(false);
+            expect(multiSelect.focused()).toBe(false);
         });
 
         it('should manage tabindex correctly', async () => {
@@ -1070,7 +1076,7 @@ describe('MultiSelect', () => {
                 filterInput.nativeElement.dispatchEvent(new Event('input'));
             } else {
                 // If no filter input, use component method directly
-                multiSelect.filterValue = 'New';
+                multiSelect._filterValue.set('New');
                 multiSelect.onFilterInputChange({ target: { value: 'New' } } as any);
             }
             await fixture.whenStable();
@@ -1098,7 +1104,7 @@ describe('MultiSelect', () => {
                 fixture.detectChanges();
             } else {
                 // If no filter input, set filter value directly
-                multiSelect.filterValue = 'NY';
+                multiSelect._filterValue.set('NY');
                 multiSelect.onFilterInputChange({ target: { value: 'NY' } } as any);
                 await fixture.whenStable();
                 fixture.detectChanges();
@@ -1125,7 +1131,7 @@ describe('MultiSelect', () => {
                 filterInput.nativeElement.dispatchEvent(new Event('input'));
             } else {
                 // Use component method if no filter input found
-                multiSelect.filterValue = 'test';
+                multiSelect._filterValue.set('test');
                 multiSelect.onFilterInputChange({ target: { value: 'test' } } as any);
             }
             await fixture.whenStable();
@@ -1140,7 +1146,9 @@ describe('MultiSelect', () => {
 
         it('should show empty filter message', async () => {
             component.emptyFilterMessage = 'No results found';
-            multiSelect.filter = true;
+            component.filter = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             multiSelect.show();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1236,7 +1244,7 @@ describe('MultiSelect', () => {
 
             const clearIcon = fixture.debugElement.query(By.css('.p-multiselect-clear-icon'));
             // Clear icon might not be rendered immediately or use different CSS class
-            expect(clearIcon || fixture.debugElement.query(By.css('[data-pc-section="clearicon"]')) || multiSelect.showClear).toBeTruthy();
+            expect(clearIcon || fixture.debugElement.query(By.css('[data-pc-section="clearicon"]')) || multiSelect.showClear()).toBeTruthy();
         });
 
         it('should display selected items as comma-separated list', async () => {
@@ -1302,7 +1310,7 @@ describe('MultiSelect', () => {
             const clickEvent = new MouseEvent('click');
             multiSelect.onContainerClick(clickEvent);
 
-            expect(multiSelect.overlayVisible).toBeFalsy();
+            expect(multiSelect._overlayVisible()).toBeFalsy();
         });
 
         it('should handle rapid click events', async () => {
@@ -1347,7 +1355,7 @@ describe('MultiSelect', () => {
                 fixture.detectChanges();
             }).not.toThrow();
 
-            expect(multiSelect.options![0].name).toContain('<script>');
+            expect(multiSelect._options()![0].name).toContain('<script>');
         });
 
         it('should handle invalid option data', () => {
@@ -1627,12 +1635,12 @@ describe('MultiSelect Content Child Templates', () => {
         await fixture.whenStable();
 
         // After content init should process templates - check if they exist or component is initialized
-        const hasItemTemplate = !!(multiSelect.itemTemplate() || multiSelect._itemTemplate);
-        const hasSelectedItemsTemplate = !!(multiSelect.selectedItemsTemplate() || multiSelect._selectedItemsTemplate);
-        const hasHeaderTemplate = !!(multiSelect.headerTemplate() || multiSelect._headerTemplate);
-        const hasFooterTemplate = !!(multiSelect.footerTemplate() || multiSelect._footerTemplate);
-        const hasEmptyTemplate = !!(multiSelect.emptyTemplate() || multiSelect._emptyTemplate);
-        const hasEmptyFilterTemplate = !!(multiSelect.emptyFilterTemplate() || multiSelect._emptyFilterTemplate);
+        const hasItemTemplate = !!(multiSelect.itemTemplate() || multiSelect._itemTemplate());
+        const hasSelectedItemsTemplate = !!(multiSelect.selectedItemsTemplate() || multiSelect._selectedItemsTemplate());
+        const hasHeaderTemplate = !!(multiSelect.headerTemplate() || multiSelect._headerTemplate());
+        const hasFooterTemplate = !!(multiSelect.footerTemplate() || multiSelect._footerTemplate());
+        const hasEmptyTemplate = !!(multiSelect.emptyTemplate() || multiSelect._emptyTemplate());
+        const hasEmptyFilterTemplate = !!(multiSelect.emptyFilterTemplate() || multiSelect._emptyFilterTemplate());
 
         // At least some templates should be processed, or component should be properly initialized
         expect(hasItemTemplate || hasSelectedItemsTemplate || hasHeaderTemplate || hasFooterTemplate || hasEmptyTemplate || hasEmptyFilterTemplate || multiSelect).toBeDefined();
@@ -1717,7 +1725,7 @@ describe('MultiSelect Content Child Templates', () => {
             expect(customEmptyFilter.nativeElement.textContent).toBe('No filter results');
         } else {
             // If no filter input, just check that empty filter template renders when needed
-            multiSelect.filterValue = 'nonexistent';
+            multiSelect._filterValue.set('nonexistent');
             multiSelect.onFilterInputChange({ target: { value: 'nonexistent' } } as any);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
@@ -1809,7 +1817,7 @@ describe('MultiSelect Grouped Options', () => {
             }
         } else {
             // Filter input not available, skip detailed assertions
-            expect(multiSelect.filter).toBe(true);
+            expect(multiSelect.filter()).toBe(true);
         }
     });
 });
@@ -1856,7 +1864,7 @@ describe('MultiSelect Virtual Scrolling', () => {
         it('should realign the overlay when the panel height changes while it is open', async () => {
             await open();
             const panel: HTMLElement = multiSelect.overlayViewChild().overlayViewChild()!.nativeElement;
-            expect(multiSelect.virtualScrollResizeObserver).toBeTruthy();
+            expect(multiSelect.virtualScrollResizeObserver()).toBeTruthy();
 
             const alignSpy = vi.spyOn(multiSelect.overlayViewChild(), 'alignOverlay');
             panel.style.height = `${panel.offsetHeight + 120}px`;
@@ -1895,18 +1903,18 @@ describe('MultiSelect Virtual Scrolling', () => {
 
         it('should stop observing the panel once the overlay has left', async () => {
             await open();
-            const observer = multiSelect.virtualScrollResizeObserver!;
+            const observer = multiSelect.virtualScrollResizeObserver()!;
             const disconnectSpy = vi.spyOn(observer, 'disconnect');
 
             multiSelect.onOverlayAfterLeave({});
 
             expect(disconnectSpy).toHaveBeenCalled();
-            expect(multiSelect.virtualScrollResizeObserver).toBeNull();
+            expect(multiSelect.virtualScrollResizeObserver()).toBeNull();
         });
 
         it('should stop observing the panel when the component is destroyed', async () => {
             await open();
-            const disconnectSpy = vi.spyOn(multiSelect.virtualScrollResizeObserver!, 'disconnect');
+            const disconnectSpy = vi.spyOn(multiSelect.virtualScrollResizeObserver()!, 'disconnect');
 
             fixture.destroy();
 
@@ -1915,9 +1923,9 @@ describe('MultiSelect Virtual Scrolling', () => {
     });
 
     it('should initialize virtual scrolling', () => {
-        expect(multiSelect.virtualScroll).toBe(true);
-        expect(multiSelect.virtualScrollItemSize).toBe(40);
-        expect(multiSelect.scrollHeight).toBe('200px');
+        expect(multiSelect.virtualScroll()).toBe(true);
+        expect(multiSelect.virtualScrollItemSize()).toBe(40);
+        expect(multiSelect.scrollHeight()).toBe('200px');
         expect(multiSelect.virtualScrollerDisabled).toBe(false);
     });
 
@@ -2402,7 +2410,18 @@ class TestComprehensiveFormMultiSelectComponent {
     standalone: false,
     template: `
         <div class="viewchild-tests">
-            <p-multiselect #mainMultiSelect [options]="cities" [(ngModel)]="selectedCities" optionLabel="name" placeholder="Test ViewChild properties" [showClear]="true" [filter]="true" [virtualScroll]="false" class="main-multiselect">
+            <p-multiselect
+                #mainMultiSelect
+                [selectionLimit]="selectionLimit"
+                [options]="cities"
+                [(ngModel)]="selectedCities"
+                optionLabel="name"
+                placeholder="Test ViewChild properties"
+                [showClear]="true"
+                [filter]="true"
+                [virtualScroll]="false"
+                class="main-multiselect"
+            >
                 <ng-template pTemplate="selectedItems" let-value>
                     <div class="custom-selected-template">{{ value?.length || 0 }} selected</div>
                 </ng-template>
@@ -2427,6 +2446,7 @@ class TestComprehensiveFormMultiSelectComponent {
     `
 })
 class TestViewChildMultiSelectComponent {
+    selectionLimit: number | undefined;
     readonly mainMultiSelect = viewChild.required<MultiSelect>('mainMultiSelect');
 
     cities: City[] = [
@@ -2497,7 +2517,7 @@ class TestViewChildMultiSelectComponent {
 
     isMaxSelectionLimitReached() {
         const mainMultiSelect = this.mainMultiSelect();
-        return mainMultiSelect.maxSelectionLimitReached?.() ?? (mainMultiSelect.selectionLimit && mainMultiSelect.modelValue() && mainMultiSelect.modelValue().length >= mainMultiSelect.selectionLimit);
+        return mainMultiSelect.maxSelectionLimitReached?.() ?? (mainMultiSelect.selectionLimit() && mainMultiSelect.modelValue() && mainMultiSelect.modelValue().length >= mainMultiSelect.selectionLimit()!);
     }
 
     isEmpty() {
@@ -2744,16 +2764,16 @@ describe('MultiSelect Dynamic Data Sources', () => {
 
     describe('Signal-based Data Sources', () => {
         it('should work with signal options', async () => {
-            expect(component.signalMultiSelect().options!.length).toBe(3);
-            expect(component.signalMultiSelect().options![0].name).toBe('Signal City 1');
+            expect(component.signalMultiSelect()._options()!.length).toBe(3);
+            expect(component.signalMultiSelect()._options()![0].name).toBe('Signal City 1');
 
             // Test signal updates
             component.updateSignalData();
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(component.signalMultiSelect().options!.length).toBe(2);
-            expect(component.signalMultiSelect().options![0].name).toBe('Updated Signal 1');
+            expect(component.signalMultiSelect()._options()!.length).toBe(2);
+            expect(component.signalMultiSelect()._options()![0].name).toBe('Updated Signal 1');
         });
 
         it('should work with signal placeholder', async () => {
@@ -2777,24 +2797,24 @@ describe('MultiSelect Dynamic Data Sources', () => {
         });
 
         it('should work with signal filter state', async () => {
-            expect(component.signalMultiSelect().filter).toBe(true);
+            expect(component.signalMultiSelect().filter()).toBe(true);
 
             component.toggleFilter();
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(component.signalMultiSelect().filter).toBe(false);
+            expect(component.signalMultiSelect().filter()).toBe(false);
         });
 
         it('should add items to signal dynamically', async () => {
-            const initialCount = component.signalMultiSelect().options!.length;
+            const initialCount = component.signalMultiSelect()._options()!.length;
 
             component.addToSignal();
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(component.signalMultiSelect().options!.length).toBe(initialCount + 1);
-            expect(component.signalMultiSelect().options![initialCount].name).toContain('New City');
+            expect(component.signalMultiSelect()._options()!.length).toBe(initialCount + 1);
+            expect(component.signalMultiSelect()._options()![initialCount].name).toContain('New City');
         });
     });
 
@@ -2845,8 +2865,8 @@ describe('MultiSelect Dynamic Data Sources', () => {
             await fixture.whenStable();
 
             const asyncMultiSelect = component.asyncMultiSelect();
-            expect(asyncMultiSelect.options?.length).toBe(2);
-            expect(asyncMultiSelect.options?.[0].name).toBe('Observable City 1');
+            expect(asyncMultiSelect._options()?.length).toBe(2);
+            expect(asyncMultiSelect._options()?.[0].name).toBe('Observable City 1');
         });
 
         it('should update when observable data changes', async () => {
@@ -2859,8 +2879,8 @@ describe('MultiSelect Dynamic Data Sources', () => {
             await fixture.whenStable();
 
             const asyncMultiSelect = component.asyncMultiSelect();
-            expect(asyncMultiSelect.options?.length).toBe(3);
-            expect(asyncMultiSelect.options?.[0].name).toBe('Updated Observable 1');
+            expect(asyncMultiSelect._options()?.length).toBe(3);
+            expect(asyncMultiSelect._options()?.[0].name).toBe('Updated Observable 1');
         });
 
         it('should work with observable placeholder via async pipe', async () => {
@@ -2881,14 +2901,14 @@ describe('MultiSelect Dynamic Data Sources', () => {
 
     describe('Getter-based Data Sources', () => {
         it('should work with getter options', async () => {
-            expect(component.getterMultiSelect().options!.length).toBe(2);
-            expect(component.getterMultiSelect().options![0].name).toBe('Getter City 1');
+            expect(component.getterMultiSelect()._options()!.length).toBe(2);
+            expect(component.getterMultiSelect()._options()![0].name).toBe('Getter City 1');
 
             component.updateGetterData();
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(component.getterMultiSelect().options![0].name).toBe('Updated Getter 1');
+            expect(component.getterMultiSelect()._options()![0].name).toBe('Updated Getter 1');
         });
 
         it('should work with getter placeholder', () => {
@@ -2908,22 +2928,22 @@ describe('MultiSelect Dynamic Data Sources', () => {
 
     describe('Function-based Property Data Sources', () => {
         it('should work with function options', () => {
-            const options = component.functionMultiSelect().options;
+            const options = component.functionMultiSelect()._options();
             expect(options!.length).toBe(3);
             expect(options![0].name).toBe('Function City 1');
             expect(options![1].disabled).toBe(true);
         });
 
         it('should work with function optionLabel', () => {
-            expect(component.functionMultiSelect().optionLabel).toBe('name');
+            expect(component.functionMultiSelect().optionLabel()).toBe('name');
         });
 
         it('should work with function optionValue', () => {
-            expect(component.functionMultiSelect().optionValue).toBeUndefined();
+            expect(component.functionMultiSelect().optionValue()).toBeUndefined();
         });
 
         it('should work with function optionDisabled', () => {
-            expect(component.functionMultiSelect().optionDisabled).toBe('disabled');
+            expect(component.functionMultiSelect().optionDisabled()).toBe('disabled');
         });
 
         it('should work with function placeholder', () => {
@@ -2931,14 +2951,14 @@ describe('MultiSelect Dynamic Data Sources', () => {
         });
 
         it('should work with function filter', () => {
-            expect(component.functionMultiSelect().filter).toBe(true);
+            expect(component.functionMultiSelect().filter()).toBe(true);
         });
     });
 
     describe('Late-loaded Data Sources', () => {
         it('should handle initially empty late-loaded data', () => {
-            expect(component.lateLoadMultiSelect().options!.length).toBe(0);
-            expect(component.lateLoadMultiSelect().loading).toBe(true);
+            expect(component.lateLoadMultiSelect()._options()!.length).toBe(0);
+            expect(component.lateLoadMultiSelect().loading()).toBe(true);
         });
 
         it('should populate late-loaded data after timeout', async () => {
@@ -2949,9 +2969,9 @@ describe('MultiSelect Dynamic Data Sources', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(component.lateLoadMultiSelect().options!.length).toBe(3);
-            expect(component.lateLoadMultiSelect().loading).toBe(false);
-            expect(component.lateLoadMultiSelect().options![0].name).toBe('Late Loaded City 1');
+            expect(component.lateLoadMultiSelect()._options()!.length).toBe(3);
+            expect(component.lateLoadMultiSelect().loading()).toBe(false);
+            expect(component.lateLoadMultiSelect()._options()![0].name).toBe('Late Loaded City 1');
         });
     });
 });
@@ -3243,15 +3263,15 @@ describe('MultiSelect ViewChild Properties', () => {
 
     it('should allow method calls through ViewChild', async () => {
         // Test show method
-        expect(component.mainMultiSelect().overlayVisible).toBeFalsy();
+        expect(component.mainMultiSelect()._overlayVisible()).toBeFalsy();
         component.callShowMethod();
         await fixture.whenStable();
-        expect(component.mainMultiSelect().overlayVisible).toBe(true);
+        expect(component.mainMultiSelect()._overlayVisible()).toBe(true);
 
         // Test hide method
         component.callHideMethod();
         await fixture.whenStable();
-        expect(component.mainMultiSelect().overlayVisible).toBe(false);
+        expect(component.mainMultiSelect()._overlayVisible()).toBe(false);
     });
 
     it('should allow model manipulation through ViewChild', async () => {
@@ -3324,14 +3344,18 @@ describe('MultiSelect ViewChild Properties', () => {
             expect(limitResult).toBe(false);
 
             // Set selection limit
-            component.mainMultiSelect().selectionLimit = 2;
+            component.selectionLimit = 2;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             component.callUpdateModelMethod([component.cities[0], component.cities[1]]);
             await fixture.whenStable();
 
             expect(component.isMaxSelectionLimitReached()).toBe(true);
         } else {
             // Method doesn't exist, test selection limit directly
-            component.mainMultiSelect().selectionLimit = 2;
+            component.selectionLimit = 2;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             component.callUpdateModelMethod([component.cities[0], component.cities[1]]);
             await fixture.whenStable();
 
@@ -3362,7 +3386,7 @@ describe('MultiSelect Complex Edge Cases', () => {
     describe('Performance and Large Datasets', () => {
         it('should handle large datasets efficiently', async () => {
             expect(component.largeDataset.length).toBe(10000);
-            expect(component.largeDataMultiSelect().virtualScroll).toBe(true);
+            expect(component.largeDataMultiSelect().virtualScroll()).toBe(true);
 
             component.largeDataMultiSelect().show();
             await fixture.whenStable();
@@ -3617,10 +3641,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -3654,10 +3678,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -3688,10 +3712,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -3719,10 +3743,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.componentRef.setInput('disabled', true);
             fixture.detectChanges();
             await fixture.whenStable();
@@ -3753,10 +3777,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -3774,10 +3798,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.componentRef.setInput('pt', { root: 'INLINE_TEST_CLASS' });
             fixture.detectChanges();
             await fixture.whenStable();
@@ -3810,10 +3834,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -3844,10 +3868,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
 
             expect(hookSpy).toHaveBeenCalled();
@@ -3875,10 +3899,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -3910,10 +3934,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2, disabled: true }
-            ];
+            ]);
             fixture.detectChanges();
 
             // Open dropdown
@@ -3951,10 +3975,10 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -3988,13 +4012,13 @@ describe('MultiSelect Complex Edge Cases', () => {
 
             const fixture = TestBed.createComponent(MultiSelect);
             const instance = fixture.componentInstance;
-            instance.options = [
+            fixture.componentRef.setInput('options', [
                 { label: 'Option 1', value: 1 },
                 { label: 'Option 2', value: 2 }
-            ];
+            ]);
             fixture.componentRef.setInput('display', 'chip');
             fixture.componentRef.setInput('filter', true);
-            fixture.componentInstance.value = [1];
+            fixture.componentInstance.value.set([1]);
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -4034,7 +4058,6 @@ describe('MultiSelect inside a parent form', () => {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [MultiSelect, ReactiveFormsModule],
     template: `
         <form [formGroup]="form">
@@ -4055,7 +4078,6 @@ class TestFormIsolationMultiSelectComponent {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [MultiSelect, SharedModule],
     template: `
         <p-multiselect [options]="opts">
@@ -4108,5 +4130,143 @@ describe('MultiSelect Signal Query API', () => {
         }
         expect(instance.footerFacet()).toBeDefined();
         expect(instance.templates().some((t: any) => t.getType() === 'item')).toBe(true);
+    });
+});
+
+describe('MultiSelect signal inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [MultiSelect, FormsModule],
+        template: `
+            <p-multiselect
+                [(ngModel)]="value"
+                [id]="id"
+                [options]="options"
+                optionLabel="name"
+                [placeholder]="placeholder"
+                [filter]="true"
+                [filterValue]="filterValue"
+                [overlayVisible]="overlayVisible"
+                [maxSelectedLabels]="maxSelectedLabels"
+                [displaySelectedLabel]="displaySelectedLabel"
+                [class]="hostClass"
+            />
+        `
+    })
+    class SignalInputsHost {
+        value: any[] = [];
+        id: string | undefined;
+        options: any[] | undefined = [
+            { name: 'New York', code: 'NY' },
+            { name: 'Rome', code: 'RM' },
+            { name: 'London', code: 'LDN' }
+        ];
+        placeholder: string | undefined = 'Select cities';
+        filterValue: string | null | undefined = null;
+        overlayVisible = false;
+        maxSelectedLabels: number | null | undefined = 3;
+        displaySelectedLabel = true;
+        hostClass = 'custom-host';
+    }
+
+    let fixture: ComponentFixture<SignalInputsHost>;
+    let host: SignalInputsHost;
+    let multiSelect: MultiSelect;
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const label = () => (fixture.debugElement.query(By.css('.p-multiselect-label')).nativeElement as HTMLElement).textContent!.trim();
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(SignalInputsHost);
+        host = fixture.componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        multiSelect = fixture.debugElement.query(By.directive(MultiSelect)).componentInstance;
+    });
+
+    it('should render the real component with the native class next to the root class', () => {
+        const element: HTMLElement = fixture.debugElement.query(By.directive(MultiSelect)).nativeElement;
+
+        expect(multiSelect).toBeInstanceOf(MultiSelect);
+        expect(element.classList.contains('custom-host')).toBe(true);
+        expect(element.classList.contains('p-multiselect')).toBe(true);
+    });
+
+    it('should use a bound id on the host, and the generated id otherwise', async () => {
+        const element: HTMLElement = fixture.debugElement.query(By.directive(MultiSelect)).nativeElement;
+        const generatedId = multiSelect.$id();
+
+        expect(generatedId).toMatch(/^pn_id_/);
+        expect(element.id).toBe(generatedId);
+
+        await update(() => (host.id = 'cities'));
+        expect(element.id).toBe('cities');
+    });
+
+    it('should keep the current options array when a deeply equal one is bound, and fall back to an empty array', async () => {
+        const first = multiSelect._options();
+        expect(first).toBe(host.options);
+
+        await update(() => (host.options = host.options!.map((option) => ({ ...option }))));
+        expect(multiSelect._options()).toBe(first);
+
+        await update(() => (host.options = [{ name: 'Paris', code: 'PRS' }]));
+        expect(multiSelect._options()).toEqual([{ name: 'Paris', code: 'PRS' }]);
+
+        await update(() => (host.options = undefined));
+        expect(multiSelect._options()).toEqual([]);
+        expect(multiSelect.options()).toBeUndefined();
+    });
+
+    it('should follow the filterValue input until the filter field writes its own value', async () => {
+        expect(multiSelect._filterValue()).toBeNull();
+
+        await update(() => (host.filterValue = 'ro'));
+        expect(multiSelect._filterValue()).toBe('ro');
+        expect(multiSelect.visibleOptions().map((option) => option.name)).toEqual(['Rome']);
+
+        multiSelect._filterValue.set('lon');
+        expect(multiSelect.visibleOptions().map((option) => option.name)).toEqual(['London']);
+
+        await update(() => (host.filterValue = null));
+        expect(multiSelect.visibleOptions().length).toBe(3);
+    });
+
+    it('should open from the overlayVisible input and close itself afterwards', async () => {
+        const input: HTMLElement = fixture.debugElement.query(By.css('input[role="combobox"]')).nativeElement;
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+
+        await update(() => (host.overlayVisible = true));
+        expect(multiSelect._overlayVisible()).toBe(true);
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+
+        multiSelect.hide();
+        await update(() => {});
+        expect(multiSelect._overlayVisible()).toBe(false);
+        expect(multiSelect.overlayVisible()).toBe(true);
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should update the label when the label inputs change', async () => {
+        expect(label()).toBe('Select cities');
+
+        await update(() => (host.placeholder = 'Pick'));
+        expect(label()).toBe('Pick');
+
+        await update(() => (host.value = [host.options![0], host.options![1]]));
+        await update(() => {});
+        expect(label()).toBe('New York, Rome');
+
+        await update(() => (host.maxSelectedLabels = 1));
+        expect(label()).not.toBe('New York, Rome');
+
+        await update(() => (host.displaySelectedLabel = false));
+        expect(label()).toBe('Pick');
     });
 });

@@ -1,16 +1,45 @@
-const originalStyles = new WeakMap<HTMLElement, { display?: string; visibility?: string; maxHeight?: string; overflow?: string }>();
+type HideStrategy = 'display' | 'visibility';
 
-export function applyHiddenStyles(element: HTMLElement, strategy: 'display' | 'visibility') {
+type OriginalStyles = { display?: string; visibility?: string; maxHeight?: string; overflow?: string };
+
+const originalStyles = new WeakMap<HTMLElement, OriginalStyles>();
+
+/**
+ * Marks an element whose hidden styles were written during server rendering and carries the styles it had before.
+ * After hydration the inline styles of such an element are not its original styles.
+ */
+const SERVER_HIDDEN_ATTRIBUTE = 'data-p-motion-hidden';
+
+/**
+ * Reads the original styles recorded by the server, or `undefined` when the element was not hidden by the server.
+ */
+function getServerOriginalStyles(element: HTMLElement): OriginalStyles | undefined {
+    const value = element.getAttribute(SERVER_HIDDEN_ATTRIBUTE);
+
+    if (value === null) return undefined;
+
+    try {
+        return (value && JSON.parse(value)) || {};
+    } catch {
+        return {};
+    }
+}
+
+function getInlineStyles(element: HTMLElement): OriginalStyles {
+    const { display, visibility, maxHeight, overflow } = element.style;
+
+    return { display, visibility, maxHeight, overflow };
+}
+
+export function applyHiddenStyles(element: HTMLElement, strategy: HideStrategy, isServer = false) {
     if (!element) return;
 
     if (!originalStyles.has(element)) {
-        originalStyles.set(element, {
-            display: element.style.display,
-            visibility: element.style.visibility,
-            maxHeight: element.style.maxHeight,
-            overflow: element.style.overflow
-        });
+        // Hidden styles left by the server are not the original styles, restoring them would keep the element hidden.
+        originalStyles.set(element, getServerOriginalStyles(element) ?? getInlineStyles(element));
     }
+
+    isServer ? element.setAttribute(SERVER_HIDDEN_ATTRIBUTE, JSON.stringify(originalStyles.get(element))) : element.removeAttribute(SERVER_HIDDEN_ATTRIBUTE);
 
     switch (strategy) {
         case 'display':
@@ -24,10 +53,11 @@ export function applyHiddenStyles(element: HTMLElement, strategy: 'display' | 'v
     }
 }
 
-export function resetStyles(element: HTMLElement, strategy: 'display' | 'visibility') {
+export function resetStyles(element: HTMLElement, strategy: HideStrategy) {
     if (!element) return;
 
-    const original = originalStyles.get(element) ?? element.style;
+    // An element hidden by the server can be shown before the browser ever hid it, so its originals are still on the marker.
+    const original = originalStyles.get(element) ?? getServerOriginalStyles(element) ?? element.style;
 
     switch (strategy) {
         case 'display':
@@ -41,4 +71,5 @@ export function resetStyles(element: HTMLElement, strategy: 'display' | 'visibil
     }
 
     originalStyles.delete(element);
+    element.removeAttribute(SERVER_HIDDEN_ATTRIBUTE);
 }

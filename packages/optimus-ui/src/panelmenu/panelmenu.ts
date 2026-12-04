@@ -154,7 +154,7 @@ import { PanelMenuStyle } from './style/panelmenustyle';
                                                 />
                                             }
                                         }
-                                        <ng-template *ngTemplateOutlet="panelMenu.submenuIconTemplate() && panelMenu._submenuIconTemplate()"></ng-template>
+                                        <ng-template *ngTemplateOutlet="panelMenu.submenuIconTemplate() || panelMenu._submenuIconTemplate()"></ng-template>
                                     }
                                     @if (processedItem.icon) {
                                         <span
@@ -888,7 +888,7 @@ export class PanelMenuList extends BaseComponent {
                                     </a>
                                 }
                             }
-                            <ng-container *ngTemplateOutlet="itemTemplate(); context: { $implicit: item }"></ng-container>
+                            <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: item }"></ng-container>
                             @if (getItemProp(item, 'routerLink')) {
                                 <a
                                     [routerLink]="getItemProp(item, 'routerLink')"

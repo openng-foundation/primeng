@@ -550,6 +550,39 @@ describe('PanelMenu', () => {
     });
 
     describe('Template Tests', () => {
+        it('should render the header with a pTemplate="item" template', async () => {
+            const templateFixture = TestBed.createComponent(TestTemplatePanelMenuComponent);
+            templateFixture.detectChanges();
+            await templateFixture.whenStable();
+
+            const header = templateFixture.debugElement.query(By.css('[data-pc-section="header"] .custom-item'));
+            expect(header).toBeTruthy();
+            expect(header.nativeElement.textContent.trim()).toBe('Custom Template');
+        });
+
+        it('should render a pTemplate="submenuicon" template on router link items', async () => {
+            @Component({
+                imports: [PanelMenu, SharedModule],
+                template: `
+                    <p-panelmenu [model]="model">
+                        <ng-template pTemplate="submenuicon">
+                            <i class="custom-submenu-icon"></i>
+                        </ng-template>
+                    </p-panelmenu>
+                `
+            })
+            class RouterSubmenuIconHost {
+                model: MenuItem[] = [{ label: 'Root', expanded: true, items: [{ label: 'Group', routerLink: '/home', items: [{ label: 'Leaf' }] }] }];
+            }
+
+            const hostFixture = TestBed.createComponent(RouterSubmenuIconHost);
+            hostFixture.detectChanges();
+            await hostFixture.whenStable();
+
+            expect(hostFixture.debugElement.query(By.directive(PanelMenu)).componentInstance).toBeInstanceOf(PanelMenu);
+            expect(hostFixture.debugElement.query(By.css('li[role="treeitem"] a .custom-submenu-icon'))).toBeTruthy();
+        });
+
         it('should handle pTemplate content processing', async () => {
             const templateFixture = TestBed.createComponent(TestTemplatePanelMenuComponent);
             templateFixture.componentInstance.model[0].expanded = true;

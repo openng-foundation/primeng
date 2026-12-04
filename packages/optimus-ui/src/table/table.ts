@@ -141,7 +141,7 @@ export class TableService {
         @if (loading && showLoader) {
             <div [class]="cx('mask')" [pBind]="ptm('mask')" animate.enter="p-overlay-mask-enter-active" animate.leave="p-overlay-mask-leave-active">
                 @if (loadingIcon) {
-                    <i [class]="cn(cx('loadingIcon'), loadingIcon)" [pBind]="ptm('loadingIcon')"></i>
+                    <i [class]="cxLoadingIcon(loadingIcon)" [pBind]="ptm('loadingIcon')"></i>
                 }
                 @if (!loadingIcon) {
                     @if (!loadingIconTemplate && !_loadingIconTemplate) {

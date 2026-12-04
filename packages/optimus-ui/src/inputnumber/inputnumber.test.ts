@@ -49,6 +49,7 @@ import { InputNumber, InputNumberModule } from './inputnumber';
             [ariaLabelledBy]="ariaLabelledBy"
             [ariaDescribedBy]="ariaDescribedBy"
             [title]="title"
+            [anyDecimal]="anyDecimal"
             (onInput)="onInputChange($event)"
             (onFocus)="onFocusChange($event)"
             (onBlur)="onBlurChange($event)"
@@ -93,6 +94,7 @@ class TestBasicInputNumberComponent {
     ariaLabelledBy: string | undefined = undefined as any;
     ariaDescribedBy: string | undefined = undefined as any;
     title: string | undefined = undefined as any;
+    anyDecimal: boolean = true;
 
     onInputChange(_event: InputNumberInputEvent) {}
     onFocusChange(_event: Event) {}
@@ -525,6 +527,62 @@ describe('InputNumber', () => {
 
             // The component handles keypress events properly
             expect(() => inputElement.dispatchEvent(keyEvent)).not.toThrow();
+        });
+
+        it('should allow period when anyDecimal is enabled', async () => {
+            testComponent.value = null as any;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const keyCodes = [53 /* 5 */, 46 /* . */, 54 /* 6 */];
+            for (const keyCode of keyCodes) {
+                const keyEvent = new KeyboardEvent('keypress', { keyCode });
+                inputElement.dispatchEvent(keyEvent);
+            }
+            expect(testComponent.value).toEqual(5.6);
+        });
+
+        it('should allow comma when anyDecimal is enabled', async () => {
+            testComponent.value = null as any;
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const keyCodes = [53 /* 5 */, 44 /* , */, 54 /* 6 */];
+            for (const keyCode of keyCodes) {
+                const keyEvent = new KeyboardEvent('keypress', { keyCode });
+                inputElement.dispatchEvent(keyEvent);
+            }
+            expect(testComponent.value).toEqual(5.6);
+        });
+
+        it('should not allow comma when anyDecimal is disabled', async () => {
+            testComponent.value = null as any;
+            testComponent.anyDecimal = false;
+            testComponent.locale = 'en-US';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const keyCodes = [53 /* 5 */, 44 /* , */, 54 /* 6 */];
+            for (const keyCode of keyCodes) {
+                const keyEvent = new KeyboardEvent('keypress', { keyCode });
+                inputElement.dispatchEvent(keyEvent);
+            }
+            expect(testComponent.value).toEqual(56);
+        });
+
+        it('should allow period when anyDecimal is disabled', async () => {
+            testComponent.value = null as any;
+            testComponent.anyDecimal = false;
+            testComponent.locale = 'en-US';
+            testFixture.changeDetectorRef.markForCheck();
+            await testFixture.whenStable();
+
+            const keyCodes = [53 /* 5 */, 46 /* . */, 54 /* 6 */];
+            for (const keyCode of keyCodes) {
+                const keyEvent = new KeyboardEvent('keypress', { keyCode });
+                inputElement.dispatchEvent(keyEvent);
+            }
+            expect(testComponent.value).toEqual(5.6);
         });
     });
 

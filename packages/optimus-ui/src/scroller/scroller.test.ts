@@ -300,20 +300,20 @@ describe('Scroller', () => {
         });
 
         it('should have default values', async () => {
-            expect(scroller._tabindex).toBe(0);
-            expect(scroller._itemSize).toBe(50); // Default itemSize in test component is 50
-            expect(scroller._orientation).toBe('vertical');
-            expect(scroller._step).toBe(0);
-            expect(scroller._delay).toBe(0);
-            expect(scroller._resizeDelay).toBe(10);
-            expect(scroller._appendOnly).toBe(false);
-            expect(scroller._inline).toBe(false);
-            expect(scroller._lazy).toBe(false);
-            expect(scroller._disabled).toBe(false);
-            expect(scroller._loaderDisabled).toBe(false);
-            expect(scroller._showSpacer).toBe(true);
-            expect(scroller._showLoader).toBe(false);
-            expect(scroller._autoSize).toBe(false);
+            expect(scroller._tabindex()).toBe(0);
+            expect(scroller._itemSize()).toBe(50); // Default itemSize in test component is 50
+            expect(scroller._orientation()).toBe('vertical');
+            expect(scroller._step()).toBe(0);
+            expect(scroller._delay()).toBe(0);
+            expect(scroller._resizeDelay()).toBe(10);
+            expect(scroller._appendOnly()).toBe(false);
+            expect(scroller._inline()).toBe(false);
+            expect(scroller._lazy()).toBe(false);
+            expect(scroller._disabled()).toBe(false);
+            expect(scroller._loaderDisabled()).toBe(false);
+            expect(scroller._showSpacer()).toBe(true);
+            expect(scroller._showLoader()).toBe(false);
+            expect(scroller._autoSize()).toBe(false);
         });
 
         it('should accept custom values', async () => {
@@ -327,11 +327,11 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller._id).toBe('test-scroller');
-            expect(scroller._tabindex).toBe(5);
-            expect(scroller._itemSize).toBe(100);
-            expect(scroller._scrollHeight).toBe('300px');
-            expect(scroller._orientation).toBe('horizontal');
+            expect(scroller._id()).toBe('test-scroller');
+            expect(scroller._tabindex()).toBe(5);
+            expect(scroller._itemSize()).toBe(100);
+            expect(scroller._scrollHeight()).toBe('300px');
+            expect(scroller._orientation()).toBe('horizontal');
         });
     });
 
@@ -359,8 +359,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.id).toBe('custom-scroller-id');
-            expect(scroller._id).toBe('custom-scroller-id');
+            expect(scroller._id()).toBe('custom-scroller-id');
+            expect(scroller._id()).toBe('custom-scroller-id');
         });
 
         it('should handle style property', async () => {
@@ -370,8 +370,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.style).toEqual(customStyle);
-            expect(scroller._style).toEqual(customStyle);
+            expect(scroller._style()).toEqual(customStyle);
+            expect(scroller._style()).toEqual(customStyle);
         });
 
         it('should handle styleClass property', async () => {
@@ -380,8 +380,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.styleClass).toBe('custom-scroller-class');
-            expect(scroller._styleClass).toBe('custom-scroller-class');
+            expect(scroller._styleClass()).toBe('custom-scroller-class');
+            expect(scroller._styleClass()).toBe('custom-scroller-class');
         });
 
         it('should handle tabindex property', async () => {
@@ -390,8 +390,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.tabindex).toBe(10);
-            expect(scroller._tabindex).toBe(10);
+            expect(scroller._tabindex()).toBe(10);
+            expect(scroller._tabindex()).toBe(10);
         });
 
         it('should handle items property', async () => {
@@ -401,8 +401,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.items).toEqual(testItems);
-            expect(scroller._items).toEqual(testItems);
+            expect(scroller._items()).toEqual(testItems);
+            expect(scroller._items()).toEqual(testItems);
         });
 
         it('should handle itemSize property with number', async () => {
@@ -411,8 +411,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.itemSize).toBe(75);
-            expect(scroller._itemSize).toBe(75);
+            expect(scroller._itemSize()).toBe(75);
+            expect(scroller._itemSize()).toBe(75);
         });
 
         it('should handle itemSize property with number array', async () => {
@@ -422,8 +422,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.itemSize).toEqual(itemSizeArray);
-            expect(scroller._itemSize).toEqual(itemSizeArray);
+            expect(scroller._itemSize()).toEqual(itemSizeArray);
+            expect(scroller._itemSize()).toEqual(itemSizeArray);
         });
 
         it('should handle scrollHeight property', async () => {
@@ -432,8 +432,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.scrollHeight).toBe('400px');
-            expect(scroller._scrollHeight).toBe('400px');
+            expect(scroller._scrollHeight()).toBe('400px');
+            expect(scroller._scrollHeight()).toBe('400px');
         });
 
         it('should handle scrollWidth property', async () => {
@@ -442,8 +442,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.scrollWidth).toBe('600px');
-            expect(scroller._scrollWidth).toBe('600px');
+            expect(scroller._scrollWidth()).toBe('600px');
+            expect(scroller._scrollWidth()).toBe('600px');
         });
 
         it('should handle orientation property', async () => {
@@ -452,16 +452,16 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.orientation).toBe('horizontal');
-            expect(scroller._orientation).toBe('horizontal');
+            expect(scroller._orientation()).toBe('horizontal');
+            expect(scroller._orientation()).toBe('horizontal');
 
             component.orientation = 'both';
 
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.orientation).toBe('both');
-            expect(scroller._orientation).toBe('both');
+            expect(scroller._orientation()).toBe('both');
+            expect(scroller._orientation()).toBe('both');
         });
 
         it('should handle step property', async () => {
@@ -470,8 +470,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.step).toBe(20);
-            expect(scroller._step).toBe(20);
+            expect(scroller._step()).toBe(20);
+            expect(scroller._step()).toBe(20);
         });
 
         it('should handle delay property', async () => {
@@ -480,8 +480,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.delay).toBe(500);
-            expect(scroller._delay).toBe(500);
+            expect(scroller._delay()).toBe(500);
+            expect(scroller._delay()).toBe(500);
         });
 
         it('should handle resizeDelay property', async () => {
@@ -490,8 +490,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.resizeDelay).toBe(100);
-            expect(scroller._resizeDelay).toBe(100);
+            expect(scroller._resizeDelay()).toBe(100);
+            expect(scroller._resizeDelay()).toBe(100);
         });
 
         it('should handle boolean properties', async () => {
@@ -501,8 +501,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.appendOnly).toBe(true);
-            expect(scroller._appendOnly).toBe(true);
+            expect(scroller._appendOnly()).toBe(true);
+            expect(scroller._appendOnly()).toBe(true);
 
             // Test inline
             component.inline = true;
@@ -510,8 +510,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.inline).toBe(true);
-            expect(scroller._inline).toBe(true);
+            expect(scroller._inline()).toBe(true);
+            expect(scroller._inline()).toBe(true);
 
             // Test lazy
             component.lazy = true;
@@ -519,8 +519,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.lazy).toBe(true);
-            expect(scroller._lazy).toBe(true);
+            expect(scroller._lazy()).toBe(true);
+            expect(scroller._lazy()).toBe(true);
 
             // Test disabled
             component.disabled = true;
@@ -528,8 +528,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.disabled).toBe(true);
-            expect(scroller._disabled).toBe(true);
+            expect(scroller._disabled()).toBe(true);
+            expect(scroller._disabled()).toBe(true);
 
             // Test loaderDisabled
             component.loaderDisabled = true;
@@ -537,8 +537,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.loaderDisabled).toBe(true);
-            expect(scroller._loaderDisabled).toBe(true);
+            expect(scroller._loaderDisabled()).toBe(true);
+            expect(scroller._loaderDisabled()).toBe(true);
 
             // Test showSpacer
             component.showSpacer = false;
@@ -546,8 +546,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.showSpacer).toBe(false);
-            expect(scroller._showSpacer).toBe(false);
+            expect(scroller._showSpacer()).toBe(false);
+            expect(scroller._showSpacer()).toBe(false);
 
             // Test showLoader
             component.showLoader = true;
@@ -555,8 +555,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.showLoader).toBe(true);
-            expect(scroller._showLoader).toBe(true);
+            expect(scroller._showLoader()).toBe(true);
+            expect(scroller._showLoader()).toBe(true);
 
             // Test autoSize
             component.autoSize = true;
@@ -564,8 +564,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.autoSize).toBe(true);
-            expect(scroller._autoSize).toBe(true);
+            expect(scroller._autoSize()).toBe(true);
+            expect(scroller._autoSize()).toBe(true);
         });
 
         it('should handle columns property', async () => {
@@ -575,8 +575,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.columns).toEqual(testColumns);
-            expect(scroller._columns).toEqual(testColumns);
+            expect(scroller._columns()).toEqual(testColumns);
+            expect(scroller._columns()).toEqual(testColumns);
         });
 
         it('should handle numToleratedItems property', async () => {
@@ -585,8 +585,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.numToleratedItems).toBe(5);
-            expect(scroller._numToleratedItems).toBe(5);
+            expect(scroller._numToleratedItems()).toBe(5);
+            expect(scroller._numToleratedItems()).toBe(5);
         });
 
         it('should handle loading property', async () => {
@@ -595,8 +595,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.loading).toBe(true);
-            expect(scroller._loading).toBe(true);
+            expect(scroller._loading()).toBe(true);
+            expect(scroller._loading()).toBe(true);
         });
 
         it('should handle trackBy property', async () => {
@@ -606,8 +606,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.trackBy).toBe(trackByFn);
-            expect(scroller._trackBy).toBe(trackByFn);
+            expect(scroller._trackBy()).toBe(trackByFn);
+            expect(scroller._trackBy()).toBe(trackByFn);
         });
 
         it('should handle options property', async () => {
@@ -622,12 +622,11 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.options).toEqual(testOptions);
-            expect(scroller._options).toEqual(testOptions);
+            expect(scroller.options()).toEqual(testOptions);
             // Options should update internal properties
-            expect(scroller._itemSize).toBe(60);
-            expect(scroller._lazy).toBe(true);
-            expect(scroller._step).toBe(15);
+            expect(scroller._itemSize()).toBe(60);
+            expect(scroller._lazy()).toBe(true);
+            expect(scroller._step()).toBe(15);
         });
     });
 
@@ -691,8 +690,8 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            scroller.first = 0;
-            scroller.last = 3;
+            scroller.first.set(0);
+            scroller.last.set(3);
             expect(scroller.loadedItems).toEqual(testItems.slice(0, 3));
         });
 
@@ -705,7 +704,7 @@ describe('Scroller', () => {
             expect(scroller.loadedItems).toEqual([]);
 
             component.items = [{ label: 'Item 1' }];
-            scroller.d_loading = true;
+            scroller.d_loading.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -720,21 +719,21 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            scroller.first = 0;
-            scroller.last = 2;
+            scroller.first.set(0);
+            scroller.last.set(2);
             expect(scroller.loadedRows).toEqual(testItems);
 
             // Test loading state - when d_loading is true and loaderDisabled is true, return loaderArr
-            scroller.d_loading = true;
-            scroller._loaderDisabled = true;
-            scroller.loaderArr = ['loader1', 'loader2'];
+            scroller.d_loading.set(true);
+            scroller._loaderDisabled.set(true);
+            scroller.loaderArr.set(['loader1', 'loader2']);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
             expect(scroller.loadedRows).toEqual(['loader1', 'loader2']);
 
             // Test loading state with loaderDisabled false - should return empty array
-            scroller._loaderDisabled = false;
+            scroller._loaderDisabled.set(false);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -750,8 +749,8 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            scroller.first = 0;
-            scroller.last = 3;
+            scroller.first.set(0);
+            scroller.last.set(3);
             expect(scroller.loadedColumns).toEqual(testColumns.slice(0, 3));
 
             // Test when no columns
@@ -797,8 +796,8 @@ describe('Scroller', () => {
         });
 
         it('should calculate page by first index', async () => {
-            scroller._step = 10;
-            scroller.d_numToleratedItems = 2;
+            scroller._step.set(10);
+            scroller.d_numToleratedItems.set(2);
 
             const page = scroller.getPageByFirst(0);
             expect(page).toBe(0);
@@ -808,9 +807,9 @@ describe('Scroller', () => {
         });
 
         it('should detect page changes', async () => {
-            scroller._step = 10;
-            scroller.page = 0;
-            scroller.d_numToleratedItems = 2;
+            scroller._step.set(10);
+            scroller.page.set(0);
+            scroller.d_numToleratedItems.set(2);
 
             const isChanged = scroller.isPageChanged(15);
             expect(isChanged).toBe(true);
@@ -837,9 +836,9 @@ describe('Scroller', () => {
             fixture.detectChanges();
 
             // Set up required properties for scrollToIndex to work
-            scroller.first = 0;
-            scroller.last = 10;
-            scroller.numItemsInViewport = 5;
+            scroller.first.set(0);
+            scroller.last.set(10);
+            scroller.numItemsInViewport.set(5);
             vi.spyOn(scroller, 'calculateNumItems').mockReturnValue({
                 numItemsInViewport: 5,
                 numToleratedItems: 2
@@ -867,8 +866,8 @@ describe('Scroller', () => {
             fixture.detectChanges();
 
             // Set up required properties for scrollToIndex to work
-            scroller.first = { rows: 0, cols: 0 };
-            scroller.last = { rows: 10, cols: 10 };
+            scroller.first.set({ rows: 0, cols: 0 });
+            scroller.last.set({ rows: 10, cols: 10 });
             vi.spyOn(scroller, 'calculateNumItems').mockReturnValue({
                 numItemsInViewport: { rows: 5, cols: 5 },
                 numToleratedItems: [2, 2]
@@ -949,9 +948,9 @@ describe('Scroller', () => {
         });
 
         it('should get rendered range', async () => {
-            scroller.first = 0;
-            scroller.last = 10;
-            scroller.numItemsInViewport = 5;
+            scroller.first.set(0);
+            scroller.last.set(10);
+            scroller.numItemsInViewport.set(5);
 
             const range = scroller.getRenderedRange();
             expect(range.first).toBe(0);
@@ -1007,7 +1006,7 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            scroller.first = 0;
+            scroller.first.set(0);
             const options = scroller.getOptions(0);
 
             expect(options.index).toBe(0);
@@ -1019,7 +1018,7 @@ describe('Scroller', () => {
         });
 
         it('should get loader options', async () => {
-            scroller.loaderArr = ['loader1', 'loader2', 'loader3'];
+            scroller.loaderArr.set(['loader1', 'loader2', 'loader3']);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1082,9 +1081,9 @@ describe('Scroller', () => {
         it('should emit onLazyLoad event', async () => {
             vi.spyOn(component, 'onLazyLoad').mockImplementation(() => {});
 
-            scroller._lazy = true;
-            scroller._step = 10;
-            scroller._items = [];
+            scroller._lazy.set(true);
+            scroller._step.set(10);
+            scroller._items.set([]);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1117,9 +1116,9 @@ describe('Scroller', () => {
             vi.spyOn(scroller, 'setContentPosition').mockImplementation(() => {});
 
             // Set up initial state
-            scroller.first = 0;
-            scroller.last = 5;
-            scroller.isRangeChanged = true;
+            scroller.first.set(0);
+            scroller.last.set(5);
+            scroller.isRangeChanged.set(true);
 
             const mockEvent = new Event('scroll');
             scroller.onScrollChange(mockEvent);
@@ -1191,13 +1190,13 @@ describe('Scroller', () => {
             vi.spyOn(scroller, 'onScrollPositionChange');
 
             // Make page arithmetic deterministic: page = floor(first / step)
-            scroller.d_numToleratedItems = 0;
+            scroller.d_numToleratedItems.set(0);
         });
 
         const seedState = (first: number, lazyFirst: number, lazyLast: number) => {
-            scroller.first = first;
-            scroller.page = scroller.getPageByFirst(first);
-            scroller.lazyLoadState = { first: lazyFirst, last: lazyLast };
+            scroller.first.set(first);
+            scroller.page.set(scroller.getPageByFirst(first));
+            scroller.lazyLoadState.set({ first: lazyFirst, last: lazyLast });
         };
 
         const scrollToIndex = (first: number, last: number) => {
@@ -1274,8 +1273,8 @@ describe('Scroller', () => {
 
             // Verify the scroller component is properly configured
             expect(scroller).toBeTruthy();
-            expect(scroller._items).toBeDefined();
-            expect(scroller._items.length).toBeGreaterThan(0);
+            expect(scroller._items()).toBeDefined();
+            expect(scroller._items().length).toBeGreaterThan(0);
 
             // Check that the custom content template exists in the DOM
             // Note: Virtual scrolling may not render all items immediately
@@ -1319,23 +1318,23 @@ describe('Scroller', () => {
 
             // Set up the scroller for loading state
             const scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
-            scroller._items = component.items;
-            scroller.d_loading = true;
-            scroller._showLoader = true;
+            scroller._items.set(component.items);
+            scroller.d_loading.set(true);
+            scroller._showLoader.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
             // Directly set loaderArr to simulate loader items after detectChanges
-            scroller.loaderArr = Array.from({ length: 5 });
+            scroller.loaderArr.set(Array.from({ length: 5 }));
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
             // Verify loading state is set up correctly
-            expect(scroller.d_loading).toBe(true);
-            expect(scroller._showLoader).toBe(true);
-            expect(scroller.loaderArr.length).toBeGreaterThan(0);
+            expect(scroller.d_loading()).toBe(true);
+            expect(scroller._showLoader()).toBe(true);
+            expect(scroller.loaderArr().length).toBeGreaterThan(0);
         });
 
         it('should handle disabled state with content projection', async () => {
@@ -1386,10 +1385,10 @@ describe('Scroller', () => {
             expect(component.items.length).toBe(0);
 
             // Set up for lazy loading
-            scroller._lazy = true;
-            scroller._items = component.items;
-            scroller.first = 0;
-            scroller.last = 10;
+            scroller._lazy.set(true);
+            scroller._items.set(component.items);
+            scroller.first.set(0);
+            scroller.last.set(10);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1401,7 +1400,7 @@ describe('Scroller', () => {
             fixture.detectChanges();
 
             // The lazy load event should be emitted, but items are loaded by the component's onLazyLoad handler
-            expect(scroller._lazy).toBe(true);
+            expect(scroller._lazy()).toBe(true);
         });
 
         it('should handle scroll position changes', async () => {
@@ -1455,25 +1454,25 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            scroller._items = component.items;
-            scroller._itemSize = 50;
+            scroller._items.set(component.items);
+            scroller._itemSize.set(50);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
             scroller.setSpacerSize();
 
-            expect(scroller.spacerStyle).toBeDefined();
+            expect(scroller.spacerStyle()).toBeDefined();
         });
 
         it('should update content position', async () => {
-            scroller.first = 5;
-            scroller._itemSize = 50;
-            scroller._appendOnly = false;
+            scroller.first.set(5);
+            scroller._itemSize.set(50);
+            scroller._appendOnly.set(false);
 
             scroller.setContentPosition({ first: 5 });
-            expect(scroller.contentStyle).toBeDefined();
-            expect(scroller.contentStyle?.transform).toContain('translate3d');
+            expect(scroller.contentStyle()).toBeDefined();
+            expect(scroller.contentStyle()?.transform).toContain('translate3d');
         });
     });
 
@@ -1502,8 +1501,8 @@ describe('Scroller', () => {
         });
 
         it('should compute loadedItems for both orientation', async () => {
-            scroller.first = { rows: 0, cols: 0 };
-            scroller.last = { rows: 2, cols: 2 };
+            scroller.first.set({ rows: 0, cols: 0 });
+            scroller.last.set({ rows: 2, cols: 2 });
 
             const loadedItems = scroller.loadedItems;
             expect(loadedItems).toBeDefined();
@@ -1511,8 +1510,8 @@ describe('Scroller', () => {
         });
 
         it('should compute loadedColumns for both orientation', async () => {
-            scroller.first = { rows: 0, cols: 0 };
-            scroller.last = { rows: 2, cols: 2 };
+            scroller.first.set({ rows: 0, cols: 0 });
+            scroller.last.set({ rows: 2, cols: 2 });
 
             const loadedColumns = scroller.loadedColumns;
             expect(loadedColumns).toBeDefined();
@@ -1523,8 +1522,8 @@ describe('Scroller', () => {
             vi.spyOn(scroller, 'scrollTo').mockImplementation(() => {});
 
             // Set up required properties for scrollToIndex to work
-            scroller.first = { rows: 0, cols: 0 };
-            scroller.last = { rows: 10, cols: 10 };
+            scroller.first.set({ rows: 0, cols: 0 });
+            scroller.last.set({ rows: 10, cols: 10 });
             vi.spyOn(scroller, 'calculateNumItems').mockReturnValue({
                 numItemsInViewport: { rows: 5, cols: 5 },
                 numToleratedItems: [2, 2]
@@ -1574,7 +1573,7 @@ describe('Scroller', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
             await fixture.whenStable();
 
-            expect(scroller._items).toEqual(newItems);
+            expect(scroller._items()).toEqual(newItems);
         });
 
         it('should handle dynamic itemSize updates', async () => {
@@ -1582,7 +1581,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._itemSize).toBe(75);
+            expect(scroller._itemSize()).toBe(75);
         });
 
         it('should handle dynamic scrollHeight updates', async () => {
@@ -1590,7 +1589,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._scrollHeight).toBe('300px');
+            expect(scroller._scrollHeight()).toBe('300px');
         });
 
         it('should handle dynamic orientation updates', async () => {
@@ -1601,7 +1600,7 @@ describe('Scroller', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
             await fixture.whenStable();
 
-            expect(scroller._orientation).toBe('horizontal');
+            expect(scroller._orientation()).toBe('horizontal');
             expect(scroller.horizontal).toBe(true);
         });
 
@@ -1610,7 +1609,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._loading).toBe(true);
+            expect(scroller._loading()).toBe(true);
         });
 
         it('should handle dynamic disabled state updates', async () => {
@@ -1618,7 +1617,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller._disabled).toBe(true);
+            expect(scroller._disabled()).toBe(true);
         });
     });
 
@@ -1683,7 +1682,7 @@ describe('Scroller', () => {
 
         it('should apply loader section attributes', async () => {
             component.showLoader = true;
-            scroller.d_loading = true;
+            scroller.d_loading.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1828,9 +1827,9 @@ describe('Scroller', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
             await fixture.whenStable();
 
-            expect(scroller._itemSize).toBe(100);
-            expect(scroller._scrollHeight).toBe('400px');
-            expect(scroller._orientation).toBe('both');
+            expect(scroller._itemSize()).toBe(100);
+            expect(scroller._scrollHeight()).toBe('400px');
+            expect(scroller._orientation()).toBe('both');
         });
 
         it('should handle large datasets without performance issues', async () => {
@@ -1849,7 +1848,7 @@ describe('Scroller', () => {
             const endTime = performance.now();
 
             expect(endTime - startTime).toBeLessThan(1000); // Should complete within 1 second
-            expect(scroller._items?.length).toBe(10000);
+            expect(scroller._items()?.length).toBe(10000);
         });
 
         it('should handle window resize gracefully', async () => {
@@ -1914,15 +1913,15 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.style).toEqual(customStyle);
+            expect(scroller._style()).toEqual(customStyle);
 
             // Manually apply styles to test the style binding works as expected
             const scrollerElement = fixture.debugElement.query(By.css('[data-pc-name="scroller"]'));
             const element = scrollerElement?.nativeElement;
 
-            if (element && scroller.style) {
-                Object.keys(scroller.style).forEach((key) => {
-                    element.style[key] = scroller.style[key];
+            if (element && scroller._style()) {
+                Object.keys(scroller._style()).forEach((key) => {
+                    element.style[key] = scroller._style()[key];
                 });
 
                 expect(element.style.border).toBe('2px solid red');
@@ -1933,7 +1932,7 @@ describe('Scroller', () => {
 
         it('should apply loading state classes', async () => {
             component.showLoader = true;
-            scroller.d_loading = true;
+            scroller.d_loading.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1981,7 +1980,7 @@ describe('Scroller', () => {
         describe('String Input Properties', () => {
             it('should handle id input property changes', async () => {
                 // Test initial value
-                expect(scroller.id).toBe(component.id);
+                expect(scroller._id()).toBe(component.id);
 
                 // Test string value
                 component.id = 'scroller-123';
@@ -1989,8 +1988,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.id).toBe('scroller-123');
-                expect(scroller._id).toBe('scroller-123');
+                expect(scroller._id()).toBe('scroller-123');
+                expect(scroller._id()).toBe('scroller-123');
 
                 // Test empty string
                 component.id = '';
@@ -1998,7 +1997,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.id).toBe('' as any);
+                expect(scroller._id()).toBe('' as any);
 
                 // Test undefined
                 component.id = undefined as any;
@@ -2006,12 +2005,12 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.id).toBeUndefined();
+                expect(scroller._id()).toBeUndefined();
             });
 
             it('should handle styleClass input property changes', async () => {
                 // Test initial value
-                expect(scroller.styleClass).toBe(component.styleClass);
+                expect(scroller._styleClass()).toBe(component.styleClass);
 
                 // Test string value
                 component.styleClass = 'custom-class';
@@ -2019,8 +2018,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.styleClass).toBe('custom-class');
-                expect(scroller._styleClass).toBe('custom-class');
+                expect(scroller._styleClass()).toBe('custom-class');
+                expect(scroller._styleClass()).toBe('custom-class');
 
                 // Test multiple classes
                 component.styleClass = 'class1 class2 class3';
@@ -2028,7 +2027,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.styleClass).toBe('class1 class2 class3');
+                expect(scroller._styleClass()).toBe('class1 class2 class3');
 
                 // Test empty string
                 component.styleClass = '';
@@ -2036,7 +2035,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.styleClass).toBe('' as any);
+                expect(scroller._styleClass()).toBe('' as any);
 
                 // Test undefined
                 component.styleClass = undefined as any;
@@ -2044,7 +2043,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.styleClass).toBeUndefined();
+                expect(scroller._styleClass()).toBeUndefined();
             });
 
             it('should handle scrollHeight input property changes', async () => {
@@ -2054,8 +2053,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.scrollHeight).toBe('300px');
-                expect(scroller._scrollHeight).toBe('300px');
+                expect(scroller._scrollHeight()).toBe('300px');
+                expect(scroller._scrollHeight()).toBe('300px');
 
                 // Test string value with %
                 component.scrollHeight = '100%';
@@ -2063,7 +2062,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.scrollHeight).toBe('100%');
+                expect(scroller._scrollHeight()).toBe('100%');
 
                 // Test string value with rem
                 component.scrollHeight = '20rem';
@@ -2071,7 +2070,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.scrollHeight).toBe('20rem');
+                expect(scroller._scrollHeight()).toBe('20rem');
 
                 // Test undefined
                 component.scrollHeight = undefined as any;
@@ -2079,7 +2078,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.scrollHeight).toBeUndefined();
+                expect(scroller._scrollHeight()).toBeUndefined();
             });
 
             it('should handle scrollWidth input property changes', async () => {
@@ -2089,8 +2088,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.scrollWidth).toBe('400px');
-                expect(scroller._scrollWidth).toBe('400px');
+                expect(scroller._scrollWidth()).toBe('400px');
+                expect(scroller._scrollWidth()).toBe('400px');
 
                 // Test string value with %
                 component.scrollWidth = '50%';
@@ -2098,7 +2097,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.scrollWidth).toBe('50%');
+                expect(scroller._scrollWidth()).toBe('50%');
 
                 // Test undefined
                 component.scrollWidth = undefined as any;
@@ -2106,7 +2105,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.scrollWidth).toBeUndefined();
+                expect(scroller._scrollWidth()).toBeUndefined();
             });
         });
 
@@ -2118,8 +2117,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.tabindex).toBe(5);
-                expect(scroller._tabindex).toBe(5);
+                expect(scroller._tabindex()).toBe(5);
+                expect(scroller._tabindex()).toBe(5);
 
                 // Test zero
                 component.tabindex = 0;
@@ -2127,7 +2126,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.tabindex).toBe(0);
+                expect(scroller._tabindex()).toBe(0);
 
                 // Test negative number
                 component.tabindex = -1;
@@ -2135,7 +2134,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.tabindex).toBe(-1);
+                expect(scroller._tabindex()).toBe(-1);
 
                 // Test large number
                 component.tabindex = 9999;
@@ -2143,7 +2142,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.tabindex).toBe(9999);
+                expect(scroller._tabindex()).toBe(9999);
             });
 
             it('should handle step input property changes', async () => {
@@ -2153,8 +2152,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.step).toBe(10);
-                expect(scroller._step).toBe(10);
+                expect(scroller._step()).toBe(10);
+                expect(scroller._step()).toBe(10);
 
                 // Test zero
                 component.step = 0;
@@ -2162,7 +2161,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.step).toBe(0);
+                expect(scroller._step()).toBe(0);
 
                 // Test large number
                 component.step = 1000;
@@ -2170,7 +2169,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.step).toBe(1000);
+                expect(scroller._step()).toBe(1000);
             });
 
             it('should handle delay input property changes', async () => {
@@ -2180,8 +2179,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.delay).toBe(500);
-                expect(scroller._delay).toBe(500);
+                expect(scroller._delay()).toBe(500);
+                expect(scroller._delay()).toBe(500);
 
                 // Test zero
                 component.delay = 0;
@@ -2189,7 +2188,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.delay).toBe(0);
+                expect(scroller._delay()).toBe(0);
 
                 // Test large number
                 component.delay = 2000;
@@ -2197,7 +2196,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.delay).toBe(2000);
+                expect(scroller._delay()).toBe(2000);
             });
 
             it('should handle resizeDelay input property changes', async () => {
@@ -2207,8 +2206,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.resizeDelay).toBe(100);
-                expect(scroller._resizeDelay).toBe(100);
+                expect(scroller._resizeDelay()).toBe(100);
+                expect(scroller._resizeDelay()).toBe(100);
 
                 // Test zero
                 component.resizeDelay = 0;
@@ -2216,7 +2215,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.resizeDelay).toBe(0);
+                expect(scroller._resizeDelay()).toBe(0);
 
                 // Test default value
                 component.resizeDelay = 10;
@@ -2224,7 +2223,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.resizeDelay).toBe(10);
+                expect(scroller._resizeDelay()).toBe(10);
             });
 
             it('should handle numToleratedItems input property changes', async () => {
@@ -2234,8 +2233,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.numToleratedItems).toBe(5);
-                expect(scroller._numToleratedItems).toBe(5);
+                expect(scroller._numToleratedItems()).toBe(5);
+                expect(scroller._numToleratedItems()).toBe(5);
 
                 // Test zero
                 component.numToleratedItems = 0;
@@ -2243,7 +2242,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.numToleratedItems).toBe(0);
+                expect(scroller._numToleratedItems()).toBe(0);
 
                 // Test undefined
                 component.numToleratedItems = undefined as any;
@@ -2251,7 +2250,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.numToleratedItems).toBeUndefined();
+                expect(scroller._numToleratedItems()).toBeUndefined();
             });
         });
 
@@ -2263,8 +2262,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.appendOnly).toBe(true);
-                expect(scroller._appendOnly).toBe(true);
+                expect(scroller._appendOnly()).toBe(true);
+                expect(scroller._appendOnly()).toBe(true);
 
                 // Test false
                 component.appendOnly = false;
@@ -2272,8 +2271,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.appendOnly).toBe(false);
-                expect(scroller._appendOnly).toBe(false);
+                expect(scroller._appendOnly()).toBe(false);
+                expect(scroller._appendOnly()).toBe(false);
             });
 
             it('should handle inline input property changes', async () => {
@@ -2283,8 +2282,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.inline).toBe(true);
-                expect(scroller._inline).toBe(true);
+                expect(scroller._inline()).toBe(true);
+                expect(scroller._inline()).toBe(true);
 
                 // Test false
                 component.inline = false;
@@ -2292,8 +2291,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.inline).toBe(false);
-                expect(scroller._inline).toBe(false);
+                expect(scroller._inline()).toBe(false);
+                expect(scroller._inline()).toBe(false);
             });
 
             it('should handle lazy input property changes', async () => {
@@ -2303,8 +2302,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.lazy).toBe(true);
-                expect(scroller._lazy).toBe(true);
+                expect(scroller._lazy()).toBe(true);
+                expect(scroller._lazy()).toBe(true);
 
                 // Test false
                 component.lazy = false;
@@ -2312,8 +2311,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.lazy).toBe(false);
-                expect(scroller._lazy).toBe(false);
+                expect(scroller._lazy()).toBe(false);
+                expect(scroller._lazy()).toBe(false);
             });
 
             it('should handle disabled input property changes', async () => {
@@ -2323,8 +2322,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.disabled).toBe(true);
-                expect(scroller._disabled).toBe(true);
+                expect(scroller._disabled()).toBe(true);
+                expect(scroller._disabled()).toBe(true);
 
                 // Test false
                 component.disabled = false;
@@ -2332,8 +2331,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.disabled).toBe(false);
-                expect(scroller._disabled).toBe(false);
+                expect(scroller._disabled()).toBe(false);
+                expect(scroller._disabled()).toBe(false);
             });
 
             it('should handle loaderDisabled input property changes', async () => {
@@ -2343,8 +2342,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.loaderDisabled).toBe(true);
-                expect(scroller._loaderDisabled).toBe(true);
+                expect(scroller._loaderDisabled()).toBe(true);
+                expect(scroller._loaderDisabled()).toBe(true);
 
                 // Test false
                 component.loaderDisabled = false;
@@ -2352,8 +2351,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.loaderDisabled).toBe(false);
-                expect(scroller._loaderDisabled).toBe(false);
+                expect(scroller._loaderDisabled()).toBe(false);
+                expect(scroller._loaderDisabled()).toBe(false);
             });
 
             it('should handle showSpacer input property changes', async () => {
@@ -2363,8 +2362,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.showSpacer).toBe(true);
-                expect(scroller._showSpacer).toBe(true);
+                expect(scroller._showSpacer()).toBe(true);
+                expect(scroller._showSpacer()).toBe(true);
 
                 // Test false
                 component.showSpacer = false;
@@ -2372,8 +2371,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.showSpacer).toBe(false);
-                expect(scroller._showSpacer).toBe(false);
+                expect(scroller._showSpacer()).toBe(false);
+                expect(scroller._showSpacer()).toBe(false);
             });
 
             it('should handle showLoader input property changes', async () => {
@@ -2383,8 +2382,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.showLoader).toBe(true);
-                expect(scroller._showLoader).toBe(true);
+                expect(scroller._showLoader()).toBe(true);
+                expect(scroller._showLoader()).toBe(true);
 
                 // Test false (default)
                 component.showLoader = false;
@@ -2392,8 +2391,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.showLoader).toBe(false);
-                expect(scroller._showLoader).toBe(false);
+                expect(scroller._showLoader()).toBe(false);
+                expect(scroller._showLoader()).toBe(false);
             });
 
             it('should handle loading input property changes', async () => {
@@ -2403,8 +2402,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.loading).toBe(true);
-                expect(scroller._loading).toBe(true);
+                expect(scroller._loading()).toBe(true);
+                expect(scroller._loading()).toBe(true);
 
                 // Test false
                 component.loading = false;
@@ -2412,8 +2411,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.loading).toBe(false);
-                expect(scroller._loading).toBe(false);
+                expect(scroller._loading()).toBe(false);
+                expect(scroller._loading()).toBe(false);
 
                 // Test undefined
                 component.loading = undefined as any;
@@ -2421,8 +2420,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.loading).toBeUndefined();
-                expect(scroller._loading).toBeUndefined();
+                expect(scroller._loading()).toBeUndefined();
+                expect(scroller._loading()).toBeUndefined();
             });
 
             it('should handle autoSize input property changes', async () => {
@@ -2432,8 +2431,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.autoSize).toBe(true);
-                expect(scroller._autoSize).toBe(true);
+                expect(scroller._autoSize()).toBe(true);
+                expect(scroller._autoSize()).toBe(true);
 
                 // Test false (default)
                 component.autoSize = false;
@@ -2441,8 +2440,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.autoSize).toBe(false);
-                expect(scroller._autoSize).toBe(false);
+                expect(scroller._autoSize()).toBe(false);
+                expect(scroller._autoSize()).toBe(false);
             });
         });
 
@@ -2454,8 +2453,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.orientation).toBe('vertical');
-                expect(scroller._orientation).toBe('vertical');
+                expect(scroller._orientation()).toBe('vertical');
+                expect(scroller._orientation()).toBe('vertical');
                 expect(scroller.vertical).toBe(true);
                 expect(scroller.horizontal).toBe(false);
                 expect(scroller.both).toBe(false);
@@ -2466,8 +2465,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.orientation).toBe('horizontal');
-                expect(scroller._orientation).toBe('horizontal');
+                expect(scroller._orientation()).toBe('horizontal');
+                expect(scroller._orientation()).toBe('horizontal');
                 expect(scroller.vertical).toBe(false);
                 expect(scroller.horizontal).toBe(true);
                 expect(scroller.both).toBe(false);
@@ -2478,8 +2477,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.orientation).toBe('both');
-                expect(scroller._orientation).toBe('both');
+                expect(scroller._orientation()).toBe('both');
+                expect(scroller._orientation()).toBe('both');
                 expect(scroller.vertical).toBe(false);
                 expect(scroller.horizontal).toBe(false);
                 expect(scroller.both).toBe(true);
@@ -2495,8 +2494,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.style).toEqual(style1);
-                expect(scroller._style).toEqual(style1);
+                expect(scroller._style()).toEqual(style1);
+                expect(scroller._style()).toEqual(style1);
 
                 // Test object with multiple properties
                 const style2 = {
@@ -2510,8 +2509,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.style).toEqual(style2);
-                expect(scroller._style).toEqual(style2);
+                expect(scroller._style()).toEqual(style2);
+                expect(scroller._style()).toEqual(style2);
 
                 // Test undefined
                 component.style = undefined as any;
@@ -2519,7 +2518,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.style).toBeUndefined();
+                expect(scroller._style()).toBeUndefined();
 
                 // Test null
                 component.style = null as any;
@@ -2527,7 +2526,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.style).toBeNull();
+                expect(scroller._style()).toBeNull();
             });
 
             it('should handle items input property changes', async () => {
@@ -2541,8 +2540,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.items).toEqual(items1);
-                expect(scroller._items).toEqual(items1);
+                expect(scroller._items()).toEqual(items1);
+                expect(scroller._items()).toEqual(items1);
 
                 // Test array of primitives
                 const items2 = ['A', 'B', 'C', 'D', 'E'];
@@ -2551,8 +2550,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.items).toEqual(items2);
-                expect(scroller._items).toEqual(items2);
+                expect(scroller._items()).toEqual(items2);
+                expect(scroller._items()).toEqual(items2);
 
                 // Test empty array
                 component.items = [];
@@ -2560,8 +2559,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.items).toEqual([]);
-                expect(scroller._items).toEqual([]);
+                expect(scroller._items()).toEqual([]);
+                expect(scroller._items()).toEqual([]);
 
                 // Test undefined
                 component.items = undefined as any;
@@ -2569,8 +2568,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.items).toBeUndefined();
-                expect(scroller._items).toBeUndefined();
+                expect(scroller._items()).toBeUndefined();
+                expect(scroller._items()).toBeUndefined();
 
                 // Test null
                 component.items = null as any;
@@ -2578,8 +2577,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.items).toBeNull();
-                expect(scroller._items).toBeNull();
+                expect(scroller._items()).toBeNull();
+                expect(scroller._items()).toBeNull();
             });
 
             it('should handle columns input property changes', async () => {
@@ -2590,8 +2589,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.columns).toEqual(columns1);
-                expect(scroller._columns).toEqual(columns1);
+                expect(scroller._columns()).toEqual(columns1);
+                expect(scroller._columns()).toEqual(columns1);
 
                 // Test array of objects
                 const columns2 = [
@@ -2603,8 +2602,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.columns).toEqual(columns2);
-                expect(scroller._columns).toEqual(columns2);
+                expect(scroller._columns()).toEqual(columns2);
+                expect(scroller._columns()).toEqual(columns2);
 
                 // Test empty array
                 component.columns = [];
@@ -2612,8 +2611,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.columns).toEqual([]);
-                expect(scroller._columns).toEqual([]);
+                expect(scroller._columns()).toEqual([]);
+                expect(scroller._columns()).toEqual([]);
 
                 // Test undefined
                 component.columns = undefined as any;
@@ -2621,8 +2620,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.columns).toBeUndefined();
-                expect(scroller._columns).toBeUndefined();
+                expect(scroller._columns()).toBeUndefined();
+                expect(scroller._columns()).toBeUndefined();
 
                 // Test null
                 component.columns = null as any;
@@ -2630,8 +2629,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.columns).toBeNull();
-                expect(scroller._columns).toBeNull();
+                expect(scroller._columns()).toBeNull();
+                expect(scroller._columns()).toBeNull();
             });
 
             it('should handle itemSize input property changes', async () => {
@@ -2641,8 +2640,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.itemSize).toBe(50);
-                expect(scroller._itemSize).toBe(50);
+                expect(scroller._itemSize()).toBe(50);
+                expect(scroller._itemSize()).toBe(50);
 
                 // Test array of numbers (for both orientation)
                 const itemSizes = [40, 80];
@@ -2651,8 +2650,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.itemSize).toEqual(itemSizes);
-                expect(scroller._itemSize).toEqual(itemSizes);
+                expect(scroller._itemSize()).toEqual(itemSizes);
+                expect(scroller._itemSize()).toEqual(itemSizes);
 
                 // Test zero
                 component.itemSize = 0;
@@ -2660,8 +2659,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.itemSize).toBe(0);
-                expect(scroller._itemSize).toBe(0);
+                expect(scroller._itemSize()).toBe(0);
+                expect(scroller._itemSize()).toBe(0);
 
                 // Test large number
                 component.itemSize = 1000;
@@ -2669,8 +2668,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.itemSize).toBe(1000);
-                expect(scroller._itemSize).toBe(1000);
+                expect(scroller._itemSize()).toBe(1000);
+                expect(scroller._itemSize()).toBe(1000);
             });
 
             it('should handle trackBy input property changes', async () => {
@@ -2681,8 +2680,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.trackBy).toBe(trackByFn);
-                expect(scroller._trackBy).toBe(trackByFn);
+                expect(scroller._trackBy()).toBe(trackByFn);
+                expect(scroller._trackBy()).toBe(trackByFn);
 
                 // Test different function
                 const trackByIndex = (index: number) => index;
@@ -2691,8 +2690,8 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.trackBy).toBe(trackByIndex);
-                expect(scroller._trackBy).toBe(trackByIndex);
+                expect(scroller._trackBy()).toBe(trackByIndex);
+                expect(scroller._trackBy()).toBe(trackByIndex);
             });
 
             it('should handle options input property changes', async () => {
@@ -2707,11 +2706,10 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.options).toEqual(options1);
-                expect(scroller._options).toEqual(options1);
+                expect(scroller.options()).toEqual(options1);
                 // Options should update internal properties
-                expect(scroller._itemSize).toBe(60);
-                expect(scroller._lazy).toBe(true);
+                expect(scroller._itemSize()).toBe(60);
+                expect(scroller._lazy()).toBe(true);
 
                 // Test complex options
                 const options2 = {
@@ -2727,13 +2725,13 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.options).toEqual(options2);
-                expect(scroller._itemSize).toEqual([50, 100]);
-                expect(scroller._orientation).toBe('both');
-                expect(scroller._step).toBe(20);
-                expect(scroller._delay).toBe(300);
-                expect(scroller._appendOnly).toBe(true);
-                expect(scroller._showLoader).toBe(true);
+                expect(scroller.options()).toEqual(options2);
+                expect(scroller._itemSize()).toEqual([50, 100]);
+                expect(scroller._orientation()).toBe('both');
+                expect(scroller._step()).toBe(20);
+                expect(scroller._delay()).toBe(300);
+                expect(scroller._appendOnly()).toBe(true);
+                expect(scroller._showLoader()).toBe(true);
 
                 // Test undefined
                 component.options = undefined as any;
@@ -2741,8 +2739,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                expect(scroller.options).toBeUndefined();
-                expect(scroller._options).toBeUndefined();
+                expect(scroller.options()).toBeUndefined();
             });
         });
     });
@@ -2829,173 +2826,173 @@ describe('Scroller', () => {
 
         it('should handle dynamic string properties via observables', async () => {
             // Test id
-            expect(scroller.id).toBe('initial-id');
+            expect(scroller._id()).toBe('initial-id');
 
             component.dynamicId$.next('updated-id');
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.id).toBe('updated-id');
+            expect(scroller._id()).toBe('updated-id');
 
             // Test styleClass
-            expect(scroller.styleClass).toBe('initial-class');
+            expect(scroller._styleClass()).toBe('initial-class');
 
             component.dynamicStyleClass$.next('updated-class');
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.styleClass).toBe('updated-class');
+            expect(scroller._styleClass()).toBe('updated-class');
 
             // Test scrollHeight
-            expect(scroller.scrollHeight).toBe('200px');
+            expect(scroller._scrollHeight()).toBe('200px');
 
             component.dynamicScrollHeight$.next('400px');
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.scrollHeight).toBe('400px');
+            expect(scroller._scrollHeight()).toBe('400px');
 
             // Test scrollWidth
-            expect(scroller.scrollWidth).toBe('300px');
+            expect(scroller._scrollWidth()).toBe('300px');
 
             component.dynamicScrollWidth$.next('500px');
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.scrollWidth).toBe('500px');
+            expect(scroller._scrollWidth()).toBe('500px');
         });
 
         it('should handle dynamic numeric properties via observables', async () => {
             // Test tabindex
-            expect(scroller.tabindex).toBe(0);
+            expect(scroller._tabindex()).toBe(0);
 
             component.dynamicTabindex$.next(5);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.tabindex).toBe(5);
+            expect(scroller._tabindex()).toBe(5);
 
             // Test step
-            expect(scroller.step).toBe(0);
+            expect(scroller._step()).toBe(0);
 
             component.dynamicStep$.next(10);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.step).toBe(10);
+            expect(scroller._step()).toBe(10);
 
             // Test delay
-            expect(scroller.delay).toBe(0);
+            expect(scroller._delay()).toBe(0);
 
             component.dynamicDelay$.next(500);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.delay).toBe(500);
+            expect(scroller._delay()).toBe(500);
 
             // Test resizeDelay
-            expect(scroller.resizeDelay).toBe(10);
+            expect(scroller._resizeDelay()).toBe(10);
 
             component.dynamicResizeDelay$.next(100);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.resizeDelay).toBe(100);
+            expect(scroller._resizeDelay()).toBe(100);
         });
 
         it('should handle dynamic boolean properties via observables', async () => {
             // Test appendOnly
-            expect(scroller.appendOnly).toBe(false);
+            expect(scroller._appendOnly()).toBe(false);
 
             component.dynamicAppendOnly$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.appendOnly).toBe(true);
+            expect(scroller._appendOnly()).toBe(true);
 
             // Test inline
-            expect(scroller.inline).toBe(false);
+            expect(scroller._inline()).toBe(false);
 
             component.dynamicInline$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.inline).toBe(true);
+            expect(scroller._inline()).toBe(true);
 
             // Test lazy
-            expect(scroller.lazy).toBe(false);
+            expect(scroller._lazy()).toBe(false);
 
             component.dynamicLazy$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.lazy).toBe(true);
+            expect(scroller._lazy()).toBe(true);
 
             // Test disabled
-            expect(scroller.disabled).toBe(false);
+            expect(scroller._disabled()).toBe(false);
 
             component.dynamicDisabled$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.disabled).toBe(true);
+            expect(scroller._disabled()).toBe(true);
 
             // Test loaderDisabled
-            expect(scroller.loaderDisabled).toBe(false);
+            expect(scroller._loaderDisabled()).toBe(false);
 
             component.dynamicLoaderDisabled$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.loaderDisabled).toBe(true);
+            expect(scroller._loaderDisabled()).toBe(true);
 
             // Test showSpacer
-            expect(scroller.showSpacer).toBe(true);
+            expect(scroller._showSpacer()).toBe(true);
 
             component.dynamicShowSpacer$.next(false);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.showSpacer).toBe(false);
+            expect(scroller._showSpacer()).toBe(false);
 
             // Test showLoader
-            expect(scroller.showLoader).toBe(false);
+            expect(scroller._showLoader()).toBe(false);
 
             component.dynamicShowLoader$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.showLoader).toBe(true);
+            expect(scroller._showLoader()).toBe(true);
 
             // Test loading
-            expect(scroller.loading).toBe(false);
+            expect(scroller._loading()).toBe(false);
 
             component.dynamicLoading$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.loading).toBe(true);
+            expect(scroller._loading()).toBe(true);
 
             // Test autoSize
-            expect(scroller.autoSize).toBe(false);
+            expect(scroller._autoSize()).toBe(false);
 
             component.dynamicAutoSize$.next(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.autoSize).toBe(true);
+            expect(scroller._autoSize()).toBe(true);
         });
 
         it('should handle dynamic enum properties via observables', async () => {
             // Test orientation
-            expect(scroller.orientation).toBe('vertical');
+            expect(scroller._orientation()).toBe('vertical');
             expect(scroller.vertical).toBe(true);
 
             component.dynamicOrientation$.next('horizontal');
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.orientation).toBe('horizontal');
+            expect(scroller._orientation()).toBe('horizontal');
             expect(scroller.horizontal).toBe(true);
             expect(scroller.vertical).toBe(false);
 
@@ -3003,7 +3000,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.orientation).toBe('both');
+            expect(scroller._orientation()).toBe('both');
             expect(scroller.both).toBe(true);
             expect(scroller.horizontal).toBe(false);
         });
@@ -3011,53 +3008,53 @@ describe('Scroller', () => {
         it('should handle dynamic complex properties via observables', async () => {
             // Test style
             const initialStyle = { width: '100px' };
-            expect(scroller.style).toEqual(initialStyle);
+            expect(scroller._style()).toEqual(initialStyle);
 
             const updatedStyle = { width: '200px', height: '300px' };
             component.dynamicStyle$.next(updatedStyle);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.style).toEqual(updatedStyle);
+            expect(scroller._style()).toEqual(updatedStyle);
 
             // Test items
             const initialItems = [{ name: 'Item 1' }];
-            expect(scroller.items).toEqual(initialItems);
+            expect(scroller._items()).toEqual(initialItems);
 
             const updatedItems = [{ name: 'Item 1' }, { name: 'Item 2' }, { name: 'Item 3' }];
             component.dynamicItems$.next(updatedItems);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.items).toEqual(updatedItems);
+            expect(scroller._items()).toEqual(updatedItems);
 
             // Test itemSize
-            expect(scroller.itemSize).toBe(50);
+            expect(scroller._itemSize()).toBe(50);
 
             component.dynamicItemSize$.next([40, 80]);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.itemSize).toEqual([40, 80]);
+            expect(scroller._itemSize()).toEqual([40, 80]);
 
             // Test columns
-            expect(scroller.columns).toBeUndefined();
+            expect(scroller._columns()).toBeUndefined();
 
             const columns = ['Col1', 'Col2', 'Col3'];
             component.dynamicColumns$.next(columns);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.columns).toEqual(columns);
+            expect(scroller._columns()).toEqual(columns);
 
             // Test numToleratedItems
-            expect(scroller.numToleratedItems).toBeUndefined();
+            expect(scroller._numToleratedItems()).toBeUndefined();
 
             component.dynamicNumToleratedItems$.next(5);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.numToleratedItems).toBe(5);
+            expect(scroller._numToleratedItems()).toBe(5);
 
             // Test trackBy
             const trackByFn = (_index: number, item: any) => item.id;
@@ -3065,12 +3062,12 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.trackBy).toBe(trackByFn);
+            expect(scroller._trackBy()).toBe(trackByFn);
         });
 
         it('should handle dynamic options property via observables', async () => {
             // Test initial undefined options
-            expect(scroller.options).toBeUndefined();
+            expect(scroller.options()).toBeUndefined();
 
             // Test setting options
             const options = {
@@ -3084,13 +3081,13 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.options).toEqual(options);
+            expect(scroller.options()).toEqual(options);
             // Verify that options update internal properties
-            expect(scroller._itemSize).toBe(75);
-            expect(scroller._orientation).toBe('horizontal');
-            expect(scroller._lazy).toBe(true);
-            expect(scroller._step).toBe(15);
-            expect(scroller._showLoader).toBe(true);
+            expect(scroller._itemSize()).toBe(75);
+            expect(scroller._orientation()).toBe('horizontal');
+            expect(scroller._lazy()).toBe(true);
+            expect(scroller._step()).toBe(15);
+            expect(scroller._showLoader()).toBe(true);
 
             // Test updating options
             const updatedOptions = {
@@ -3103,11 +3100,11 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.options).toEqual(updatedOptions);
-            expect(scroller._itemSize).toEqual([60, 120]);
-            expect(scroller._orientation).toBe('both');
-            expect(scroller._delay).toBe(200);
-            expect(scroller._appendOnly).toBe(true);
+            expect(scroller.options()).toEqual(updatedOptions);
+            expect(scroller._itemSize()).toEqual([60, 120]);
+            expect(scroller._orientation()).toBe('both');
+            expect(scroller._delay()).toBe(200);
+            expect(scroller._appendOnly()).toBe(true);
         });
 
         it('should handle rapid observable updates', async () => {
@@ -3122,10 +3119,10 @@ describe('Scroller', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
 
-                expect(scroller.id).toBe(`id-${i}`);
-                expect(scroller.tabindex).toBe(i);
-                expect(scroller.step).toBe(i * 10);
-                expect(scroller.appendOnly).toBe(i % 2 === 0);
+                expect(scroller._id()).toBe(`id-${i}`);
+                expect(scroller._tabindex()).toBe(i);
+                expect(scroller._step()).toBe(i * 10);
+                expect(scroller._appendOnly()).toBe(i % 2 === 0);
             }
         });
 
@@ -3139,7 +3136,7 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.tabindex).toBe(99);
+            expect(scroller._tabindex()).toBe(99);
         });
 
         it('should handle null and undefined values from observables', async () => {
@@ -3151,9 +3148,9 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.id).toBeNull();
-            expect(scroller.items).toBeNull();
-            expect(scroller.columns).toBeUndefined();
+            expect(scroller._id()).toBeNull();
+            expect(scroller._items()).toBeNull();
+            expect(scroller._columns()).toBeUndefined();
 
             // Test undefined values
             component.dynamicId$.next(undefined);
@@ -3163,9 +3160,9 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.id).toBeUndefined();
-            expect(scroller.items).toBeUndefined();
-            expect(scroller.columns).toBeUndefined();
+            expect(scroller._id()).toBeUndefined();
+            expect(scroller._items()).toBeUndefined();
+            expect(scroller._columns()).toBeUndefined();
         });
     });
 
@@ -3198,10 +3195,10 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.tabindex).toBe(Number.MAX_SAFE_INTEGER);
-            expect(scroller.step).toBe(Number.MAX_SAFE_INTEGER);
-            expect(scroller.delay).toBe(Number.MAX_SAFE_INTEGER);
-            expect(scroller.itemSize).toBe(Number.MAX_SAFE_INTEGER);
+            expect(scroller._tabindex()).toBe(Number.MAX_SAFE_INTEGER);
+            expect(scroller._step()).toBe(Number.MAX_SAFE_INTEGER);
+            expect(scroller._delay()).toBe(Number.MAX_SAFE_INTEGER);
+            expect(scroller._itemSize()).toBe(Number.MAX_SAFE_INTEGER);
 
             // Test very small numbers
             component.tabindex = Number.MIN_SAFE_INTEGER;
@@ -3213,10 +3210,10 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.tabindex).toBe(Number.MIN_SAFE_INTEGER);
-            expect(scroller.step).toBe(Number.MIN_SAFE_INTEGER);
-            expect(scroller.delay).toBe(0.001);
-            expect(scroller.itemSize).toBe(0.001);
+            expect(scroller._tabindex()).toBe(Number.MIN_SAFE_INTEGER);
+            expect(scroller._step()).toBe(Number.MIN_SAFE_INTEGER);
+            expect(scroller._delay()).toBe(0.001);
+            expect(scroller._itemSize()).toBe(0.001);
         });
 
         it('should handle special numeric values', async () => {
@@ -3226,7 +3223,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.tabindex).toBeNaN();
+            expect(scroller._tabindex()).toBeNaN();
 
             // Test Infinity
             component.step = Infinity;
@@ -3234,7 +3231,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.step).toBe(Infinity);
+            expect(scroller._step()).toBe(Infinity);
 
             // Test -Infinity
             component.delay = -Infinity;
@@ -3242,7 +3239,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.delay).toBe(-Infinity);
+            expect(scroller._delay()).toBe(-Infinity);
         });
 
         it('should handle very long strings', async () => {
@@ -3253,7 +3250,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.id).toBe(longId);
+            expect(scroller._id()).toBe(longId);
 
             // Test very long styleClass
             const longClass = 'class-' + 'very-long-class-name-'.repeat(1000);
@@ -3262,7 +3259,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.styleClass).toBe(longClass);
+            expect(scroller._styleClass()).toBe(longClass);
 
             // Test very long scrollHeight
             const longHeight = '123456789'.repeat(100) + 'px';
@@ -3271,7 +3268,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.scrollHeight).toBe(longHeight);
+            expect(scroller._scrollHeight()).toBe(longHeight);
         });
 
         it('should handle special string values', async () => {
@@ -3285,10 +3282,10 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.id).toBe('' as any);
-            expect(scroller.styleClass).toBe('' as any);
-            expect(scroller.scrollHeight).toBe('' as any);
-            expect(scroller.scrollWidth).toBe('' as any);
+            expect(scroller._id()).toBe('' as any);
+            expect(scroller._styleClass()).toBe('' as any);
+            expect(scroller._scrollHeight()).toBe('' as any);
+            expect(scroller._scrollWidth()).toBe('' as any);
 
             // Test strings with special characters
             component.id = 'id-with-!@#$%^&*()_+{}|:"<>?`~';
@@ -3298,8 +3295,8 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.id).toBe('id-with-!@#$%^&*()_+{}|:"<>?`~');
-            expect(scroller.styleClass).toBe('class-with-!@#$%^&*()_+{}|:"<>?`~');
+            expect(scroller._id()).toBe('id-with-!@#$%^&*()_+{}|:"<>?`~');
+            expect(scroller._styleClass()).toBe('class-with-!@#$%^&*()_+{}|:"<>?`~');
         });
 
         it('should handle large arrays', async () => {
@@ -3310,8 +3307,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.items).toEqual(largeItems);
-            expect(scroller.items?.length).toBe(100000);
+            expect(scroller._items()).toEqual(largeItems);
+            expect(scroller._items()?.length).toBe(100000);
 
             // Test large columns array
             const largeColumns = Array.from({ length: 1000 }, (_, i) => `Column ${i}`);
@@ -3320,8 +3317,8 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.columns).toEqual(largeColumns);
-            expect(scroller.columns?.length).toBe(1000);
+            expect(scroller._columns()).toEqual(largeColumns);
+            expect(scroller._columns()?.length).toBe(1000);
 
             // Test array with large itemSize
             const largeItemSizes = Array.from({ length: 1000 }, (_, i) => i * 10);
@@ -3330,7 +3327,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.itemSize).toEqual(largeItemSizes);
+            expect(scroller._itemSize()).toEqual(largeItemSizes);
         });
 
         it('should handle complex nested objects', async () => {
@@ -3350,7 +3347,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.style).toEqual(complexStyle);
+            expect(scroller._style()).toEqual(complexStyle);
 
             // Test complex items with nested objects
             const complexItems = [
@@ -3368,7 +3365,7 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.items).toEqual(complexItems);
+            expect(scroller._items()).toEqual(complexItems);
         });
 
         it('should handle circular references gracefully', async () => {
@@ -3382,7 +3379,7 @@ describe('Scroller', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(scroller.style).toBe(circularObj);
+            expect(scroller._style()).toBe(circularObj);
         });
 
         it('should handle function properties', async () => {
@@ -3398,21 +3395,21 @@ describe('Scroller', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.trackBy).toBe(arrowFunction);
+            expect(scroller._trackBy()).toBe(arrowFunction);
 
             component.trackBy = regularFunction;
 
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.trackBy).toBe(regularFunction);
+            expect(scroller._trackBy()).toBe(regularFunction);
 
             component.trackBy = asyncFunction;
 
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
-            expect(scroller.trackBy).toBe(asyncFunction);
+            expect(scroller._trackBy()).toBe(asyncFunction);
         });
     });
 
@@ -3567,7 +3564,7 @@ describe('Scroller', () => {
 
                 const scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
                 expect(scroller).toBeTruthy();
-                expect(scroller._items).toBeDefined();
+                expect(scroller._items()).toBeDefined();
 
                 // Test context generation even if template detection doesn't work in test environment
                 expect(scroller.getContentOptions).toBeDefined();
@@ -3613,10 +3610,10 @@ describe('Scroller', () => {
                 expect(itemOptions.odd).toBe(false);
 
                 // Test last item options if items exist
-                if (scroller._items && scroller._items.length > 1) {
-                    const lastOptions = scroller.getOptions(scroller._items.length - 1);
+                if (scroller._items() && scroller._items().length > 1) {
+                    const lastOptions = scroller.getOptions(scroller._items().length - 1);
                     expect(lastOptions.last).toBe(true);
-                    expect(lastOptions.index).toBe(scroller._items.length - 1);
+                    expect(lastOptions.index).toBe(scroller._items().length - 1);
                 }
             });
 
@@ -3645,8 +3642,8 @@ describe('Scroller', () => {
                 expect(typeof loaderOptions.loading).toBe('boolean');
 
                 // Verify loading state
-                expect(scroller._loading).toBe(true);
-                expect(scroller._showLoader).toBe(true);
+                expect(scroller._loading()).toBe(true);
+                expect(scroller._showLoader()).toBe(true);
             });
 
             it('should render pTemplate="loadericon" with correct context objects', async () => {
@@ -3664,11 +3661,11 @@ describe('Scroller', () => {
                 expect(scroller).toBeTruthy();
 
                 // Verify loader icon configuration
-                expect(scroller._loading).toBe(true);
-                expect(scroller._showLoader).toBe(true);
+                expect(scroller._loading()).toBe(true);
+                expect(scroller._showLoader()).toBe(true);
 
                 // Test that component is configured for loader icon template
-                expect(scroller.templates || scroller._loaderIconTemplate || scroller.loaderIconTemplate).toBeTruthy();
+                expect(scroller.templates || scroller._loaderIconTemplate() || scroller.loaderIconTemplate).toBeTruthy();
             });
         });
 
@@ -3818,8 +3815,8 @@ describe('Scroller', () => {
                 expect(itemOptions.first).toBe(true);
                 expect(itemOptions.last).toBe(false);
 
-                if (scroller._items && scroller._items.length > 1) {
-                    const lastItemOptions = scroller.getOptions(scroller._items.length - 1);
+                if (scroller._items() && scroller._items().length > 1) {
+                    const lastItemOptions = scroller.getOptions(scroller._items().length - 1);
                     expect(lastItemOptions.last).toBe(true);
                     expect(lastItemOptions.first).toBe(false);
                 }
@@ -3840,8 +3837,8 @@ describe('Scroller', () => {
                 expect(scroller).toBeTruthy();
 
                 // Verify loader state
-                expect(scroller._loading).toBe(true);
-                expect(scroller._showLoader).toBe(true);
+                expect(scroller._loading()).toBe(true);
+                expect(scroller._showLoader()).toBe(true);
             });
 
             it('should render #loadericon template with correct context objects', async () => {
@@ -3859,8 +3856,8 @@ describe('Scroller', () => {
                 expect(scroller).toBeTruthy();
 
                 // Verify loader icon template configuration
-                expect(scroller._loading).toBe(true);
-                expect(scroller._showLoader).toBe(true);
+                expect(scroller._loading()).toBe(true);
+                expect(scroller._showLoader()).toBe(true);
             });
         });
 
@@ -3915,7 +3912,7 @@ describe('Scroller', () => {
                 expect(scroller).toBeTruthy();
 
                 // Test that component is properly initialized with mixed templates
-                expect(scroller._items).toBeDefined();
+                expect(scroller._items()).toBeDefined();
                 expect(scroller.getContentOptions).toBeDefined();
                 expect(scroller.getOptions).toBeDefined();
 
@@ -3930,7 +3927,6 @@ describe('Scroller', () => {
         describe('Context Object Validation Tests', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Scroller],
                 template: `
                     <p-scroller [items]="items" [itemSize]="itemSize" [scrollHeight]="scrollHeight" [orientation]="orientation">
@@ -3976,10 +3972,10 @@ describe('Scroller', () => {
                 const scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
 
                 // Ensure scroller is properly initialized
-                scroller._items = component.items;
-                scroller._orientation = 'vertical'; // Explicitly set orientation before initialization
+                scroller._items.set(component.items);
+                scroller._orientation.set('vertical'); // Explicitly set orientation before initialization
                 scroller.setInitialState();
-                scroller.first = 0; // Explicitly ensure first is set to 0 for tests
+                scroller.first.set(0); // Explicitly ensure first is set to 0 for tests
 
                 // Test vertical orientation
                 let contentOptions = scroller.getContentOptions();
@@ -3994,7 +3990,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                scroller._orientation = 'horizontal';
+                scroller._orientation.set('horizontal');
                 scroller.setInitialState();
                 contentOptions = scroller.getContentOptions();
                 expect(contentOptions.orientation).toBe('horizontal');
@@ -4008,7 +4004,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                scroller._orientation = 'both';
+                scroller._orientation.set('both');
                 scroller.setInitialState();
                 contentOptions = scroller.getContentOptions();
                 expect(contentOptions.orientation).toBe('both');
@@ -4022,7 +4018,7 @@ describe('Scroller', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
                 fixture.detectChanges();
-                scroller._orientation = 'vertical';
+                scroller._orientation.set('vertical');
                 scroller.setInitialState();
 
                 // Test item context for different positions
@@ -4040,7 +4036,7 @@ describe('Scroller', () => {
                 expect(itemOptions.even).toBe(false);
                 expect(itemOptions.odd).toBe(true);
 
-                itemOptions = scroller.getOptions(scroller._items.length - 1);
+                itemOptions = scroller.getOptions(scroller._items().length - 1);
                 expect(itemOptions.last).toBe(true);
                 expect(itemOptions.first).toBe(false);
             });
@@ -4058,14 +4054,14 @@ describe('Scroller', () => {
                 const scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
 
                 // Ensure scroller is properly initialized
-                scroller._items = fixture.componentInstance.items;
-                scroller._orientation = 'vertical'; // Explicitly set orientation before initialization
+                scroller._items.set(fixture.componentInstance.items);
+                scroller._orientation.set('vertical'); // Explicitly set orientation before initialization
                 scroller.setInitialState();
-                scroller.first = 0; // Explicitly ensure first is set to 0 for tests
+                scroller.first.set(0); // Explicitly ensure first is set to 0 for tests
 
                 // Test that count matches items length
                 const itemOptions = scroller.getOptions(5);
-                expect(itemOptions.count).toBe(scroller._items.length);
+                expect(itemOptions.count).toBe(scroller._items().length);
                 expect(itemOptions.count).toBe(10);
 
                 // Test index boundaries
@@ -4078,7 +4074,6 @@ describe('Scroller', () => {
     describe('PassThrough (PT) Tests', () => {
         @Component({
             changeDetection: ChangeDetectionStrategy.Eager,
-            standalone: true,
             imports: [Scroller],
             template: `
                 <p-scroller [items]="items()" [itemSize]="itemSize()" [pt]="pt()" [showLoader]="showLoader()" [loading]="loading()">
@@ -4142,7 +4137,7 @@ describe('Scroller', () => {
             it('should apply string class to loader when loading', async () => {
                 fixture.componentRef.setInput('showLoader', true);
                 fixture.componentRef.setInput('loading', true);
-                scrollerInstance.d_loading = true;
+                scrollerInstance.d_loading.set(true);
 
                 fixture.componentRef.setInput('pt', { loader: 'CUSTOM_LOADER_CLASS' });
                 fixture.detectChanges();
@@ -4157,7 +4152,7 @@ describe('Scroller', () => {
             it('should apply string class to loadingIcon when loading', async () => {
                 fixture.componentRef.setInput('showLoader', true);
                 fixture.componentRef.setInput('loading', true);
-                scrollerInstance.d_loading = true;
+                scrollerInstance.d_loading.set(true);
 
                 fixture.componentRef.setInput('pt', { loadingIcon: 'CUSTOM_LOADING_ICON_CLASS' });
                 fixture.detectChanges();
@@ -4240,7 +4235,7 @@ describe('Scroller', () => {
             it('should apply PT based on instance state', async () => {
                 fixture.componentRef.setInput('loading', true);
                 fixture.componentRef.setInput('showLoader', true);
-                scrollerInstance.d_loading = true;
+                scrollerInstance.d_loading.set(true);
 
                 fixture.componentRef.setInput('pt', {
                     root: ({ instance }) => ({
@@ -4288,7 +4283,6 @@ describe('Scroller', () => {
         describe('Case 6: Inline PT test', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Scroller],
                 template: `<p-scroller [items]="items" [itemSize]="50" [pt]="{ root: 'INLINE_TEST_CLASS' }">
                     <ng-template #item let-item>{{ item }}</ng-template>
@@ -4309,7 +4303,6 @@ describe('Scroller', () => {
             it('should apply inline PT with object', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [Scroller],
                     template: `<p-scroller [items]="items" [itemSize]="50" [pt]="{ root: { class: 'INLINE_OBJECT_CLASS' } }">
                         <ng-template #item let-item>{{ item }}</ng-template>
@@ -4330,7 +4323,6 @@ describe('Scroller', () => {
         describe('Case 7: Global PT from OptimusConfig', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [Scroller],
                 template: `
                     <p-scroller [items]="items1" [itemSize]="50">
@@ -4504,12 +4496,12 @@ describe('Scroller', () => {
         });
 
         it('should not initialize while the host has no box', () => {
-            expect(scroller.initialized).toBe(false);
+            expect(scroller.initialized()).toBe(false);
             expect(fixture.nativeElement.querySelectorAll('.deferred-item').length).toBe(0);
         });
 
         it('should observe the element while it has no box', () => {
-            expect(scroller.visibilityObserver).toBeTruthy();
+            expect(scroller.visibilityObserver()).toBeTruthy();
         });
 
         it('should render items once the host becomes visible, without any change detection cycle', async () => {
@@ -4517,8 +4509,8 @@ describe('Scroller', () => {
 
             await new Promise((resolve) => setTimeout(resolve, 300));
 
-            expect(scroller.initialized).toBe(true);
-            expect(scroller.last).toBeGreaterThan(0);
+            expect(scroller.initialized()).toBe(true);
+            expect(scroller.last()).toBeGreaterThan(0);
             expect(fixture.nativeElement.querySelectorAll('.deferred-item').length).toBeGreaterThan(0);
         });
 
@@ -4527,13 +4519,128 @@ describe('Scroller', () => {
 
             await new Promise((resolve) => setTimeout(resolve, 300));
 
-            expect(scroller.visibilityObserver).toBeUndefined();
+            expect(scroller.visibilityObserver()).toBeUndefined();
         });
 
         it('should disconnect the observer on destroy', () => {
             fixture.destroy();
 
-            expect(scroller.visibilityObserver).toBeUndefined();
+            expect(scroller.visibilityObserver()).toBeUndefined();
         });
+    });
+});
+
+describe('Scroller signal inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Scroller],
+        template: `
+            <p-scroller [items]="items" [itemSize]="itemSize" [scrollHeight]="scrollHeight" [lazy]="lazy" [loading]="loading" [options]="options">
+                <ng-template #item let-item>
+                    <div class="signal-row" style="height: 20px">{{ item }}</div>
+                </ng-template>
+            </p-scroller>
+        `
+    })
+    class SignalInputsHost {
+        items: string[] = Array.from({ length: 50 }, (_, i) => `Item ${i}`);
+        itemSize = 20;
+        scrollHeight: string | undefined = '100px';
+        lazy = false;
+        loading: boolean | undefined;
+        options: any;
+    }
+
+    let fixture: ComponentFixture<SignalInputsHost>;
+    let host: SignalInputsHost;
+    let scroller: Scroller;
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        fixture = TestBed.createComponent(SignalInputsHost);
+        host = fixture.componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        scroller = fixture.debugElement.query(By.directive(Scroller)).componentInstance;
+    });
+
+    it('should render the real component', () => {
+        expect(scroller).toBeInstanceOf(Scroller);
+        expect(scroller._itemSize()).toBe(20);
+    });
+
+    it('should use whichever of an input and the same option changed last', async () => {
+        await update(() => (host.options = { itemSize: 30 }));
+        expect(scroller._itemSize()).toBe(30);
+        expect(scroller.itemSize()).toBe(20);
+
+        await update(() => (host.itemSize = 40));
+        expect(scroller._itemSize()).toBe(40);
+
+        // options that do not carry the key leave the value alone
+        await update(() => (host.options = { delay: 5 }));
+        expect(scroller._itemSize()).toBe(40);
+        expect(scroller._delay()).toBe(5);
+
+        await update(() => (host.options = { itemSize: 25 }));
+        expect(scroller._itemSize()).toBe(25);
+    });
+
+    it('should keep the full host height once scrollHeight was 100%', async () => {
+        const hostElement: HTMLElement = fixture.debugElement.query(By.directive(Scroller)).nativeElement;
+        expect(hostElement.style.height).toBe('');
+
+        await update(() => (host.scrollHeight = '100%'));
+        expect(hostElement.style.height).toBe('100%');
+
+        await update(() => (host.scrollHeight = '200px'));
+        expect(hostElement.style.height).toBe('100%');
+    });
+
+    it('should apply contentStyleClass from options to the content element', async () => {
+        await update(() => (host.options = { contentStyleClass: 'from-options' }));
+
+        const content: HTMLElement = fixture.debugElement.query(By.css('.p-virtualscroller-content')).nativeElement;
+        expect(content.classList.contains('from-options')).toBe(true);
+    });
+
+    it('should initialize again when the item count or a size input changes, but not for a same-length array', async () => {
+        await vi.waitFor(() => expect(scroller.initialized()).toBe(true));
+        const initSpy = vi.spyOn(scroller, 'init');
+
+        await update(() => (host.items = [...host.items]));
+        expect(initSpy).not.toHaveBeenCalled();
+
+        await update(() => (host.items = [...host.items, 'Extra']));
+        expect(initSpy).toHaveBeenCalledTimes(1);
+
+        await update(() => (host.itemSize = 30));
+        expect(initSpy).toHaveBeenCalledTimes(2);
+
+        await update(() => (host.scrollHeight = '150px'));
+        expect(initSpy).toHaveBeenCalledTimes(3);
+    });
+
+    it('should follow the loading input in lazy mode without initializing again', async () => {
+        await update(() => (host.lazy = true));
+        await vi.waitFor(() => expect(scroller.initialized()).toBe(true));
+        const initSpy = vi.spyOn(scroller, 'init');
+
+        await update(() => {
+            host.loading = true;
+            host.items = [...host.items, 'Extra'];
+        });
+
+        expect(scroller.d_loading()).toBe(true);
+        expect(initSpy).not.toHaveBeenCalled();
+
+        await update(() => (host.loading = false));
+        expect(scroller.d_loading()).toBe(false);
     });
 });

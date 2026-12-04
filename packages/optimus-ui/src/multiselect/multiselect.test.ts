@@ -1930,10 +1930,10 @@ describe('MultiSelect Virtual Scrolling', () => {
         expect(multiSelect.scroller()).toBeTruthy();
         expect(multiSelect.modelValue()?.length).toBeFalsy();
 
-        multiSelect.scroller()!.initialized = false;
+        multiSelect.scroller()!.initialized.set(false);
         multiSelect.onOverlayBeforeEnter({});
 
-        expect(multiSelect.scroller()!.initialized).toBe(true);
+        expect(multiSelect.scroller()!.initialized()).toBe(true);
     });
 
     it('should handle large datasets', async () => {

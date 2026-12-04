@@ -1034,9 +1034,9 @@ describe('AutoComplete', () => {
 
             if (scrollerDebugEl) {
                 const scrollerInstance = scrollerDebugEl.componentInstance;
-                scrollerInstance._lazy = true;
-                scrollerInstance._step = 5;
-                scrollerInstance._items = mockItems;
+                scrollerInstance._lazy.set(true);
+                scrollerInstance._step.set(5);
+                scrollerInstance._items.set(mockItems);
                 scrollerInstance.calculateOptions();
                 await new Promise((resolve) => setTimeout(resolve, 100));
                 testFixture.changeDetectorRef.markForCheck();

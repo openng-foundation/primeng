@@ -1,0 +1,110 @@
+{
+    "generatedAt": "2026-12-03T16:10:52.915Z",
+    "since": "2026-06-29T00:00:00Z",
+    "recentDays": 90,
+    "total": 46,
+    "recent": [
+        {
+            "login": "digitalcraftco",
+            "name": "Chris Kelley",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/4356929?v=4",
+            "url": "https://github.com/digitalcraftco",
+            "commits": 4
+        },
+        {
+            "login": "demike",
+            "name": "demike",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/1626922?v=4",
+            "url": "https://github.com/demike",
+            "commits": 3
+        },
+        {
+            "login": "ThorstenKunz",
+            "name": "Thorsten Kunz",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/30314770?v=4",
+            "url": "https://github.com/ThorstenKunz",
+            "commits": 2
+        },
+        {
+            "login": "MeAkib",
+            "name": "Shuaib Hasan Akib",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/48770016?v=4",
+            "url": "https://github.com/MeAkib",
+            "commits": 2
+        },
+        {
+            "login": "dbaines",
+            "name": "David Baines",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/685024?v=4",
+            "url": "https://github.com/dbaines",
+            "commits": 2
+        },
+        {
+            "login": "khayo",
+            "name": "khayo.rodrigues",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/4781909?v=4",
+            "url": "https://github.com/khayo",
+            "commits": 1
+        },
+        {
+            "login": "DaniLlano",
+            "name": "DaniLlano",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/67348891?v=4",
+            "url": "https://github.com/DaniLlano",
+            "commits": 1
+        },
+        {
+            "login": "shkomg",
+            "name": "shkomg",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/7103961?v=4",
+            "url": "https://github.com/shkomg",
+            "commits": 1
+        },
+        {
+            "login": "PoweredByEnergyDrinks",
+            "name": "Rudi Boshoff",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/86931324?v=4",
+            "url": "https://github.com/PoweredByEnergyDrinks",
+            "commits": 1
+        },
+        {
+            "login": "vitopio-prete",
+            "name": "vitopio-prete",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/77980967?v=4",
+            "url": "https://github.com/vitopio-prete",
+            "commits": 1
+        }
+    ],
+    "maintainers": [
+        {
+            "login": "geromegrignon",
+            "name": "Gerome Grignon",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/32737308?v=4",
+            "url": "https://github.com/geromegrignon"
+        },
+        {
+            "login": "dominicbachmann",
+            "name": "dominicbachmann",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/64000291?v=4",
+            "url": "https://github.com/dominicbachmann"
+        },
+        {
+            "login": "jase88",
+            "name": "jase88",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/804836?v=4",
+            "url": "https://github.com/jase88"
+        },
+        {
+            "login": "rene-schakmann",
+            "name": "rene.schakmann",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/108671777?v=4",
+            "url": "https://github.com/rene-schakmann"
+        },
+        {
+            "login": "vis-iks",
+            "name": "vis-iks",
+            "avatarUrl": "https://avatars.githubusercontent.com/u/225935531?v=4",
+            "url": "https://github.com/vis-iks"
+        }
+    ]
+}

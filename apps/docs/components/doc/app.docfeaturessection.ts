@@ -1,23 +1,34 @@
-import { ChangeDetectionStrategy, Component, Input, ViewEncapsulation } from '@angular/core';
+import { DocNavContext, getDocNavContext } from '@/utils/docnav';
+import { ChangeDetectionStrategy, Component, inject, Input, ViewEncapsulation } from '@angular/core';
+import { Router } from '@angular/router';
 import { AppDocSection } from './app.docsection';
 import { AppDocSectionNav } from './app.docsection-nav';
 import { AppDocCopyMarkdown } from './app.doccopymarkdown';
+import { AppDocPageNav } from './app.docpagenav';
 
 @Component({
     selector: 'app-docfeaturessection',
     standalone: true,
-    imports: [AppDocSection, AppDocSectionNav, AppDocCopyMarkdown],
+    imports: [AppDocSection, AppDocSectionNav, AppDocCopyMarkdown, AppDocPageNav],
     template: ` <div class="doc-main">
             <div class="doc-intro">
-                <div class="grid grid-cols-[1fr_auto] gap-2 items-start">
-                    <h1 class="m-0">{{ header }}</h1>
-                    @if (componentName || docType === 'page') {
-                        <app-doccopymarkdown [componentName]="componentName" [docType]="docType" class="flex items-center gap-4 relative row-start-3 sm:row-start-1 sm:col-start-2" />
-                    }
-                    <p class="col-span-2">{{ description }}</p>
-                </div>
+                @if (navContext?.trail?.length) {
+                    <nav class="doc-breadcrumb" aria-label="Breadcrumb">
+                        @for (group of navContext.trail; track group) {
+                            <span>{{ group }}</span>
+                            <span aria-hidden="true">/</span>
+                        }
+                        <span class="doc-breadcrumb-current" aria-current="page">{{ navContext.current.name }}</span>
+                    </nav>
+                }
+                <h1>{{ header }}</h1>
+                <p>{{ description }}</p>
+                @if (componentName || docType === 'page') {
+                    <app-doccopymarkdown [componentName]="componentName" [docType]="docType" class="doc-intro-actions" />
+                }
             </div>
             <app-docsection [docs]="docs" />
+            <app-docpagenav [context]="navContext" />
         </div>
         <app-docsection-nav [docs]="docs" />`,
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,4 +47,7 @@ export class AppDocFeaturesSection {
     @Input() componentName: string = '';
 
     @Input() docType: 'component' | 'page' = 'component';
+
+    /** Position of this page in the documentation menu: breadcrumb groups and neighbouring pages. */
+    readonly navContext: DocNavContext | null = getDocNavContext(inject(Router).url);
 }

@@ -8,6 +8,13 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { useCodeSandbox, useStackBlitz } from './codeeditor';
 
+const CODE_LANG_LABELS: Record<string, string> = {
+    command: 'Terminal',
+    typescript: 'TypeScript',
+    html: 'HTML',
+    scss: 'SCSS'
+};
+
 @Component({
     selector: 'app-code',
     standalone: true,
@@ -15,22 +22,25 @@ import { useCodeSandbox, useStackBlitz } from './codeeditor';
     template: `
         @if (resolvedCode()) {
             <div class="doc-section-code">
-                <div class="doc-section-code-buttons animate-scalein animate-duration-300">
-                    @if (!hideToggleCode()) {
-                        <button [pTooltip]="fullCodeVisible() ? 'Collapse' : 'Expand'" tooltipStyleClass="doc-section-code-tooltip" tooltipPosition="bottom" class="h-8 w-8 p-0 inline-flex items-center justify-center" (click)="toggleCode()">
-                            <i class="pi pi-arrows-v"></i>
+                <div class="doc-section-code-header">
+                    <span class="doc-section-code-lang">{{ langLabel() }}</span>
+                    <div class="doc-section-code-buttons">
+                        @if (!hideToggleCode()) {
+                            <button [pTooltip]="fullCodeVisible() ? 'Collapse' : 'Expand'" tooltipStyleClass="doc-section-code-tooltip" tooltipPosition="bottom" class="h-8 w-8 p-0 inline-flex items-center justify-center" (click)="toggleCode()">
+                                <i class="pi pi-arrows-v"></i>
+                            </button>
+                        }
+                        @if (!hideStackBlitz() && !hideToggleCode()) {
+                            <button pTooltip="Edit in StackBlitz" tooltipPosition="bottom" tooltipStyleClass="doc-section-code-tooltip" class="h-8 w-8 p-0 inline-flex items-center justify-center" (click)="openStackBlitz()">
+                                <svg role="img" width="13" height="18" viewBox="0 0 13 19" fill="currentColor" xmlns="http://www.w3.org/2000/svg" style="display: 'block'">
+                                    <path d="M0 10.6533H5.43896L2.26866 18.1733L12.6667 7.463H7.1986L10.3399 0L0 10.6533Z" />
+                                </svg>
+                            </button>
+                        }
+                        <button type="button" class="h-8 w-8 p-0 inline-flex items-center justify-center" (click)="copyCode()" pTooltip="Copy Code" tooltipPosition="bottom" tooltipStyleClass="doc-section-code-tooltip">
+                            <i class="pi pi-copy"></i>
                         </button>
-                    }
-                    @if (!hideStackBlitz() && !hideToggleCode()) {
-                        <button pTooltip="Edit in StackBlitz" tooltipPosition="bottom" tooltipStyleClass="doc-section-code-tooltip" class="h-8 w-8 p-0 inline-flex items-center justify-center" (click)="openStackBlitz()">
-                            <svg role="img" width="13" height="18" viewBox="0 0 13 19" fill="currentColor" xmlns="http://www.w3.org/2000/svg" style="display: 'block'">
-                                <path d="M0 10.6533H5.43896L2.26866 18.1733L12.6667 7.463H7.1986L10.3399 0L0 10.6533Z" />
-                            </svg>
-                        </button>
-                    }
-                    <button type="button" class="h-8 w-8 p-0 inline-flex items-center justify-center" (click)="copyCode()" pTooltip="Copy Code" tooltipPosition="bottom" tooltipStyleClass="doc-section-code-tooltip">
-                        <i class="pi pi-copy"></i>
-                    </button>
+                    </div>
                 </div>
 
                 <div dir="ltr">
@@ -62,6 +72,7 @@ export class AppCode {
     hideStackBlitz = input(false, { transform: (v: boolean | string) => v === '' || v === true });
     importCode = input(false, { transform: (v: boolean | string) => v === '' || v === true });
     codeHeight = computed(() => (this.fullCodeVisible() ? '50rem' : '20rem'));
+    langLabel = computed(() => CODE_LANG_LABELS[this.lang()] ?? this.lang());
 
     @ViewChild('codeElement') codeElement: ElementRef;
 

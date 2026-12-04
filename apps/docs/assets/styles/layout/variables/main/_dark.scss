@@ -25,4 +25,9 @@
     --code-button-text-color: var(--p-surface-300);
     --docsearch-mask-background: var(--p-mask-background);
     --logo-color: var(--text-secondary-color);
+    // Highlight color of the docs chrome (active menu item, marked headline words). Follows the
+    // primary color of the theme, so it changes with the configurator.
+    --accent-color: var(--p-primary-color);
+    --accent-contrast-color: var(--p-primary-contrast-color);
+    --mono-font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }

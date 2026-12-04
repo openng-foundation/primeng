@@ -6,15 +6,18 @@
 }
 
 @mixin doc-link() {
-    color: var(--primary-text-color);
-    font-weight: 500;
-    transition: outline-color .2s, border-color .2s;
+    color: var(--high-contrast-text-color);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--hover-border-color);
+    text-underline-offset: 3px;
+    transition: outline-color .2s, text-decoration-color .2s;
     outline-color: transparent;
     border-radius: 6px;
     @include focus-visible();
 
     &:hover {
-        text-decoration: underline;
+        text-decoration-color: currentColor;
     }
 }
 

@@ -7,7 +7,7 @@ import { computed, effect, inject, Injectable, PLATFORM_ID, signal } from '@angu
 export class AppConfigService {
     appState = signal<AppState>({
         preset: 'Aura',
-        primary: 'noir',
+        primary: 'cyan',
         surface: null,
         darkTheme: false,
         menuActive: false,

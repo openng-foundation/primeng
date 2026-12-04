@@ -1,17 +1,29 @@
 <div class="landing" [ngClass]="landingClass()">
-    <aside class="landing-announcement">
-        <span class="landing-announcement-text">Optimus UI is a community MIT licensed fork of PrimeNG, now closed source and using a commercial license.</span>
-        <a href="https://primeui.dev/nextchapter" target="_blank" rel="noopener noreferrer" class="landing-announcement-link">Read their announcement</a>
-        <span class="landing-announcement-version">Optimus UI supports Angular v21+</span>
-    </aside>
     <app-topbar [showConfigurator]="true" [showMenuButton]="true" />
     @if (isMenuActive()) {
         <div class="layout-mask" (click)="hideMenu()" animate.enter="px-modal-enter" animate.leave="px-modal-leave"></div>
     }
     <app-menu class="landing-menu" />
-    <hero-section />
-    <features-section />
-    <theme-section />
-    <template-section />
+    <main>
+        <hero-section />
+        <theme-section />
+        <ai-section />
+        <migration-section />
+        <template-section />
+        <maintained-section />
+        <community-section />
+        <section class="lp-night">
+            <div class="lp-wrap lp-closing">
+                <h2>Built to stay <span class="lp-mark">open</span>.</h2>
+                <div class="lp-actions">
+                    <a [routerLink]="'/installation'" class="lp-btn lp-btn-inv">
+                        <span>Get started</span>
+                        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <a [href]="githubRepoUrl" target="_blank" rel="noopener noreferrer" class="lp-btn lp-btn-ghost">Star on GitHub</a>
+                </div>
+            </div>
+        </section>
+    </main>
     <footer-section />
 </div>

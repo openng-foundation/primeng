@@ -28,10 +28,32 @@
         flex-grow: 1;
     }
 
+    nav::before {
+        content: 'Documentation';
+        display: block;
+        padding: 0 1px .75rem;
+        font-family: var(--mono-font-family);
+        font-size: 11px;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        color: var(--text-secondary-color);
+    }
+
     .layout-menu {
         list-style: none;
         margin: 0;
         padding: 0;
+
+        // Menu groups are plain text labels on the docs sidebar; the icon tiles
+        // stay for the drawer quick actions only.
+        >li:not(.drawer-quickaction):not(.drawer-version-row) {
+            >button,
+            >a {
+                .menu-icon {
+                    display: none;
+                }
+            }
+        }
 
         >li {
             margin-bottom: .25rem;
@@ -108,11 +130,15 @@
                 }
 
                 &.router-link-active {
-                    color: var(--primary-text-color);
+                    color: var(--high-contrast-text-color);
+                    text-decoration: underline;
+                    text-decoration-color: var(--accent-color);
+                    text-decoration-thickness: 3px;
+                    text-underline-offset: 5px;
 
                     >.menu-icon {
                         i {
-                            color: var(--primary-text-color);
+                            color: var(--high-contrast-text-color);
                         }
                     }
                 }
@@ -148,8 +174,11 @@
                             }
 
                             &.router-link-active {
-                                color: var(--primary-text-color);
-                                border-inline-start-color: var(--primary-text-color);
+                                background: var(--accent-color);
+                                color: var(--accent-contrast-color);
+                                font-weight: 600;
+                                border-inline-start: 2px solid var(--high-contrast-text-color);
+                                padding-inline-start: calc(1rem - 1px);
                             }
                         }
 

@@ -36,6 +36,7 @@ import { ZIndexUtils } from '@openng/optimus-ui/utils';
 import { DrawerStyle } from './style/drawerstyle';
 
 const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
+const drawerScrollLocks = new WeakMap<Document, Set<Drawer>>();
 
 /**
  * Sidebar is a panel component displayed as an overlay at the edges of the screen.
@@ -62,7 +63,6 @@ const DRAWER_INSTANCE = new InjectionToken<Drawer>('DRAWER_INSTANCE');
                 [class]="cn(cx('root'), styleClass)"
                 [style]="style"
                 role="complementary"
-                (keydown)="onKeyDown($event)"
                 pFocusTrap
                 [attr.data-p]="dataP"
                 [attr.data-p-open]="visible"
@@ -364,12 +364,6 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
         });
     }
 
-    onKeyDown(event: KeyboardEvent) {
-        if (event.code === 'Escape') {
-            this.hide(false);
-        }
-    }
-
     show() {
         this.container?.setAttribute(this.$attrSelector, '');
 
@@ -427,6 +421,12 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
             this.renderer.appendChild(this.document.body, this.mask);
             if (this.blockScroll) {
+                let scrollLocks = drawerScrollLocks.get(this.document);
+                if (!scrollLocks) {
+                    scrollLocks = new Set<Drawer>();
+                    drawerScrollLocks.set(this.document, scrollLocks);
+                }
+                scrollLocks.add(this);
                 blockBodyScroll();
             }
         }
@@ -442,8 +442,13 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
 
     disableModality() {
         if (this.mask) {
-            !this.$unstyled() && removeClass(this.mask, 'p-overlay-mask-enter-active');
-            !this.$unstyled() && addClass(this.mask, 'p-overlay-mask-leave-active');
+            if (this.$unstyled()) {
+                this.destroyModal();
+                return;
+            }
+
+            removeClass(this.mask, 'p-overlay-mask-enter-active');
+            addClass(this.mask, 'p-overlay-mask-leave-active');
             this.animationEndListener = this.renderer.listen(this.mask, 'animationend', this.destroyModal.bind(this));
         }
     }
@@ -455,7 +460,9 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
             this.renderer.removeChild(this.document.body, this.mask);
         }
 
-        if (this.blockScroll) {
+        const scrollLocks = drawerScrollLocks.get(this.document);
+        if (scrollLocks?.delete(this) && scrollLocks.size === 0) {
+            drawerScrollLocks.delete(this.document);
             unblockBodyScroll();
         }
 
@@ -532,7 +539,7 @@ export class Drawer extends BaseComponent<DrawerPassThrough> {
     onDestroy() {
         this.initialized = false;
 
-        if (this.visible && this.modal) {
+        if (this.mask) {
             this.destroyModal();
         }
 

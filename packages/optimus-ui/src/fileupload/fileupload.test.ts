@@ -573,22 +573,35 @@ describe('FileUpload', () => {
             expect(chooseButton).toBeTruthy();
         });
 
-        it('should show upload button when not auto and showUploadButton is true', () => {
+        it('should render the upload button only while showUploadButton is true and auto is false', async () => {
+            const uploadButton = () => fixture.debugElement.query(By.css('.p-fileupload-upload-button'));
+
             fixture.componentRef.setInput('auto', false);
             fixture.componentRef.setInput('showUploadButton', true);
-            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(uploadButton()).toBeTruthy();
 
-            const uploadButton = fixture.debugElement.query(By.css('.p-fileupload-upload'));
-            // Button might not be visible without files, but component should handle this case
-            expect(component.showUploadButton()).toBe(true);
+            fixture.componentRef.setInput('showUploadButton', false);
+            await fixture.whenStable();
+            expect(uploadButton()).toBeNull();
+
+            fixture.componentRef.setInput('showUploadButton', true);
+            fixture.componentRef.setInput('auto', true);
+            await fixture.whenStable();
+            expect(uploadButton()).toBeNull();
         });
 
-        it('should show cancel button when not auto and showCancelButton is true', () => {
+        it('should render the cancel button only while showCancelButton is true and auto is false', async () => {
+            const cancelButton = () => fixture.debugElement.query(By.css('.p-fileupload-cancel-button'));
+
             fixture.componentRef.setInput('auto', false);
             fixture.componentRef.setInput('showCancelButton', true);
-            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(cancelButton()).toBeTruthy();
 
-            expect(component.showCancelButton()).toBe(true);
+            fixture.componentRef.setInput('showCancelButton', false);
+            await fixture.whenStable();
+            expect(cancelButton()).toBeNull();
         });
 
         it('should disable choose button when disabled', () => {

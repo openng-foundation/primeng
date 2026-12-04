@@ -176,7 +176,7 @@ export class FileContent extends BaseComponent {
                     </p-button>
 
                     <p-button
-                        *ngIf="!auto() && showUploadButton"
+                        *ngIf="!auto() && showUploadButton()"
                         [label]="uploadButtonLabel"
                         (onClick)="upload()"
                         [disabled]="!hasFiles() || isFileLimitExceeded()"
@@ -196,7 +196,7 @@ export class FileContent extends BaseComponent {
                         </ng-template>
                     </p-button>
                     <p-button
-                        *ngIf="!auto() && showCancelButton"
+                        *ngIf="!auto() && showCancelButton()"
                         [label]="cancelButtonLabel"
                         (onClick)="clear()"
                         [disabled]="!hasFiles() || uploading()"

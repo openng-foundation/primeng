@@ -7,14 +7,14 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { MenuItem } from '@openng/optimus-ui/api';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
-import { TieredMenu } from './tieredmenu';
+import { TieredMenu, TieredMenuSub } from './tieredmenu';
 
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { SharedModule } from '@openng/optimus-ui/api';
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
-    template: `<p-tieredmenu [model]="model" [styleClass]="styleClass" [style]="style" [popup]="popup" [disabled]="disabled" [autoDisplay]="autoDisplay"></p-tieredmenu>`
+    template: `<p-tieredmenu [id]="id" [model]="model" [styleClass]="styleClass" [style]="style" [popup]="popup" [disabled]="disabled" [autoDisplay]="autoDisplay"></p-tieredmenu>`
 })
 class TestBasicTieredMenuComponent {
     model: MenuItem[] = [
@@ -31,6 +31,7 @@ class TestBasicTieredMenuComponent {
             items: [{ label: 'Copy', icon: 'pi pi-fw pi-copy' }, { label: 'Paste', icon: 'pi pi-fw pi-file' }, { separator: true }, { label: 'Find', icon: 'pi pi-fw pi-search' }]
         }
     ];
+    id: string | undefined;
     styleClass = '';
     style: any = {};
     popup = false;
@@ -229,17 +230,17 @@ describe('TieredMenu', () => {
         });
 
         it('should have default property values', () => {
-            expect(tieredMenu.popup).toBeFalsy();
-            expect(tieredMenu.disabled).toBe(false);
-            expect(tieredMenu.autoDisplay).toBe(true);
-            expect(tieredMenu.autoZIndex).toBe(true);
-            expect(tieredMenu.baseZIndex).toBe(0);
-            expect(tieredMenu.tabindex).toBe(0);
+            expect(tieredMenu.popup()).toBeFalsy();
+            expect(tieredMenu.disabled()).toBe(false);
+            expect(tieredMenu.autoDisplay()).toBe(true);
+            expect(tieredMenu.autoZIndex()).toBe(true);
+            expect(tieredMenu.baseZIndex()).toBe(0);
+            expect(tieredMenu.tabindex()).toBe(0);
         });
 
         it('should generate unique id', () => {
-            expect(tieredMenu.id).toBeDefined();
-            expect(tieredMenu.id).toMatch(/^pn_id_/);
+            expect(tieredMenu.$id()).toBeDefined();
+            expect(tieredMenu.$id()).toMatch(/^pn_id_/);
         });
 
         it('should process menu items correctly', () => {
@@ -258,8 +259,10 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.model).toEqual(newModel);
             expect(tieredMenu.processedItems.length).toBe(1);
+            const labels = fixture.debugElement.queryAll(By.css('li[role="menuitem"]')).map((item) => item.nativeElement.getAttribute('aria-label'));
+            expect(labels).toContain('New Menu');
+            expect(labels).not.toContain('File');
         });
 
         it('should bind styleClass', async () => {
@@ -268,7 +271,8 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.styleClass).toBe('custom-class');
+            const root = fixture.debugElement.query(By.css('.p-tieredmenu')).nativeElement;
+            expect(root.classList.contains('custom-class')).toBe(true);
         });
 
         it('should bind style object', async () => {
@@ -278,7 +282,9 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.style).toEqual(customStyle);
+            const root = fixture.debugElement.query(By.css('.p-tieredmenu')).nativeElement;
+            expect(root.style.width).toBe('300px');
+            expect(root.style.height).toBe('400px');
         });
 
         it('should bind popup property', async () => {
@@ -287,7 +293,8 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.popup).toBe(true);
+            // a popup menu is not rendered until it is shown
+            expect(fixture.debugElement.query(By.css('.p-tieredmenu'))).toBeNull();
         });
 
         it('should bind disabled property', async () => {
@@ -296,7 +303,29 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.disabled).toBe(true);
+            expect(fixture.debugElement.query(By.css('ul[role="menu"]')).nativeElement.getAttribute('tabindex')).toBe('-1');
+        });
+
+        it('should use a bound id for the container and the list, and the generated id otherwise', async () => {
+            const generatedId = tieredMenu.$id();
+            const container = () => fixture.debugElement.query(By.css('.p-tieredmenu')).nativeElement;
+            const list = () => fixture.debugElement.query(By.css('ul[role="menu"]')).nativeElement;
+
+            expect(container().id).toBe(generatedId);
+            expect(list().id).toBe(`${generatedId}_list`);
+
+            component.id = 'custom-id';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(container().id).toBe('custom-id');
+            expect(list().id).toBe('custom-id_list');
+
+            component.id = undefined;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(container().id).toBe(generatedId);
         });
 
         it('should bind autoDisplay property', async () => {
@@ -305,7 +334,14 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.autoDisplay).toBe(false);
+            const sub = fixture.debugElement.query(By.directive(TieredMenuSub)).componentInstance as TieredMenuSub;
+            expect(sub).toBeInstanceOf(TieredMenuSub);
+            expect(sub.autoDisplay()).toBe(false);
+
+            const emitted: any[] = [];
+            sub.itemMouseEnter.subscribe((event) => emitted.push(event));
+            sub.onItemMouseEnter({ event: new MouseEvent('mouseenter'), processedItem: tieredMenu.processedItems[0] });
+            expect(emitted.length).toBe(0);
         });
     });
 
@@ -373,8 +409,8 @@ describe('TieredMenu', () => {
         });
 
         it('should create popup menu', () => {
-            expect(popupTieredMenu.popup).toBe(true);
-            expect(popupTieredMenu.visible).toBeFalsy();
+            expect(popupTieredMenu.popup()).toBe(true);
+            expect(popupTieredMenu.visible()).toBeFalsy();
         });
 
         it('should toggle menu visibility', async () => {
@@ -384,13 +420,13 @@ describe('TieredMenu', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
             await popupFixture.whenStable();
 
-            expect(popupTieredMenu.visible).toBe(true);
+            expect(popupTieredMenu.visible()).toBe(true);
 
             popupTieredMenu.toggle(mockEvent);
             await new Promise((resolve) => setTimeout(resolve, 100));
             await popupFixture.whenStable();
 
-            expect(popupTieredMenu.visible).toBeFalsy();
+            expect(popupTieredMenu.visible()).toBeFalsy();
         });
 
         it('should show menu with show method', async () => {
@@ -400,8 +436,8 @@ describe('TieredMenu', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
             await popupFixture.whenStable();
 
-            expect(popupTieredMenu.visible).toBe(true);
-            expect(popupTieredMenu.target).toBe(mockEvent.currentTarget);
+            expect(popupTieredMenu.visible()).toBe(true);
+            expect(popupTieredMenu.target()).toBe(mockEvent.currentTarget);
         });
 
         it('should hide menu with hide method', async () => {
@@ -410,13 +446,67 @@ describe('TieredMenu', () => {
             popupTieredMenu.show(mockEvent);
             await new Promise((resolve) => setTimeout(resolve, 100));
             await popupFixture.whenStable();
-            expect(popupTieredMenu.visible).toBe(true);
+            expect(popupTieredMenu.visible()).toBe(true);
 
             popupTieredMenu.hide();
             await new Promise((resolve) => setTimeout(resolve, 100));
             await popupFixture.whenStable();
 
-            expect(popupTieredMenu.visible).toBeFalsy();
+            expect(popupTieredMenu.visible()).toBeFalsy();
+        });
+
+        it('should keep the listeners bound when the popup opens with no active item, and close on an outside click', async () => {
+            const mockEvent = { currentTarget: popupComponent.toggleButton().nativeElement };
+
+            popupTieredMenu.show(mockEvent);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            await popupFixture.whenStable();
+
+            // the listeners are bound once the enter animation has finished
+            await vi.waitFor(() => expect(popupTieredMenu.outsideClickListener()).toBeTruthy());
+            await popupFixture.whenStable();
+
+            expect(popupTieredMenu.activeItemPath()).toEqual([]);
+            expect(popupTieredMenu.outsideClickListener()).toBeTruthy();
+            expect(popupTieredMenu.resizeListener()).toBeTruthy();
+
+            document.body.click();
+
+            expect(popupTieredMenu.visible()).toBe(false);
+        });
+
+        it('should expose the first item as the active descendant after Escape', async () => {
+            popupTieredMenu.show({ currentTarget: popupComponent.toggleButton().nativeElement });
+            await vi.waitFor(() => expect(popupTieredMenu.outsideClickListener()).toBeTruthy());
+
+            popupTieredMenu.onArrowDownKey(new KeyboardEvent('keydown', { code: 'ArrowDown' }));
+            expect(popupTieredMenu.focusedItemId()).toBe(`${popupTieredMenu.$id()}_0`);
+
+            popupTieredMenu.onEscapeKey(new KeyboardEvent('keydown', { code: 'Escape' }));
+
+            expect(popupTieredMenu.focusedItemInfo().index).toBe(0);
+            expect(popupTieredMenu.focusedItemId()).toBe(`${popupTieredMenu.$id()}_0`);
+        });
+
+        it('should render a submenu when its item becomes active and remove it after the leave', async () => {
+            const mockEvent = { currentTarget: popupComponent.toggleButton().nativeElement };
+            popupTieredMenu.show(mockEvent);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            await popupFixture.whenStable();
+
+            const lists = () => popupFixture.debugElement.queryAll(By.css('ul[role="menu"]')).length;
+            expect(lists()).toBe(1);
+
+            popupTieredMenu.onItemChange({ processedItem: popupTieredMenu.processedItems[0] });
+            await popupFixture.whenStable();
+            expect(lists()).toBe(2);
+
+            const sub = popupFixture.debugElement.queryAll(By.directive(TieredMenuSub))[1].componentInstance as TieredMenuSub;
+            popupTieredMenu.activeItemPath.set([]);
+            await popupFixture.whenStable();
+            sub.onAfterLeave();
+            await popupFixture.whenStable();
+            expect(sub.render()).toBe(false);
         });
 
         it('should execute command on item click', async () => {
@@ -716,7 +806,7 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
 
             // Verify the style is set on the component
-            expect(tieredMenu.style).toEqual({ 'background-color': 'red', border: '1px solid blue' });
+            expect(tieredMenu.style()).toEqual({ 'background-color': 'red', border: '1px solid blue' });
         });
 
         it('should have default CSS classes', () => {
@@ -823,7 +913,7 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
 
             expect(focusSpy).toHaveBeenCalled();
-            expect(tieredMenu.focused).toBe(true);
+            expect(tieredMenu.focused()).toBe(true);
         });
 
         it('should handle blur management', async () => {
@@ -838,7 +928,7 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
 
             expect(blurSpy).toHaveBeenCalled();
-            expect(tieredMenu.focused).toBe(false);
+            expect(tieredMenu.focused()).toBe(false);
         });
 
         it('should set aria-setsize and aria-posinset', () => {
@@ -862,7 +952,7 @@ describe('TieredMenu', () => {
         });
 
         it('should handle breakpoint property', () => {
-            expect(breakpointTieredMenu.breakpoint).toBe('768px');
+            expect(breakpointTieredMenu.breakpoint()).toBe('768px');
         });
 
         it('should bind media query listener', () => {
@@ -896,7 +986,7 @@ describe('TieredMenu', () => {
             await popupFixture.whenStable();
 
             // Verify visible state instead of testing internal animation
-            expect(popupTieredMenu.visible).toBe(true);
+            expect(popupTieredMenu.visible()).toBe(true);
         });
 
         it('should emit onHide event', async () => {
@@ -961,7 +1051,7 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.model).toEqual([]);
+            expect(tieredMenu.model()).toEqual([]);
             expect(tieredMenu.processedItems.length).toBe(0);
         });
 
@@ -971,7 +1061,7 @@ describe('TieredMenu', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tieredMenu.model).toBeNull();
+            expect(tieredMenu.model()).toBeNull();
         });
 
         it('should handle items with no subitems', async () => {
@@ -1051,7 +1141,6 @@ describe('TieredMenu', () => {
         describe('Case 1: Simple string classes', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [TieredMenu],
                 template: `<p-tieredmenu [model]="model" [pt]="pt"></p-tieredmenu>`
             })
@@ -1119,7 +1208,6 @@ describe('TieredMenu', () => {
         describe('Case 2: Objects (class, style, data-p, aria)', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [TieredMenu],
                 template: `<p-tieredmenu [model]="model" [pt]="pt"></p-tieredmenu>`
             })
@@ -1191,7 +1279,6 @@ describe('TieredMenu', () => {
         describe('Case 3: Mixed object and string values', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [TieredMenu],
                 template: `<p-tieredmenu [model]="model" [pt]="pt"></p-tieredmenu>`
             })
@@ -1249,7 +1336,6 @@ describe('TieredMenu', () => {
         describe('Case 4: Use variables from instance', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [TieredMenu],
                 template: `<p-tieredmenu [model]="model" [pt]="pt" [disabled]="disabled"></p-tieredmenu>`
             })
@@ -1264,12 +1350,12 @@ describe('TieredMenu', () => {
                 pt = {
                     root: ({ instance }: any) => ({
                         class: {
-                            DISABLED: instance?.disabled
+                            DISABLED: instance?.disabled?.()
                         }
                     }),
                     item: ({ instance }: any) => ({
                         style: {
-                            'background-color': instance?.disabled ? 'yellow' : 'red'
+                            'background-color': instance?.disabled?.() ? 'yellow' : 'red'
                         }
                     })
                 };
@@ -1309,7 +1395,6 @@ describe('TieredMenu', () => {
         describe('Case 5: Event binding', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [TieredMenu],
                 template: `<p-tieredmenu [model]="model" [pt]="pt"></p-tieredmenu>`
             })
@@ -1354,7 +1439,6 @@ describe('TieredMenu', () => {
         describe('Case 7: Test from OptimusConfig', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [TieredMenu],
                 template: `
                     <p-tieredmenu [model]="model1"></p-tieredmenu>
@@ -1409,7 +1493,6 @@ describe('TieredMenu', () => {
         describe('Case 8: Test hooks', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [TieredMenu],
                 template: `<p-tieredmenu [model]="model" [pt]="pt"></p-tieredmenu>`
             })
@@ -1452,7 +1535,6 @@ describe('TieredMenu', () => {
             it('should apply inline PT with string', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [TieredMenu],
                     template: `<p-tieredmenu [model]="model" [pt]="{ root: 'INLINE_STRING_CLASS' }"></p-tieredmenu>`
                 })
@@ -1475,7 +1557,6 @@ describe('TieredMenu', () => {
             it('should apply inline PT with object', async () => {
                 @Component({
                     changeDetection: ChangeDetectionStrategy.Eager,
-                    standalone: true,
                     imports: [TieredMenu],
                     template: `<p-tieredmenu [model]="model" [pt]="{ root: { class: 'INLINE_OBJECT_CLASS' } }"></p-tieredmenu>`
                 })
@@ -1503,7 +1584,6 @@ describe('TieredMenu', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [TieredMenu, SharedModule],
     template: ` <p-tieredmenu [model]="model"> </p-tieredmenu> `
 })

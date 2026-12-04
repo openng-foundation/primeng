@@ -117,6 +117,17 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion value="0"></p-accordion>\n<p-accordion [multiple]="true"><p-accordion-panel value="0"></p-accordion-panel></p-accordion>\n<p-dialog transitionOptions="150ms"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-tieredmenu and its aliases, but not from p-splitbutton', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-tieredmenu #menu [model]="items" [popup]="true" showTransitionOptions=".3s" [hideTransitionOptions]="hide"></p-tieredmenu>\n<p-tieredMenu [model]="items" showTransitionOptions=".3s"></p-tieredMenu>\n<p-tiered-menu [model]="items" [hideTransitionOptions]="hide"></p-tiered-menu>\n<p-splitbutton [model]="items" showTransitionOptions=".3s"></p-splitbutton>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(
+            `<p-tieredmenu #menu [model]="items" [popup]="true"></p-tieredmenu>\n<p-tieredMenu [model]="items"></p-tieredMenu>\n<p-tiered-menu [model]="items"></p-tiered-menu>\n<p-splitbutton [model]="items" showTransitionOptions=".3s"></p-splitbutton>\n`
+        );
+    });
+
     it('removes showTransitionOptions/hideTransitionOptions from p-galleria', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

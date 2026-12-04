@@ -659,10 +659,11 @@ export class ContextMenu extends BaseComponent<ContextMenuPassThrough> {
         return this._processedItems;
     }
 
-    focusedItemId = computed(() => {
+    // a method, not a computed(): the id comes from the menu item, which callers may change in place
+    focusedItemId() {
         const focusedItem = this.focusedItemInfo();
         return focusedItem.item && focusedItem.item?.id ? focusedItem.item.id : focusedItem.index !== -1 ? `${this.$id()}${isNotEmpty(focusedItem.parentKey) ? '_' + focusedItem.parentKey : ''}_${focusedItem.index}` : null;
-    });
+    }
 
     constructor() {
         super();

@@ -48,7 +48,7 @@
 
     Usages are rare and need manual judgment, so this is not suited to an automated codemod.
 
-- **Changed**: `model`, `popup`, `style`, `styleClass`, `breakpoint`, `autoZIndex`, `baseZIndex`, `autoDisplay`, `ariaLabel`, `ariaLabelledBy`, `disabled` and `tabindex` are now signal inputs; `focusedItemId` is now a method, read with a call (`focusedItemId()`); `_itemTemplate` and `_submenuIconTemplate` are now `computed()`s; and `visible`, `focused`, `dirty`, `container`, `target`, `relatedTarget`, `relativeAlign`, `searchValue`, `searchTimeout`, `scrollHandler`, `outsideClickListener` and `resizeListener` are now `signal()`s. Template bindings are unchanged, but reading these members from code now requires a call, and the inputs can no longer be assigned. `show()`, `hide()`, `toggle()` and the `processedItems` and `visibleItems` getters are unchanged.
+- **Changed**: `model`, `popup`, `style`, `styleClass`, `breakpoint`, `autoZIndex`, `baseZIndex`, `autoDisplay`, `ariaLabel`, `ariaLabelledBy`, `disabled` and `tabindex` are now signal inputs; `focusedItemId` is now a method, read with a call (`focusedItemId()`); `_itemTemplate` and `_submenuIconTemplate` are now `computed()`s; and `visible`, `focused`, `dirty`, `container`, `target`, `relatedTarget`, `relativeAlign`, `searchValue`, `searchTimeout`, `scrollHandler`, `outsideClickListener` and `resizeListener` are now `signal()`s. Input bindings in templates are unchanged, but reading these members now requires a call, both from code and from a template that reads them through a reference to the component (`ref.member()` instead of `ref.member`), and the inputs can no longer be assigned. `show()`, `hide()`, `toggle()` and the `processedItems` and `visibleItems` getters are unchanged.
 
     **Before**
 

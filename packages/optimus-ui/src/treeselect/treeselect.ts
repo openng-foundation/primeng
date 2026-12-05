@@ -105,7 +105,7 @@ export const TREESELECT_VALUE_ACCESSOR: any = {
             @if (!clearIconTemplate() && !_clearIconTemplate()) {
                 <svg data-p-icon="times" [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')" />
             }
-            @if (clearIconTemplate() || clearIconTemplate()) {
+            @if (clearIconTemplate() || _clearIconTemplate()) {
                 <span [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')">
                     <ng-template *ngTemplateOutlet="clearIconTemplate() || _clearIconTemplate()"></ng-template>
                 </span>
@@ -206,7 +206,7 @@ export const TREESELECT_VALUE_ACCESSOR: any = {
                             }
                         </p-tree>
                     </div>
-                    <ng-container *ngTemplateOutlet="footerTemplate(); context: { $implicit: value(), options: options() }"></ng-container>
+                    <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate(); context: { $implicit: value(), options: options() }"></ng-container>
                     <span
                         #lastHiddenFocusableEl
                         role="presentation"
@@ -951,8 +951,12 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     nodeCollapse(event: { originalEvent: Event; node: TreeNode }) {
         this.onNodeCollapse.emit(event);
         this.expandedNodes.update((nodes) => {
+            const index = nodes.indexOf(event.node);
+            if (index === -1) {
+                return nodes;
+            }
             const expandedNodes = [...nodes];
-            expandedNodes.splice(expandedNodes.indexOf(event.node), 1);
+            expandedNodes.splice(index, 1);
             return expandedNodes;
         });
         setTimeout(() => {

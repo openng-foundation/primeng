@@ -1905,3 +1905,60 @@ describe('TreeSelect signal inputs', () => {
         expect(document.querySelector('.p-treeselect-overlay [data-testid="signal-leaf"]')?.textContent).toBe('Leaf A0');
     });
 });
+
+@Component({
+    imports: [TreeSelectModule, SharedModule, FormsModule],
+    template: `
+        <p-treeselect [(ngModel)]="value" [options]="options" [showClear]="true">
+            <ng-template pTemplate="clearicon"><i data-testid="named-clearicon"></i></ng-template>
+            <ng-template pTemplate="footer"><div data-testid="named-footer"></div></ng-template>
+        </p-treeselect>
+    `
+})
+class TreeSelectNamedTemplatesHostComponent {
+    options: TreeNode[] = mockTreeNodes;
+    value: TreeNode | null = mockTreeNodes[0];
+}
+
+describe('TreeSelect pTemplate clear icon and footer', () => {
+    let fixture: ComponentFixture<TreeSelectNamedTemplatesHostComponent>;
+    let instance: TreeSelect;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TreeSelectNamedTemplatesHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(TreeSelectNamedTemplatesHostComponent);
+        await fixture.whenStable();
+        instance = fixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    it('should render a pTemplate="clearicon" template instead of the default icon', () => {
+        expect(fixture.nativeElement.querySelector('.p-treeselect-clear-icon [data-testid="named-clearicon"]')).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('svg.p-treeselect-clear-icon')).toBeNull();
+    });
+
+    it('should render a pTemplate="footer" template in the panel', async () => {
+        instance.show();
+        await fixture.whenStable();
+
+        expect(document.querySelector('.p-treeselect-overlay [data-testid="named-footer"]')).toBeTruthy();
+    });
+
+    it('should keep the expanded nodes when a node that was never expanded collapses', () => {
+        instance.nodeExpand({ originalEvent: new Event('click'), node: mockTreeNodes[0] });
+        expect(instance.expandedNodes()).toEqual([mockTreeNodes[0]]);
+
+        instance.nodeCollapse({ originalEvent: new Event('click'), node: mockTreeNodes[1] });
+        expect(instance.expandedNodes()).toEqual([mockTreeNodes[0]]);
+
+        instance.nodeCollapse({ originalEvent: new Event('click'), node: mockTreeNodes[0] });
+        expect(instance.expandedNodes()).toEqual([]);
+    });
+});

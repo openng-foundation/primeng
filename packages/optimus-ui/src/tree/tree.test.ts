@@ -3331,3 +3331,38 @@ describe('Tree signal inputs', () => {
         expect(drop.defaultPrevented).toBe(true);
     });
 });
+
+@Component({
+    imports: [Tree],
+    template: `<p-tree [value]="nodes" selectionMode="checkbox" [(selection)]="selection" [highlightOnSelect]="highlightOnSelect()" />`
+})
+class TreeCheckboxHighlightHostComponent {
+    nodes: TreeNode[] = [
+        { key: '0', label: 'First' },
+        { key: '1', label: 'Second' }
+    ];
+    selection: TreeNode[] = [this.nodes[0]];
+    highlightOnSelect = signal(true);
+}
+
+describe('Tree checkbox highlightOnSelect', () => {
+    it('should highlight the checked node only while highlightOnSelect is on', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TreeCheckboxHighlightHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        const fixture = TestBed.createComponent(TreeCheckboxHighlightHostComponent);
+        await fixture.whenStable();
+
+        const contents = () => Array.from(fixture.nativeElement.querySelectorAll('.p-tree-node-content')) as HTMLElement[];
+        expect(contents().length).toBe(2);
+        expect(contents()[0].classList.contains('p-tree-node-selected')).toBe(true);
+        expect(contents()[1].classList.contains('p-tree-node-selected')).toBe(false);
+
+        fixture.componentInstance.highlightOnSelect.set(false);
+        await fixture.whenStable();
+
+        expect(contents()[0].classList.contains('p-tree-node-selected')).toBe(false);
+    });
+});

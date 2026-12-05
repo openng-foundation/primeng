@@ -385,8 +385,10 @@ export class PasswordDirective extends BaseEditableHolder {
     }
 
     unbindDocumentResizeListener() {
-        if (this.documentResizeListener()) {
-            this.documentResizeListener();
+        const documentResizeListener = this.documentResizeListener();
+
+        if (documentResizeListener) {
+            documentResizeListener();
             this.documentResizeListener.set(null);
         }
     }

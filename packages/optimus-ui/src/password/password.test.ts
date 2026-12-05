@@ -1478,6 +1478,18 @@ describe('PasswordDirective', () => {
             directive.unbindDocumentResizeListener();
             expect(directive.documentResizeListener()).toBeNull();
         });
+
+        it('should remove the window resize listener when it is unbound', () => {
+            const hideSpy = vi.spyOn(directive, 'hideOverlay');
+
+            directive.bindDocumentResizeListener();
+            window.dispatchEvent(new Event('resize'));
+            expect(hideSpy).toHaveBeenCalledTimes(1);
+
+            directive.unbindDocumentResizeListener();
+            window.dispatchEvent(new Event('resize'));
+            expect(hideSpy).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('PasswordDirective PassThrough Tests', () => {

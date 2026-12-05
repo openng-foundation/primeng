@@ -49,7 +49,10 @@ export const MIGRATED_SELECTORS: readonly string[] = [
     'p-scrollpanel',
     'p-inputnumber',
     'p-inputNumber',
-    'p-input-number'
+    'p-input-number',
+    'p-treeTable',
+    'p-treetable',
+    'p-tree-table'
 ];
 
 /**

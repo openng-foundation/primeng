@@ -6,22 +6,26 @@ import {
     Component,
     Directive,
     ElementRef,
-    HostListener,
     inject,
     Injectable,
-    InjectionToken,
-    Input,
+    input,
     NgModule,
     NgZone,
     numberAttribute,
-    SimpleChanges,
     TemplateRef,
     ViewEncapsulation,
     viewChild,
     contentChild,
     contentChildren,
-    output
+    output,
+    afterEveryRender,
+    computed,
+    effect,
+    linkedSignal,
+    signal,
+    untracked
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
     addClass,
@@ -80,10 +84,8 @@ import {
     TreeTableSortIconTemplateContext,
     TreeTableTogglerIconTemplateContext
 } from '@openng/optimus-ui/types/treetable';
-import { Subject, Subscription } from 'rxjs';
+import { Subject } from 'rxjs';
 import { TreeTableStyle } from './style/treetablestyle';
-
-const TREETABLE_INSTANCE = new InjectionToken<TreeTable>('TREETABLE_INSTANCE');
 
 @Injectable()
 export class TreeTableService {
@@ -129,100 +131,100 @@ export class TreeTableService {
     selector: 'p-treeTable, p-treetable, p-tree-table',
     standalone: false,
     template: `
-        @if (loading && showLoader) {
+        @if (loading() && showLoader()) {
             <div [pBind]="ptm('mask')" [class]="cx('mask')" animate.enter="p-overlay-mask-enter-active" animate.leave="p-overlay-mask-leave-active">
-                @if (loadingIcon) {
-                    <i [class]="cn(cx('loadingIcon'), 'pi-spin' + loadingIcon)"></i>
+                @if (loadingIcon()) {
+                    <i [class]="cn(cx('loadingIcon'), 'pi-spin ' + loadingIcon())"></i>
                 }
-                @if (!loadingIcon) {
-                    @if (!loadingIconTemplate && !_loadingIconTemplate()) {
+                @if (!loadingIcon()) {
+                    @if (!loadingIconTemplate() && !_loadingIconTemplate()) {
                         <svg data-p-icon="spinner" [spin]="true" [class]="cx('loadingIcon')" />
                     }
-                    @if (loadingIconTemplate || _loadingIconTemplate()) {
+                    @if (loadingIconTemplate() || _loadingIconTemplate()) {
                         <span [class]="cx('loadingIcon')">
-                            <ng-template *ngTemplateOutlet="loadingIconTemplate || _loadingIconTemplate()"></ng-template>
+                            <ng-template *ngTemplateOutlet="loadingIconTemplate() || _loadingIconTemplate()"></ng-template>
                         </span>
                     }
                 }
             </div>
         }
-        @if (captionTemplate || _captionTemplate()) {
+        @if (captionTemplate() || _captionTemplate()) {
             <div [pBind]="ptm('header')" [class]="cx('header')">
-                <ng-container *ngTemplateOutlet="captionTemplate || _captionTemplate()"></ng-container>
+                <ng-container *ngTemplateOutlet="captionTemplate() || _captionTemplate()"></ng-container>
             </div>
         }
-        @if (paginator && (paginatorPosition === 'top' || paginatorPosition == 'both')) {
+        @if (paginator() && (paginatorPosition() === 'top' || paginatorPosition() == 'both')) {
             <p-paginator
                 [pt]="ptm('pcPaginator')"
-                [rows]="rows"
-                [first]="first"
-                [totalRecords]="totalRecords"
-                [pageLinkSize]="pageLinks"
+                [rows]="_rows()"
+                [first]="_first()"
+                [totalRecords]="_totalRecords()"
+                [pageLinkSize]="pageLinks()"
                 [styleClass]="cx('pcPaginator')"
-                [alwaysShow]="alwaysShowPaginator"
+                [alwaysShow]="alwaysShowPaginator()"
                 (onPageChange)="onPageChange($event)"
-                [rowsPerPageOptions]="rowsPerPageOptions"
-                [templateLeft]="paginatorLeftTemplate ?? _paginatorLeftTemplate()"
-                [templateRight]="paginatorRightTemplate ?? _paginatorRightTemplate()"
-                [appendTo]="paginatorDropdownAppendTo"
-                [currentPageReportTemplate]="currentPageReportTemplate"
-                [showFirstLastIcon]="showFirstLastIcon"
-                [dropdownItemTemplate]="paginatorDropdownItemTemplate ?? _paginatorDropdownItemTemplate()"
-                [showCurrentPageReport]="showCurrentPageReport"
-                [showJumpToPageDropdown]="showJumpToPageDropdown"
-                [showPageLinks]="showPageLinks"
-                [locale]="paginatorLocale"
+                [rowsPerPageOptions]="rowsPerPageOptions()"
+                [templateLeft]="paginatorLeftTemplate() ?? _paginatorLeftTemplate()"
+                [templateRight]="paginatorRightTemplate() ?? _paginatorRightTemplate()"
+                [appendTo]="paginatorDropdownAppendTo()"
+                [currentPageReportTemplate]="currentPageReportTemplate()"
+                [showFirstLastIcon]="showFirstLastIcon()"
+                [dropdownItemTemplate]="paginatorDropdownItemTemplate() ?? _paginatorDropdownItemTemplate()"
+                [showCurrentPageReport]="showCurrentPageReport()"
+                [showJumpToPageDropdown]="showJumpToPageDropdown()"
+                [showPageLinks]="showPageLinks()"
+                [locale]="paginatorLocale()"
                 [unstyled]="unstyled()"
             >
-                @if (paginatorFirstPageLinkIconTemplate || _paginatorFirstPageLinkIconTemplate()) {
+                @if (paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()) {
                     <ng-template pTemplate="firstpagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorFirstPageLinkIconTemplate || _paginatorFirstPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
-                @if (paginatorPreviousPageLinkIconTemplate || _paginatorPreviousPageLinkIconTemplate()) {
+                @if (paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()) {
                     <ng-template pTemplate="previouspagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorPreviousPageLinkIconTemplate || _paginatorPreviousPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
-                @if (paginatorLastPageLinkIconTemplate || _paginatorLastPageLinkIconTemplate()) {
+                @if (paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()) {
                     <ng-template pTemplate="lastpagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorLastPageLinkIconTemplate || _paginatorLastPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
-                @if (paginatorNextPageLinkIconTemplate || _paginatorNextPageLinkIconTemplate()) {
+                @if (paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()) {
                     <ng-template pTemplate="nextpagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorNextPageLinkIconTemplate || _paginatorNextPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
             </p-paginator>
         }
 
-        @if (!scrollable) {
+        @if (!scrollable()) {
             <div [pBind]="ptm('wrapper')" [class]="cx('wrapper')">
-                <table role="treegrid" [pBind]="ptm('table')" #table [ngClass]="tableStyleClass" [ngStyle]="tableStyle">
-                    <ng-container *ngTemplateOutlet="colGroupTemplate || _colGroupTemplate(); context: { $implicit: columns }"></ng-container>
+                <table role="treegrid" [pBind]="ptm('table')" #table [ngClass]="tableStyleClass()" [ngStyle]="tableStyle()">
+                    <ng-container *ngTemplateOutlet="colGroupTemplate() || _colGroupTemplate(); context: { $implicit: columns() }"></ng-container>
                     <thead role="rowgroup" [class]="cx('thead')" [pBind]="ptm('thead')">
-                        <ng-container *ngTemplateOutlet="headerTemplate || _headerTemplate(); context: { $implicit: columns }"></ng-container>
+                        <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate(); context: { $implicit: columns() }"></ng-container>
                     </thead>
-                    <tbody [class]="cx('tbody')" [pBind]="ptm('tbody')" role="rowgroup" [unstyled]="unstyled()" [pTreeTableBody]="columns" [pTreeTableBodyTemplate]="bodyTemplate ?? _bodyTemplate()"></tbody>
+                    <tbody [class]="cx('tbody')" [pBind]="ptm('tbody')" role="rowgroup" [unstyled]="unstyled()" [pTreeTableBody]="columns()" [pTreeTableBodyTemplate]="bodyTemplate() ?? _bodyTemplate()"></tbody>
                     <tfoot [class]="cx('tfoot')" [pBind]="ptm('tfoot')" role="rowgroup">
-                        <ng-container *ngTemplateOutlet="footerTemplate || _footerTemplate(); context: { $implicit: columns }"></ng-container>
+                        <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate(); context: { $implicit: columns() }"></ng-container>
                     </tfoot>
                 </table>
             </div>
         }
 
-        @if (scrollable) {
+        @if (scrollable()) {
             <div [pBind]="ptm('scrollableWrapper')" [class]="cx('scrollableWrapper')">
-                @if (frozenColumns || frozenBodyTemplate || _frozenBodyTemplate()) {
+                @if (frozenColumns() || frozenBodyTemplate() || _frozenBodyTemplate()) {
                     <div
                         [ngClass]="[cx('scrollableView'), cx('frozenView')]"
                         #scrollableFrozenView
-                        [ttScrollableView]="frozenColumns"
+                        [ttScrollableView]="frozenColumns()"
                         [unstyled]="unstyled()"
                         [frozen]="true"
-                        [ngStyle]="{ width: frozenWidth }"
-                        [scrollHeight]="scrollHeight"
+                        [ngStyle]="{ width: frozenWidth() }"
+                        [scrollHeight]="scrollHeight()"
                         [pBind]="ptm('scrollableView')"
                     ></div>
                 }
@@ -230,90 +232,90 @@ export class TreeTableService {
                     [class]="cx('scrollableView')"
                     [pBind]="ptm('scrollableView')"
                     #scrollableView
-                    [ttScrollableView]="columns"
+                    [ttScrollableView]="columns()"
                     [unstyled]="unstyled()"
                     [frozen]="false"
-                    [scrollHeight]="scrollHeight"
-                    [ngStyle]="{ left: frozenWidth, width: 'calc(100% - ' + frozenWidth + ')' }"
+                    [scrollHeight]="scrollHeight()"
+                    [ngStyle]="{ left: frozenWidth(), width: 'calc(100% - ' + frozenWidth() + ')' }"
                 ></div>
             </div>
         }
 
-        @if (paginator && (paginatorPosition === 'bottom' || paginatorPosition == 'both')) {
+        @if (paginator() && (paginatorPosition() === 'bottom' || paginatorPosition() == 'both')) {
             <p-paginator
                 [pt]="ptm('pcPaginator')"
-                [rows]="rows"
-                [first]="first"
-                [totalRecords]="totalRecords"
-                [pageLinkSize]="pageLinks"
+                [rows]="_rows()"
+                [first]="_first()"
+                [totalRecords]="_totalRecords()"
+                [pageLinkSize]="pageLinks()"
                 [styleClass]="cx('pcPaginator')"
-                [alwaysShow]="alwaysShowPaginator"
+                [alwaysShow]="alwaysShowPaginator()"
                 (onPageChange)="onPageChange($event)"
-                [rowsPerPageOptions]="rowsPerPageOptions"
-                [templateLeft]="paginatorLeftTemplate ?? _paginatorLeftTemplate()"
-                [templateRight]="paginatorRightTemplate ?? _paginatorRightTemplate()"
-                [appendTo]="paginatorDropdownAppendTo"
-                [currentPageReportTemplate]="currentPageReportTemplate"
-                [showFirstLastIcon]="showFirstLastIcon"
-                [dropdownItemTemplate]="paginatorDropdownItemTemplate ?? _paginatorDropdownItemTemplate()"
-                [showCurrentPageReport]="showCurrentPageReport"
-                [showJumpToPageDropdown]="showJumpToPageDropdown"
-                [showPageLinks]="showPageLinks"
-                [locale]="paginatorLocale"
+                [rowsPerPageOptions]="rowsPerPageOptions()"
+                [templateLeft]="paginatorLeftTemplate() ?? _paginatorLeftTemplate()"
+                [templateRight]="paginatorRightTemplate() ?? _paginatorRightTemplate()"
+                [appendTo]="paginatorDropdownAppendTo()"
+                [currentPageReportTemplate]="currentPageReportTemplate()"
+                [showFirstLastIcon]="showFirstLastIcon()"
+                [dropdownItemTemplate]="paginatorDropdownItemTemplate() ?? _paginatorDropdownItemTemplate()"
+                [showCurrentPageReport]="showCurrentPageReport()"
+                [showJumpToPageDropdown]="showJumpToPageDropdown()"
+                [showPageLinks]="showPageLinks()"
+                [locale]="paginatorLocale()"
                 [unstyled]="unstyled()"
             >
-                @if (paginatorFirstPageLinkIconTemplate || _paginatorFirstPageLinkIconTemplate()) {
+                @if (paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()) {
                     <ng-template pTemplate="firstpagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorFirstPageLinkIconTemplate || _paginatorFirstPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorFirstPageLinkIconTemplate() || _paginatorFirstPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
-                @if (paginatorPreviousPageLinkIconTemplate || _paginatorPreviousPageLinkIconTemplate()) {
+                @if (paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()) {
                     <ng-template pTemplate="previouspagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorPreviousPageLinkIconTemplate || _paginatorPreviousPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorPreviousPageLinkIconTemplate() || _paginatorPreviousPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
-                @if (paginatorLastPageLinkIconTemplate || _paginatorLastPageLinkIconTemplate()) {
+                @if (paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()) {
                     <ng-template pTemplate="lastpagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorLastPageLinkIconTemplate || _paginatorLastPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorLastPageLinkIconTemplate() || _paginatorLastPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
-                @if (paginatorNextPageLinkIconTemplate || _paginatorNextPageLinkIconTemplate()) {
+                @if (paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()) {
                     <ng-template pTemplate="nextpagelinkicon">
-                        <ng-container *ngTemplateOutlet="paginatorNextPageLinkIconTemplate || _paginatorNextPageLinkIconTemplate()"></ng-container>
+                        <ng-container *ngTemplateOutlet="paginatorNextPageLinkIconTemplate() || _paginatorNextPageLinkIconTemplate()"></ng-container>
                     </ng-template>
                 }
             </p-paginator>
         }
-        @if (summaryTemplate || _summaryTemplate()) {
+        @if (summaryTemplate() || _summaryTemplate()) {
             <div [pBind]="ptm('footer')" [class]="cx('footer')">
-                <ng-container *ngTemplateOutlet="summaryTemplate || _summaryTemplate()"></ng-container>
+                <ng-container *ngTemplateOutlet="summaryTemplate() || _summaryTemplate()"></ng-container>
             </div>
         }
 
-        @if (resizableColumns) {
+        @if (resizableColumns()) {
             <div [pBind]="ptm('columnResizerHelper')" #resizeHelper [class]="cx('columnResizerHelper')" [style.display]="'none'"></div>
         }
-        @if (reorderableColumns) {
+        @if (reorderableColumns()) {
             <span [pBind]="ptm('reorderIndicatorUp')" #reorderIndicatorUp [class]="cx('reorderIndicatorUp')" [style.display]="'none'">
-                @if (!reorderIndicatorUpIconTemplate && !_reorderIndicatorUpIconTemplate()) {
+                @if (!reorderIndicatorUpIconTemplate() && !_reorderIndicatorUpIconTemplate()) {
                     <svg data-p-icon="arrow-down" />
                 }
-                <ng-template *ngTemplateOutlet="reorderIndicatorUpIconTemplate || _reorderIndicatorUpIconTemplate()"></ng-template>
+                <ng-template *ngTemplateOutlet="reorderIndicatorUpIconTemplate() || _reorderIndicatorUpIconTemplate()"></ng-template>
             </span>
         }
-        @if (reorderableColumns) {
+        @if (reorderableColumns()) {
             <span [pBind]="ptm('reorderIndicatorDown')" #reorderIndicatorDown [class]="cx('reorderIndicatorDown')" [style.display]="'none'">
-                @if (!reorderIndicatorDownIconTemplate && !_reorderIndicatorDownIconTemplate()) {
+                @if (!reorderIndicatorDownIconTemplate() && !_reorderIndicatorDownIconTemplate()) {
                     <svg data-p-icon="arrow-up" />
                 }
-                <ng-template *ngTemplateOutlet="reorderIndicatorDownIconTemplate || _reorderIndicatorDownIconTemplate()"></ng-template>
+                <ng-template *ngTemplateOutlet="reorderIndicatorDownIconTemplate() || _reorderIndicatorDownIconTemplate()"></ng-template>
             </span>
         }
     `,
-    providers: [TreeTableService, TreeTableStyle, { provide: TREETABLE_INSTANCE, useExisting: TreeTable }, { provide: PARENT_INSTANCE, useExisting: TreeTable }],
+    providers: [TreeTableService, TreeTableStyle, { provide: PARENT_INSTANCE, useExisting: TreeTable }],
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[class]': "cn(cx('root'), styleClass)",
+        '[class]': "cx('root')",
         '[attr.data-p]': 'dataP',
         '[attr.data-scrollselectors]': "'.p-treetable-scrollable-body'"
     },
@@ -326,375 +328,440 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
+
+        effect(() => {
+            const totalRecords = this._totalRecords();
+
+            untracked(() => this.tableService.onTotalRecordsChange(totalRecords));
+        });
+
+        effect(() => {
+            const value = this.value();
+
+            untracked(() => {
+                if (!this.lazy()) {
+                    this._totalRecords.set(value ? value.length : 0);
+
+                    if (this.sortMode() == 'single' && this._sortField()) this.sortSingle();
+                    else if (this.sortMode() == 'multiple' && this._multiSortMeta()) this.sortMultiple();
+                    else if (this.hasFilter())
+                        //sort already filters
+                        this._filter();
+                }
+
+                this.updateSerializedValue();
+                this.tableService.onUIUpdate(value);
+            });
+        });
+
+        let sortFieldInitialized = false;
+        effect(() => {
+            this.sortField();
+
+            const initialized = sortFieldInitialized;
+            sortFieldInitialized = true;
+
+            untracked(() => {
+                //avoid triggering lazy load prior to lazy initialization at onInit
+                if (!this.lazy() || initialized) {
+                    if (this.sortMode() === 'single') {
+                        this.sortSingle();
+                    }
+                }
+            });
+        });
+
+        let sortOrderInitialized = false;
+        effect(() => {
+            const sortOrder = this.sortOrder();
+            const initialized = sortOrderInitialized;
+            sortOrderInitialized = true;
+
+            if (!initialized && sortOrder === 1) {
+                return;
+            }
+
+            untracked(() => {
+                //avoid triggering lazy load prior to lazy initialization at onInit
+                if (!this.lazy() || initialized) {
+                    if (this.sortMode() === 'single') {
+                        this.sortSingle();
+                    }
+                }
+            });
+        });
+
+        effect(() => {
+            this.multiSortMeta();
+
+            untracked(() => {
+                if (this.sortMode() === 'multiple') {
+                    this.sortMultiple();
+                }
+            });
+        });
+
+        effect(() => {
+            this.selection();
+
+            untracked(() => {
+                if (!this.preventSelectionSetterPropagation()) {
+                    this.updateselectedKeys();
+                    this.tableService.onSelectionChange();
+                }
+                this.preventSelectionSetterPropagation.set(false);
+            });
+        });
+
+        let selectionKeysInitialized = false;
+        effect(() => {
+            const selectionKeys = this.selectionKeys();
+            const initialized = selectionKeysInitialized;
+            selectionKeysInitialized = true;
+
+            if (!initialized && selectionKeys === undefined) {
+                return;
+            }
+
+            untracked(() => this.selectionKeysChange.emit(selectionKeys));
+        });
+
+        let virtualRowHeightInitialized = false;
+        effect(() => {
+            const virtualRowHeight = this.virtualRowHeight();
+            const initialized = virtualRowHeightInitialized;
+            virtualRowHeightInitialized = true;
+
+            if (!initialized && virtualRowHeight === 28) {
+                return;
+            }
+
+            console.log('The virtualRowHeight property is deprecated, use virtualScrollItemSize property instead.');
+        });
     }
     /**
      * An array of objects to represent dynamic columns.
      * @group Props
      */
-    @Input() columns: any[] | undefined;
-    /**
-     * Style class of the component.
-     * @deprecated since v20.0.0, use `class` instead.
-     * @group Props
-     */
-    @Input() styleClass: string | undefined;
+    columns = input<any[] | undefined>(undefined);
     /**
      * Inline style of the table.
      * @group Props
      */
-    @Input() tableStyle: { [klass: string]: any } | null | undefined;
+    tableStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the table.
      * @group Props
      */
-    @Input() tableStyleClass: string | undefined;
+    tableStyleClass = input<string | undefined>(undefined);
     /**
      * Whether the cell widths scale according to their content or not.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) autoLayout: boolean | undefined;
+    autoLayout = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Defines if data is loaded and interacted with in lazy manner.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) lazy: boolean = false;
+    lazy = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Whether to call lazy loading on initialization.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) lazyLoadOnInit: boolean = true;
+    lazyLoadOnInit = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * When specified as true, enables the pagination.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) paginator: boolean | undefined;
+    paginator = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Number of rows to display per page.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) rows: number | undefined;
+    rows = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
     /**
      * Index of the first row to be displayed.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) first: number = 0;
+    first = input<number, unknown>(0, { transform: numberAttribute });
     /**
      * Number of page links to display in paginator.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) pageLinks: number = 5;
+    pageLinks = input<number, unknown>(5, { transform: numberAttribute });
     /**
      * Array of integer/object values to display inside rows per page dropdown of paginator
      * @group Props
      */
-    @Input() rowsPerPageOptions: any[] | undefined;
+    rowsPerPageOptions = input<any[] | undefined>(undefined);
     /**
      * Whether to show it even there is only one page.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) alwaysShowPaginator: boolean = true;
+    alwaysShowPaginator = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Position of the paginator.
      * @group Props
      */
-    @Input() paginatorPosition: 'top' | 'bottom' | 'both' = 'bottom';
+    paginatorPosition = input<'top' | 'bottom' | 'both'>('bottom');
     /**
      * Custom style class for paginator
      * @group Props
      */
-    @Input() paginatorStyleClass: string | undefined;
+    paginatorStyleClass = input<string | undefined>(undefined);
     /**
      * Target element to attach the paginator dropdown overlay, valid values are "body" or a local ng-template variable of another element (note: use binding with brackets for template variables, e.g. [appendTo]="mydiv" for a div element having #mydiv as variable name).
      * @group Props
      */
-    @Input() paginatorDropdownAppendTo: HTMLElement | ElementRef | TemplateRef<any> | string | null | undefined | any;
+    paginatorDropdownAppendTo = input<HTMLElement | ElementRef | TemplateRef<any> | string | null | undefined | any>(undefined);
     /**
      * Template of the current page report element. Available placeholders are {currentPage},{totalPages},{rows},{first},{last} and {totalRecords}
      * @group Props
      */
-    @Input() currentPageReportTemplate: string = '{currentPage} of {totalPages}';
+    currentPageReportTemplate = input<string>('{currentPage} of {totalPages}');
     /**
      * Whether to display current page report.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showCurrentPageReport: boolean | undefined;
+    showCurrentPageReport = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Whether to display a dropdown to navigate to any page.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showJumpToPageDropdown: boolean | undefined;
+    showJumpToPageDropdown = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * When enabled, icons are displayed on paginator to go first and last page.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showFirstLastIcon: boolean = true;
+    showFirstLastIcon = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether to show page links.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showPageLinks: boolean = true;
+    showPageLinks = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Sort order to use when an unsorted column gets sorted by user interaction.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) defaultSortOrder: number = 1;
+    defaultSortOrder = input<number, unknown>(1, { transform: numberAttribute });
     /**
      * Defines whether sorting works on single column or on multiple columns.
      * @group Props
      */
-    @Input() sortMode: 'single' | 'multiple' = 'single';
+    sortMode = input<'single' | 'multiple'>('single');
     /**
      * When true, resets paginator to first page after sorting.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) resetPageOnSort: boolean = true;
+    resetPageOnSort = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether to use the default sorting or a custom one using sortFunction.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) customSort: boolean | undefined;
+    customSort = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Specifies the selection mode, valid values are "single" and "multiple".
      * @group Props
      */
-    @Input() selectionMode: string | undefined;
+    selectionMode = input<string | undefined>(undefined);
     /**
      * Selected row with a context menu.
      * @group Props
      */
-    @Input() contextMenuSelection: any;
+    contextMenuSelection = input<any>(undefined);
     /**
      * Mode of the contet menu selection.
      * @group Props
      */
-    @Input() contextMenuSelectionMode: string = 'separate';
+    contextMenuSelectionMode = input<string>('separate');
     /**
      * A property to uniquely identify a record in data.
      * @group Props
      */
-    @Input() dataKey: string | undefined;
+    dataKey = input<string | undefined>(undefined);
     /**
      * Defines whether metaKey is should be considered for the selection. On touch enabled devices, metaKeySelection is turned off automatically.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) metaKeySelection: boolean | undefined = false;
+    metaKeySelection = input<boolean | undefined, unknown>(false, { transform: booleanAttribute });
     /**
      * Algorithm to define if a row is selected, valid values are "equals" that compares by reference and "deepEquals" that compares all fields.
      * @group Props
      */
-    @Input() compareSelectionBy: string = 'deepEquals';
+    compareSelectionBy = input<string>('deepEquals');
     /**
      * Adds hover effect to rows without the need for selectionMode.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) rowHover: boolean | undefined;
+    rowHover = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Displays a loader to indicate data load is in progress.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) loading: boolean | undefined;
+    loading = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * The icon to show while indicating data load is in progress.
      * @group Props
      */
-    @Input() loadingIcon: string | undefined;
+    loadingIcon = input<string | undefined>(undefined);
     /**
      * Whether to show the loading mask when loading property is true.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showLoader: boolean = true;
+    showLoader = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * When specified, enables horizontal and/or vertical scrolling.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) scrollable: boolean | undefined;
+    scrollable = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Height of the scroll viewport in fixed pixels or the "flex" keyword for a dynamic size.
      * @group Props
      */
-    @Input() scrollHeight: string | undefined;
+    scrollHeight = input<string | undefined>(undefined);
     /**
      * Whether the data should be loaded on demand during scroll.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) virtualScroll: boolean | undefined;
+    virtualScroll = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Height of a row to use in calculations of virtual scrolling.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) virtualScrollItemSize: number | undefined;
+    virtualScrollItemSize = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
     /**
      * Whether to use the scroller feature. The properties of scroller component can be used like an object in it.
      * @group Props
      */
-    @Input() virtualScrollOptions: ScrollerOptions | undefined;
+    virtualScrollOptions = input<ScrollerOptions | undefined>(undefined);
     /**
      * The delay (in milliseconds) before triggering the virtual scroll. This determines the time gap between the user's scroll action and the actual rendering of the next set of items in the virtual scroll.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) virtualScrollDelay: number = 150;
+    virtualScrollDelay = input<number, unknown>(150, { transform: numberAttribute });
     /**
      * Width of the frozen columns container.
      * @group Props
      */
-    @Input() frozenWidth: string | undefined;
+    frozenWidth = input<string | undefined>(undefined);
     /**
      * An array of objects to represent dynamic columns that are frozen.
      * @group Props
      */
-    @Input() frozenColumns: { [klass: string]: any } | null | undefined;
+    frozenColumns = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * When enabled, columns can be resized using drag and drop.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) resizableColumns: boolean | undefined;
+    resizableColumns = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Defines whether the overall table width should change on column resize, valid values are "fit" and "expand".
      * @group Props
      */
-    @Input() columnResizeMode: string = 'fit';
+    columnResizeMode = input<string>('fit');
     /**
      * When enabled, columns can be reordered using drag and drop.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) reorderableColumns: boolean | undefined;
+    reorderableColumns = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Local ng-template varilable of a ContextMenu.
      * @group Props
      */
-    @Input() contextMenu: any;
+    contextMenu = input<any>(undefined);
     /**
      * Function to optimize the dom operations by delegating to ngForTrackBy, default algorithm checks for object identity.
      * @group Props
      */
-    @Input() rowTrackBy: Function = (index: number, item: any) => item;
+    rowTrackBy = input<Function>((index: number, item: any) => item);
     /**
      * An array of FilterMetadata objects to provide external filters.
      * @group Props
      */
-    @Input() filters: { [s: string]: FilterMetadata | undefined } = {};
+    filters = input<{ [s: string]: FilterMetadata | undefined }>({});
     /**
      * An array of fields as string to use in global filtering.
      * @group Props
      */
-    @Input() globalFilterFields: string[] | undefined;
+    globalFilterFields = input<string[] | undefined>(undefined);
     /**
      * Delay in milliseconds before filtering the data.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) filterDelay: number = 300;
+    filterDelay = input<number, unknown>(300, { transform: numberAttribute });
     /**
      * Mode for filtering valid values are "lenient" and "strict". Default is lenient.
      * @group Props
      */
-    @Input() filterMode: string = 'lenient';
+    filterMode = input<string>('lenient');
     /**
      * Locale to use in filtering. The default locale is the host environment's current locale.
      * @group Props
      */
-    @Input() filterLocale: string | undefined;
+    filterLocale = input<string | undefined>(undefined);
     /**
      * Locale to be used in paginator formatting.
      * @group Props
      */
-    @Input() paginatorLocale: string | undefined;
+    paginatorLocale = input<string | undefined>(undefined);
     /**
      * Number of total records, defaults to length of value when not defined.
      * @group Props
      */
-    @Input() get totalRecords(): number {
-        return this._totalRecords;
-    }
-    set totalRecords(val: number) {
-        this._totalRecords = val;
-        this.tableService.onTotalRecordsChange(this._totalRecords);
-    }
+    totalRecords = input<number>(0);
     /**
      * Name of the field to sort data by default.
      * @group Props
      */
-    @Input() get sortField(): string | undefined | null {
-        return this._sortField;
-    }
-    set sortField(val: string | undefined | null) {
-        this._sortField = val;
-    }
+    sortField = input<string | undefined | null>(undefined);
     /**
      * Order to sort when default sorting is enabled.
      * @defaultValue 1
      * @group Props
      */
-    @Input() get sortOrder(): number {
-        return this._sortOrder;
-    }
-    set sortOrder(val: number) {
-        this._sortOrder = val;
-    }
+    sortOrder = input<number>(1);
     /**
      * An array of SortMeta objects to sort the data by default in multiple sort mode.
      * @defaultValue null
      * @group Props
      */
-    @Input() get multiSortMeta(): SortMeta[] | undefined | null {
-        return this._multiSortMeta;
-    }
-    set multiSortMeta(val: SortMeta[] | undefined | null) {
-        this._multiSortMeta = val;
-    }
+    multiSortMeta = input<SortMeta[] | undefined | null>(undefined);
     /**
      * Selected row in single mode or an array of values in multiple mode.
      * @defaultValue null
      * @group Props
      */
-    @Input() get selection(): any {
-        return this._selection;
-    }
-    set selection(val: any) {
-        this._selection = val;
-    }
+    selection = input<any>(undefined);
     /**
      * An array of objects to display.
      * @defaultValue null
      * @group Props
      */
-    @Input() get value(): TreeNode<any>[] | undefined {
-        return this._value;
-    }
-    set value(val: TreeNode<any>[] | undefined) {
-        this._value = val;
-    }
+    value = input<TreeNode<any>[] | undefined>([]);
     /**
      * Indicates the height of rows to be scrolled.
      * @defaultValue 28
      * @group Props
      * @deprecated use virtualScrollItemSize property instead.
      */
-    @Input() get virtualRowHeight(): number {
-        return this._virtualRowHeight;
-    }
-    set virtualRowHeight(val: number) {
-        this._virtualRowHeight = val;
-        console.log('The virtualRowHeight property is deprecated, use virtualScrollItemSize property instead.');
-    }
+    virtualRowHeight = input<number>(28);
     /**
      * A map of keys to control the selection state.
      * @group Props
      */
-    @Input() get selectionKeys(): any {
-        return this._selectionKeys;
-    }
-    set selectionKeys(value: any) {
-        this._selectionKeys = value;
-        this.selectionKeysChange.emit(this._selectionKeys);
-    }
+    selectionKeys = input<any>(undefined);
     /**
      * Whether to show grid lines between cells.
      * @defaultValue false
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showGridlines: boolean = false;
+    showGridlines = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Callback to invoke on selected node change.
      * @param {TreeTableNode} object - Node instance.
@@ -822,253 +889,148 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     readonly scrollableFrozenViewChild = viewChild<Nullable<TTScrollableView>>('scrollableFrozenView');
 
-    _value: TreeNode<any>[] | undefined = [];
+    serializedValue = signal<any[] | undefined | null>(undefined);
 
-    _virtualRowHeight: number = 28;
+    _totalRecords = linkedSignal(() => this.totalRecords());
 
-    _selectionKeys: any;
+    _multiSortMeta = linkedSignal<SortMeta[] | undefined | null>(() => this.multiSortMeta());
 
-    serializedValue: any[] | undefined | null;
+    _sortField = linkedSignal<string | undefined | null>(() => this.sortField());
 
-    _totalRecords: number = 0;
+    _sortOrder = linkedSignal(() => this.sortOrder());
 
-    _multiSortMeta: SortMeta[] | undefined | null;
+    _first = linkedSignal(() => this.first());
 
-    _sortField: string | undefined | null;
+    _rows = linkedSignal(() => this.rows());
 
-    _sortOrder: number = 1;
+    _filters = linkedSignal(() => this.filters());
 
-    filteredNodes: Nullable<any[]>;
+    _contextMenuSelection = linkedSignal<any>(() => this.contextMenuSelection());
 
-    filterTimeout: any;
+    filteredNodes = signal<Nullable<any[]>>(undefined);
+
+    filterTimeout = signal<any>(undefined);
 
     readonly _colGroupTemplate = contentChild<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>('colgroup', { descendants: false });
-    colGroupTemplate: Nullable<TemplateRef<TreeTableColumnsTemplateContext>>;
+    colGroupTemplate = computed<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>(() => this.findTemplate('colgroup'));
 
     readonly _captionTemplate = contentChild<Nullable<TemplateRef<void>>>('caption', { descendants: false });
-    captionTemplate: Nullable<TemplateRef<void>>;
+    captionTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('caption'));
 
     readonly _headerTemplate = contentChild<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>('header', { descendants: false });
-    headerTemplate: Nullable<TemplateRef<TreeTableColumnsTemplateContext>>;
+    headerTemplate = computed<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>(() => this.findTemplate('header'));
 
     readonly _bodyTemplate = contentChild<Nullable<TemplateRef<TreeTableBodyTemplateContext>>>('body', { descendants: false });
-    bodyTemplate: Nullable<TemplateRef<TreeTableBodyTemplateContext>>;
+    bodyTemplate = computed<Nullable<TemplateRef<TreeTableBodyTemplateContext>>>(() => this.findTemplate('body'));
 
     readonly _footerTemplate = contentChild<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>('footer', { descendants: false });
-    footerTemplate: Nullable<TemplateRef<TreeTableColumnsTemplateContext>>;
+    footerTemplate = computed<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>(() => this.findTemplate('footer'));
 
     readonly _summaryTemplate = contentChild<Nullable<TemplateRef<void>>>('summary', { descendants: false });
-    summaryTemplate: Nullable<TemplateRef<void>>;
+    summaryTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('summary'));
 
     readonly _emptyMessageTemplate = contentChild<Nullable<TemplateRef<TreeTableEmptyMessageTemplateContext>>>('emptymessage', { descendants: false });
-    emptyMessageTemplate: Nullable<TemplateRef<TreeTableEmptyMessageTemplateContext>>;
+    emptyMessageTemplate = computed<Nullable<TemplateRef<TreeTableEmptyMessageTemplateContext>>>(() => this.findTemplate('emptymessage'));
 
     readonly _paginatorLeftTemplate = contentChild<Nullable<TemplateRef<void>>>('paginatorleft', { descendants: false });
-    paginatorLeftTemplate: Nullable<TemplateRef<void>>;
+    paginatorLeftTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('paginatorleft'));
 
     readonly _paginatorRightTemplate = contentChild<Nullable<TemplateRef<void>>>('paginatorright', { descendants: false });
-    paginatorRightTemplate: Nullable<TemplateRef<void>>;
+    paginatorRightTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('paginatorright'));
 
     readonly _paginatorDropdownItemTemplate = contentChild<Nullable<TemplateRef<void>>>('paginatordropdownitem', { descendants: false });
-    paginatorDropdownItemTemplate: Nullable<TemplateRef<void>>;
+    paginatorDropdownItemTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('paginatordropdownitem'));
 
     readonly _frozenHeaderTemplate = contentChild<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>('frozenheader', { descendants: false });
-    frozenHeaderTemplate: Nullable<TemplateRef<TreeTableColumnsTemplateContext>>;
+    frozenHeaderTemplate = computed<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>(() => this.findTemplate('frozenheader'));
 
     readonly _frozenBodyTemplate = contentChild<Nullable<TemplateRef<void>>>('frozenbody', { descendants: false });
-    frozenBodyTemplate: Nullable<TemplateRef<void>>;
+    frozenBodyTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('frozenbody'));
 
     readonly _frozenFooterTemplate = contentChild<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>('frozenfooter', { descendants: false });
-    frozenFooterTemplate: Nullable<TemplateRef<TreeTableColumnsTemplateContext>>;
+    frozenFooterTemplate = computed<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>(() => this.findTemplate('frozenfooter'));
 
     readonly _frozenColGroupTemplate = contentChild<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>('frozencolgroup', { descendants: false });
-    frozenColGroupTemplate: Nullable<TemplateRef<TreeTableColumnsTemplateContext>>;
+    frozenColGroupTemplate = computed<Nullable<TemplateRef<TreeTableColumnsTemplateContext>>>(() => this.findTemplate('frozencolgroup'));
 
     readonly _loadingIconTemplate = contentChild<Nullable<TemplateRef<void>>>('loadingicon', { descendants: false });
-    loadingIconTemplate: Nullable<TemplateRef<void>>;
+    loadingIconTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('loadingicon'));
 
     readonly _reorderIndicatorUpIconTemplate = contentChild<Nullable<TemplateRef<void>>>('reorderindicatorupicon', { descendants: false });
-    reorderIndicatorUpIconTemplate: Nullable<TemplateRef<void>>;
+    reorderIndicatorUpIconTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('reorderindicatorupicon'));
 
     readonly _reorderIndicatorDownIconTemplate = contentChild<Nullable<TemplateRef<void>>>('reorderindicatordownicon', { descendants: false });
-    reorderIndicatorDownIconTemplate: Nullable<TemplateRef<void>>;
+    reorderIndicatorDownIconTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('reorderindicatordownicon'));
 
     readonly _sortIconTemplate = contentChild<Nullable<TemplateRef<TreeTableSortIconTemplateContext>>>('sorticon', { descendants: false });
-    sortIconTemplate: Nullable<TemplateRef<TreeTableSortIconTemplateContext>>;
+    sortIconTemplate = computed<Nullable<TemplateRef<TreeTableSortIconTemplateContext>>>(() => this.findTemplate('sorticon'));
 
     readonly _checkboxIconTemplate = contentChild<Nullable<TemplateRef<TreeTableCheckboxIconTemplateContext>>>('checkboxicon', { descendants: false });
-    checkboxIconTemplate: Nullable<TemplateRef<TreeTableCheckboxIconTemplateContext>>;
+    checkboxIconTemplate = computed<Nullable<TemplateRef<TreeTableCheckboxIconTemplateContext>>>(() => this.findTemplate('checkboxicon'));
 
     readonly _headerCheckboxIconTemplate = contentChild<Nullable<TemplateRef<TreeTableHeaderCheckboxIconTemplateContext>>>('headercheckboxicon', { descendants: false });
-    headerCheckboxIconTemplate: Nullable<TemplateRef<TreeTableHeaderCheckboxIconTemplateContext>>;
+    headerCheckboxIconTemplate = computed<Nullable<TemplateRef<TreeTableHeaderCheckboxIconTemplateContext>>>(() => this.findTemplate('headercheckboxicon'));
 
     readonly _togglerIconTemplate = contentChild<Nullable<TemplateRef<TreeTableTogglerIconTemplateContext>>>('togglericon', { descendants: false });
-    togglerIconTemplate: Nullable<TemplateRef<TreeTableTogglerIconTemplateContext>>;
+    togglerIconTemplate = computed<Nullable<TemplateRef<TreeTableTogglerIconTemplateContext>>>(() => this.findTemplate('togglericon'));
 
     readonly _paginatorFirstPageLinkIconTemplate = contentChild<Nullable<TemplateRef<void>>>('paginatorfirstpagelinkicon', { descendants: false });
-    paginatorFirstPageLinkIconTemplate: Nullable<TemplateRef<void>>;
+    paginatorFirstPageLinkIconTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('paginatorfirstpagelinkicon'));
 
     readonly _paginatorLastPageLinkIconTemplate = contentChild<Nullable<TemplateRef<void>>>('paginatorlastpagelinkicon', { descendants: false });
-    paginatorLastPageLinkIconTemplate: Nullable<TemplateRef<void>>;
+    paginatorLastPageLinkIconTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('paginatorlastpagelinkicon'));
 
     readonly _paginatorPreviousPageLinkIconTemplate = contentChild<Nullable<TemplateRef<void>>>('paginatorpreviouspagelinkicon', { descendants: false });
-    paginatorPreviousPageLinkIconTemplate: Nullable<TemplateRef<void>>;
+    paginatorPreviousPageLinkIconTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('paginatorpreviouspagelinkicon'));
 
     readonly _paginatorNextPageLinkIconTemplate = contentChild<Nullable<TemplateRef<void>>>('paginatornextpagelinkicon', { descendants: false });
-    paginatorNextPageLinkIconTemplate: Nullable<TemplateRef<void>>;
+    paginatorNextPageLinkIconTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('paginatornextpagelinkicon'));
 
     readonly _loaderTemplate = contentChild<Nullable<TemplateRef<void>>>('loader', { descendants: false });
-    loaderTemplate: Nullable<TemplateRef<void>>;
+    loaderTemplate = computed<Nullable<TemplateRef<void>>>(() => this.findTemplate('loader'));
 
-    lastResizerHelperX: Nullable<number>;
+    lastResizerHelperX = signal<Nullable<number>>(undefined);
 
-    reorderIconWidth: Nullable<number>;
+    reorderIconWidth = signal<Nullable<number>>(undefined);
 
-    reorderIconHeight: Nullable<number>;
+    reorderIconHeight = signal<Nullable<number>>(undefined);
 
-    draggedColumn: Nullable<any[]>;
+    draggedColumn = signal<Nullable<any[]>>(undefined);
 
-    dropPosition: Nullable<number>;
+    dropPosition = signal<Nullable<number>>(undefined);
 
-    preventSelectionSetterPropagation: Nullable<boolean>;
+    preventSelectionSetterPropagation = signal<Nullable<boolean>>(undefined);
 
-    _selection: any;
+    _selection = linkedSignal<any>(() => this.selection());
 
-    selectedKeys: any = {};
+    selectedKeys = signal<any>({});
 
-    rowTouched: Nullable<boolean>;
+    rowTouched = signal<Nullable<boolean>>(undefined);
 
-    editingCell: Nullable<Element>;
+    editingCell = signal<Nullable<Element>>(undefined);
 
-    editingCellData: any | undefined | null;
+    editingCellData = signal<any | undefined | null>(undefined);
 
-    editingCellField: any | undefined | null;
+    editingCellField = signal<any | undefined | null>(undefined);
 
-    editingCellClick: Nullable<boolean>;
+    editingCellClick = signal<Nullable<boolean>>(undefined);
 
-    documentEditListener: VoidListener;
+    documentEditListener = signal<VoidListener>(null);
 
-    initialized: Nullable<boolean>;
-
-    toggleRowIndex: Nullable<number>;
+    toggleRowIndex = signal<Nullable<number>>(undefined);
 
     onInit() {
-        if (this.lazy && this.lazyLoadOnInit && !this.virtualScroll) {
+        if (this.lazy() && this.lazyLoadOnInit() && !this.virtualScroll()) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         }
-        this.initialized = true;
     }
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    onAfterContentInit() {
-        this.templates().forEach((item) => {
-            switch (item.getType()) {
-                case 'caption':
-                    this.captionTemplate = item.template;
-                    break;
-
-                case 'header':
-                    this.headerTemplate = item.template;
-                    break;
-
-                case 'body':
-                    this.bodyTemplate = item.template;
-                    break;
-
-                case 'footer':
-                    this.footerTemplate = item.template;
-                    break;
-
-                case 'summary':
-                    this.summaryTemplate = item.template;
-                    break;
-
-                case 'colgroup':
-                    this.colGroupTemplate = item.template;
-                    break;
-
-                case 'emptymessage':
-                    this.emptyMessageTemplate = item.template;
-                    break;
-
-                case 'paginatorleft':
-                    this.paginatorLeftTemplate = item.template;
-                    break;
-
-                case 'paginatorright':
-                    this.paginatorRightTemplate = item.template;
-                    break;
-
-                case 'paginatordropdownitem':
-                    this.paginatorDropdownItemTemplate = item.template;
-                    break;
-
-                case 'frozenheader':
-                    this.frozenHeaderTemplate = item.template;
-                    break;
-
-                case 'frozenbody':
-                    this.frozenBodyTemplate = item.template;
-                    break;
-
-                case 'frozenfooter':
-                    this.frozenFooterTemplate = item.template;
-                    break;
-
-                case 'frozencolgroup':
-                    this.frozenColGroupTemplate = item.template;
-                    break;
-
-                case 'loadingicon':
-                    this.loadingIconTemplate = item.template;
-                    break;
-
-                case 'reorderindicatorupicon':
-                    this.reorderIndicatorUpIconTemplate = item.template;
-                    break;
-
-                case 'reorderindicatordownicon':
-                    this.reorderIndicatorDownIconTemplate = item.template;
-                    break;
-
-                case 'sorticon':
-                    this.sortIconTemplate = item.template;
-                    break;
-
-                case 'checkboxicon':
-                    this.checkboxIconTemplate = item.template;
-                    break;
-
-                case 'headercheckboxicon':
-                    this.headerCheckboxIconTemplate = item.template;
-                    break;
-
-                case 'togglericon':
-                    this.togglerIconTemplate = item.template;
-                    break;
-
-                case 'paginatorfirstpagelinkicon':
-                    this.paginatorFirstPageLinkIconTemplate = item.template;
-                    break;
-
-                case 'paginatorlastpagelinkicon':
-                    this.paginatorLastPageLinkIconTemplate = item.template;
-                    break;
-
-                case 'paginatorpreviouspagelinkicon':
-                    this.paginatorPreviousPageLinkIconTemplate = item.template;
-                    break;
-
-                case 'paginatornextpagelinkicon':
-                    this.paginatorNextPageLinkIconTemplate = item.template;
-                    break;
-
-                case 'loader':
-                    this.loaderTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            .filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
     filterService = inject(FilterService);
@@ -1077,69 +1039,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     zone = inject(NgZone);
 
-    onChanges(simpleChange: SimpleChanges) {
-        if (simpleChange.value) {
-            this._value = simpleChange.value.currentValue;
-
-            if (!this.lazy) {
-                this.totalRecords = this._value ? this._value.length : 0;
-
-                if (this.sortMode == 'single' && this.sortField) this.sortSingle();
-                else if (this.sortMode == 'multiple' && this.multiSortMeta) this.sortMultiple();
-                else if (this.hasFilter())
-                    //sort already filters
-                    this._filter();
-            }
-
-            this.updateSerializedValue();
-            this.tableService.onUIUpdate(this.value);
-        }
-
-        if (simpleChange.sortField) {
-            this._sortField = simpleChange.sortField.currentValue;
-
-            //avoid triggering lazy load prior to lazy initialization at onInit
-            if (!this.lazy || this.initialized) {
-                if (this.sortMode === 'single') {
-                    this.sortSingle();
-                }
-            }
-        }
-
-        if (simpleChange.sortOrder) {
-            this._sortOrder = simpleChange.sortOrder.currentValue;
-
-            //avoid triggering lazy load prior to lazy initialization at onInit
-            if (!this.lazy || this.initialized) {
-                if (this.sortMode === 'single') {
-                    this.sortSingle();
-                }
-            }
-        }
-
-        if (simpleChange.multiSortMeta) {
-            this._multiSortMeta = simpleChange.multiSortMeta.currentValue;
-            if (this.sortMode === 'multiple') {
-                this.sortMultiple();
-            }
-        }
-
-        if (simpleChange.selection) {
-            this._selection = simpleChange.selection.currentValue;
-
-            if (!this.preventSelectionSetterPropagation) {
-                this.updateselectedKeys();
-                this.tableService.onSelectionChange();
-            }
-            this.preventSelectionSetterPropagation = false;
-        }
-    }
-
     updateSerializedValue() {
-        this.serializedValue = [];
+        this.serializedValue.set([]);
 
-        if (this.paginator) this.serializePageNodes();
-        else this.serializeNodes(null, this.filteredNodes || this.value, 0, true);
+        if (this.paginator()) this.serializePageNodes();
+        else this.serializeNodes(null, this.filteredNodes() || this.value(), 0, true);
     }
 
     serializeNodes(parent: Nullable<TreeTableNode>, nodes: Nullable<TreeNode[]>, level: Nullable<number>, visible: Nullable<boolean>) {
@@ -1152,7 +1056,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     level: level,
                     visible: visible && (parent ? parent.expanded : true)
                 };
-                (<TreeNode[]>this.serializedValue).push(<TreeTableNode>rowNode);
+                (<TreeNode[]>this.serializedValue()).push(<TreeTableNode>rowNode);
 
                 if (rowNode.visible && node.expanded) {
                     this.serializeNodes(node, node.children, <number>level + 1, rowNode.visible);
@@ -1162,15 +1066,15 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     serializePageNodes() {
-        let data = this.filteredNodes || this.value;
-        this.serializedValue = [];
+        let data = this.filteredNodes() || this.value();
+        this.serializedValue.set([]);
         if (data && data.length) {
-            const first = this.lazy ? 0 : this.first;
+            const first = this.lazy() ? 0 : this._first();
 
-            for (let i = first; i < first + <number>this.rows; i++) {
+            for (let i = first; i < first + <number>this._rows(); i++) {
                 let node = data[i];
                 if (node) {
-                    this.serializedValue.push({
+                    this.serializedValue()!.push({
                         node: node,
                         parent: <any>null,
                         level: 0,
@@ -1184,33 +1088,33 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     updateselectedKeys() {
-        if (this.dataKey && this._selection) {
-            this.selectedKeys = {};
-            if (Array.isArray(this._selection)) {
-                for (let node of this._selection) {
-                    this.selectedKeys[String(resolveFieldData(node.data, this.dataKey))] = 1;
+        if (this.dataKey() && this._selection()) {
+            this.selectedKeys.set({});
+            if (Array.isArray(this._selection())) {
+                for (let node of this._selection()) {
+                    this.selectedKeys()[String(resolveFieldData(node.data, this.dataKey()))] = 1;
                 }
             } else {
-                this.selectedKeys[String(resolveFieldData((<any>this._selection).data, this.dataKey))] = 1;
+                this.selectedKeys()[String(resolveFieldData((<any>this._selection()).data, this.dataKey()))] = 1;
             }
         }
     }
 
     onPageChange(event: TreeTablePaginatorState) {
-        this.first = <number>event.first;
-        this.rows = <number>event.rows;
+        this._first.set(<number>event.first);
+        this._rows.set(<number>event.rows);
 
-        if (this.lazy) this.onLazyLoad.emit(this.createLazyLoadMetadata());
+        if (this.lazy()) this.onLazyLoad.emit(this.createLazyLoadMetadata());
         else this.serializePageNodes();
 
         this.onPage.emit({
-            first: this.first,
-            rows: this.rows
+            first: this._first(),
+            rows: this._rows()
         });
 
-        this.tableService.onUIUpdate(this.value);
+        this.tableService.onUIUpdate(this.value());
 
-        if (this.scrollable) {
+        if (this.scrollable()) {
             this.resetScrollTop();
         }
     }
@@ -1218,38 +1122,38 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     sort(event: TreeTableSortEvent) {
         let originalEvent = event.originalEvent;
 
-        if (this.sortMode === 'single') {
-            this._sortOrder = this.sortField === event.field ? this.sortOrder * -1 : this.defaultSortOrder;
-            this._sortField = event.field;
+        if (this.sortMode() === 'single') {
+            this._sortOrder.set(this._sortField() === event.field ? this._sortOrder() * -1 : this.defaultSortOrder());
+            this._sortField.set(event.field);
             this.sortSingle();
 
-            if (this.resetPageOnSort && this.scrollable) {
+            if (this.resetPageOnSort() && this.scrollable()) {
                 this.resetScrollTop();
             }
         }
-        if (this.sortMode === 'multiple') {
+        if (this.sortMode() === 'multiple') {
             let metaKey = (<KeyboardEvent>originalEvent).metaKey || (<KeyboardEvent>originalEvent).ctrlKey;
             let sortMeta = this.getSortMeta(<string>event.field);
 
             if (sortMeta) {
                 if (!metaKey) {
-                    this._multiSortMeta = [{ field: <string>event.field, order: sortMeta.order * -1 }];
+                    this._multiSortMeta.set([{ field: <string>event.field, order: sortMeta.order * -1 }]);
 
-                    if (this.resetPageOnSort && this.scrollable) {
+                    if (this.resetPageOnSort() && this.scrollable()) {
                         this.resetScrollTop();
                     }
                 } else {
                     sortMeta.order = sortMeta.order * -1;
                 }
             } else {
-                if (!metaKey || !this.multiSortMeta) {
-                    this._multiSortMeta = [];
+                if (!metaKey || !this._multiSortMeta()) {
+                    this._multiSortMeta.set([]);
 
-                    if (this.resetPageOnSort && this.scrollable) {
+                    if (this.resetPageOnSort() && this.scrollable()) {
                         this.resetScrollTop();
                     }
                 }
-                (<SortMeta[]>this.multiSortMeta).push({ field: <string>event.field, order: this.defaultSortOrder });
+                (<SortMeta[]>this._multiSortMeta()).push({ field: <string>event.field, order: this.defaultSortOrder() });
             }
 
             this.sortMultiple();
@@ -1257,11 +1161,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     sortSingle() {
-        if (this.sortField && this.sortOrder) {
-            if (this.lazy) {
+        if (this._sortField() && this._sortOrder()) {
+            if (this.lazy()) {
                 this.onLazyLoad.emit(this.createLazyLoadMetadata());
-            } else if (this.value) {
-                this.sortNodes(this.value);
+            } else if (this.value()) {
+                this.sortNodes(this.value()!);
 
                 if (this.hasFilter()) {
                     this._filter();
@@ -1269,8 +1173,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             }
 
             let sortMeta: SortMeta = {
-                field: this.sortField,
-                order: this.sortOrder
+                field: <string>this._sortField(),
+                order: this._sortOrder()
             };
 
             this.onSort.emit(sortMeta);
@@ -1284,17 +1188,17 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             return;
         }
 
-        if (this.customSort) {
+        if (this.customSort()) {
             this.sortFunction.emit({
                 data: nodes,
-                mode: this.sortMode,
-                field: <string>this.sortField,
-                order: this.sortOrder
+                mode: this.sortMode(),
+                field: <string>this._sortField(),
+                order: this._sortOrder()
             });
         } else {
             nodes.sort((node1, node2) => {
-                let value1 = resolveFieldData(node1.data, this.sortField);
-                let value2 = resolveFieldData(node2.data, this.sortField);
+                let value1 = resolveFieldData(node1.data, this._sortField());
+                let value2 = resolveFieldData(node2.data, this._sortField());
                 let result: number = 0;
 
                 if (value1 == null && value2 != null) result = -1;
@@ -1303,7 +1207,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 else if (typeof value1 === 'string' && typeof value2 === 'string') result = value1.localeCompare(value2, undefined, { numeric: true });
                 else result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
 
-                return this.sortOrder * result;
+                return this._sortOrder() * result;
             });
         }
 
@@ -1313,11 +1217,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     sortMultiple() {
-        if (this.multiSortMeta) {
-            if (this.lazy) {
+        if (this._multiSortMeta()) {
+            if (this.lazy()) {
                 this.onLazyLoad.emit(this.createLazyLoadMetadata());
-            } else if (this.value) {
-                this.sortMultipleNodes(this.value);
+            } else if (this.value()) {
+                this.sortMultipleNodes(this.value()!);
 
                 if (this.hasFilter()) {
                     this._filter();
@@ -1325,10 +1229,10 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             }
 
             this.onSort.emit({
-                multisortmeta: this.multiSortMeta
+                multisortmeta: this._multiSortMeta()
             });
             this.updateSerializedValue();
-            this.tableService.onSort(this.multiSortMeta);
+            this.tableService.onSort(this._multiSortMeta()!);
         }
     }
 
@@ -1337,15 +1241,15 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             return;
         }
 
-        if (this.customSort) {
+        if (this.customSort()) {
             this.sortFunction.emit({
-                data: this.value,
-                mode: this.sortMode,
-                multiSortMeta: this.multiSortMeta
+                data: this.value(),
+                mode: this.sortMode(),
+                multiSortMeta: this._multiSortMeta()
             });
         } else {
             nodes.sort((node1, node2) => {
-                return this.multisortField(node1, node2, <SortMeta[]>this.multiSortMeta, 0);
+                return this.multisortField(node1, node2, <SortMeta[]>this._multiSortMeta(), 0);
             });
         }
 
@@ -1355,7 +1259,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     multisortField(node1: TreeTableNode, node2: TreeTableNode, multiSortMeta: SortMeta[], index: number): number {
-        if (isEmpty(this.multiSortMeta) || isEmpty(multiSortMeta[index])) {
+        if (isEmpty(this._multiSortMeta()) || isEmpty(multiSortMeta[index])) {
             return 0;
         }
 
@@ -1382,10 +1286,12 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     getSortMeta(field: string) {
-        if (this.multiSortMeta && this.multiSortMeta.length) {
-            for (let i = 0; i < this.multiSortMeta.length; i++) {
-                if (this.multiSortMeta[i].field === field) {
-                    return this.multiSortMeta[i];
+        const multiSortMeta = this._multiSortMeta();
+
+        if (multiSortMeta && multiSortMeta.length) {
+            for (let i = 0; i < multiSortMeta.length; i++) {
+                if (multiSortMeta[i].field === field) {
+                    return multiSortMeta[i];
                 }
             }
         }
@@ -1394,13 +1300,14 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     isSorted(field: string) {
-        if (this.sortMode === 'single') {
-            return this.sortField && this.sortField === field;
-        } else if (this.sortMode === 'multiple') {
+        if (this.sortMode() === 'single') {
+            return this._sortField() && this._sortField() === field;
+        } else if (this.sortMode() === 'multiple') {
             let sorted = false;
-            if (this.multiSortMeta) {
-                for (let i = 0; i < this.multiSortMeta.length; i++) {
-                    if (this.multiSortMeta[i].field == field) {
+            const multiSortMeta = this._multiSortMeta();
+            if (multiSortMeta) {
+                for (let i = 0; i < multiSortMeta.length; i++) {
+                    if (multiSortMeta[i].field == field) {
                         sorted = true;
                         break;
                     }
@@ -1412,13 +1319,13 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     createLazyLoadMetadata(): any {
         return {
-            first: this.first,
-            rows: this.rows,
-            sortField: this.sortField,
-            sortOrder: this.sortOrder,
-            filters: this.filters,
-            globalFilter: this.filters && this.filters['global'] ? this.filters['global'].value : null,
-            multiSortMeta: this.multiSortMeta,
+            first: this._first(),
+            rows: this._rows(),
+            sortField: this._sortField(),
+            sortOrder: this._sortOrder(),
+            filters: this._filters(),
+            globalFilter: this._filters() && this._filters()['global'] ? this._filters()['global']!.value : null,
+            multiSortMeta: this._multiSortMeta(),
             forceUpdate: () => this.cd.detectChanges()
         };
     }
@@ -1435,7 +1342,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
      * @group Method
      */
     public resetScrollTop() {
-        if (this.virtualScroll) this.scrollToVirtualIndex(0);
+        if (this.virtualScroll()) this.scrollToVirtualIndex(0);
         else this.scrollTo({ top: 0 });
     }
     /**
@@ -1458,7 +1365,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     isEmpty() {
-        let data = this.filteredNodes || this.value;
+        let data = this.filteredNodes() || this.value();
         return data == null || data.length == 0;
     }
 
@@ -1468,7 +1375,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     onColumnResizeBegin(event: MouseEvent) {
         let containerLeft = <any>getOffset(this.el?.nativeElement).left;
-        this.lastResizerHelperX = event.pageX - containerLeft + this.el?.nativeElement.scrollLeft;
+        this.lastResizerHelperX.set(event.pageX - containerLeft + this.el?.nativeElement.scrollLeft);
         event.preventDefault();
     }
 
@@ -1484,13 +1391,13 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     onColumnResizeEnd(event: MouseEvent, column: any) {
-        let delta = (<ElementRef>this.resizeHelperViewChild()).nativeElement.offsetLeft - <number>this.lastResizerHelperX;
+        let delta = (<ElementRef>this.resizeHelperViewChild()).nativeElement.offsetLeft - <number>this.lastResizerHelperX();
         let columnWidth = column.offsetWidth;
         let newColumnWidth = columnWidth + delta;
         let minWidth = column.style.minWidth || 15;
 
         if (columnWidth + delta > parseInt(minWidth)) {
-            if (this.columnResizeMode === 'fit') {
+            if (this.columnResizeMode() === 'fit') {
                 let nextColumn = column.nextElementSibling;
                 while (!nextColumn.offsetParent) {
                     nextColumn = nextColumn.nextElementSibling;
@@ -1501,7 +1408,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     let nextColumnMinWidth = nextColumn.style.minWidth || 15;
 
                     if (newColumnWidth > 15 && nextColumnWidth > parseInt(nextColumnMinWidth)) {
-                        if (this.scrollable) {
+                        if (this.scrollable()) {
                             let scrollableView = this.findParentScrollableView(column);
                             let scrollableBodyTable = <any>findSingle(scrollableView, '[data-pc-section="scrollablebody"] table') || findSingle(scrollableView, '[data-pc-name="virtualscroller"] table');
                             let scrollableHeaderTable = <any>findSingle(scrollableView, '[data-pc-section="scrollableheadertable"]');
@@ -1519,8 +1426,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         }
                     }
                 }
-            } else if (this.columnResizeMode === 'expand') {
-                if (this.scrollable) {
+            } else if (this.columnResizeMode() === 'expand') {
+                if (this.scrollable()) {
                     let scrollableView = this.findParentScrollableView(column);
                     let scrollableBody = <any>findSingle(scrollableView, '[data-pc-section="scrollablebody"]') || findSingle(scrollableView, '[data-pc-name="virtualscroller"]');
                     let scrollableHeader = <any>findSingle(scrollableView, '[data-pc-section="scrollableheader"]');
@@ -1606,34 +1513,34 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     onColumnDragStart(event: DragEvent, columnElement: any) {
-        this.reorderIconWidth = getHiddenElementOuterWidth(this.reorderIndicatorUpViewChild()?.nativeElement);
-        this.reorderIconHeight = getHiddenElementOuterHeight(this.reorderIndicatorDownViewChild()?.nativeElement);
-        this.draggedColumn = columnElement;
+        this.reorderIconWidth.set(getHiddenElementOuterWidth(this.reorderIndicatorUpViewChild()?.nativeElement));
+        this.reorderIconHeight.set(getHiddenElementOuterHeight(this.reorderIndicatorDownViewChild()?.nativeElement));
+        this.draggedColumn.set(columnElement);
         (<any>event).dataTransfer.setData('text', 'b'); // For firefox
     }
 
     onColumnDragEnter(event: DragEvent, dropHeader: any) {
-        if (this.reorderableColumns && this.draggedColumn && dropHeader) {
+        if (this.reorderableColumns() && this.draggedColumn() && dropHeader) {
             event.preventDefault();
             let containerOffset = <any>getOffset(this.el?.nativeElement);
             let dropHeaderOffset = <any>getOffset(dropHeader);
 
-            if (this.draggedColumn != dropHeader) {
+            if (this.draggedColumn() != dropHeader) {
                 let targetLeft = dropHeaderOffset.left - containerOffset.left;
                 let targetTop = containerOffset.top - dropHeaderOffset.top;
                 let columnCenter = dropHeaderOffset.left + dropHeader.offsetWidth / 2;
 
-                (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.top = dropHeaderOffset.top - containerOffset.top - (<number>this.reorderIconHeight - 1) + 'px';
+                (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.top = dropHeaderOffset.top - containerOffset.top - (<number>this.reorderIconHeight() - 1) + 'px';
                 (<ElementRef>this.reorderIndicatorDownViewChild()).nativeElement.style.top = dropHeaderOffset.top - containerOffset.top + dropHeader.offsetHeight + 'px';
 
                 if (event.pageX > columnCenter) {
-                    (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.left = targetLeft + dropHeader.offsetWidth - Math.ceil(<number>this.reorderIconWidth / 2) + 'px';
-                    (<ElementRef>this.reorderIndicatorDownViewChild()).nativeElement.style.left = targetLeft + dropHeader.offsetWidth - Math.ceil(<number>this.reorderIconWidth / 2) + 'px';
-                    this.dropPosition = 1;
+                    (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.left = targetLeft + dropHeader.offsetWidth - Math.ceil(<number>this.reorderIconWidth() / 2) + 'px';
+                    (<ElementRef>this.reorderIndicatorDownViewChild()).nativeElement.style.left = targetLeft + dropHeader.offsetWidth - Math.ceil(<number>this.reorderIconWidth() / 2) + 'px';
+                    this.dropPosition.set(1);
                 } else {
-                    (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.left = targetLeft - Math.ceil(<number>this.reorderIconWidth / 2) + 'px';
-                    (<ElementRef>this.reorderIndicatorDownViewChild()).nativeElement.style.left = targetLeft - Math.ceil(<number>this.reorderIconWidth / 2) + 'px';
-                    this.dropPosition = -1;
+                    (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.left = targetLeft - Math.ceil(<number>this.reorderIconWidth() / 2) + 'px';
+                    (<ElementRef>this.reorderIndicatorDownViewChild()).nativeElement.style.left = targetLeft - Math.ceil(<number>this.reorderIconWidth() / 2) + 'px';
+                    this.dropPosition.set(-1);
                 }
 
                 (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.display = 'block';
@@ -1645,7 +1552,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     onColumnDragLeave(event: DragEvent) {
-        if (this.reorderableColumns && this.draggedColumn) {
+        if (this.reorderableColumns() && this.draggedColumn()) {
             event.preventDefault();
             (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.display = 'none';
             (<ElementRef>this.reorderIndicatorDownViewChild()).nativeElement.style.display = 'none';
@@ -1654,37 +1561,37 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     onColumnDrop(event: DragEvent, dropColumn: any) {
         event.preventDefault();
-        if (this.draggedColumn) {
-            let dragIndex = DomHandler.indexWithinGroup(this.draggedColumn, 'ttreorderablecolumn');
+        if (this.draggedColumn()) {
+            let dragIndex = DomHandler.indexWithinGroup(this.draggedColumn(), 'ttreorderablecolumn');
             let dropIndex = DomHandler.indexWithinGroup(dropColumn, 'ttreorderablecolumn');
             let allowDrop = dragIndex != dropIndex;
-            if (allowDrop && ((dropIndex - dragIndex == 1 && this.dropPosition === -1) || (dragIndex - dropIndex == 1 && this.dropPosition === 1))) {
+            if (allowDrop && ((dropIndex - dragIndex == 1 && this.dropPosition() === -1) || (dragIndex - dropIndex == 1 && this.dropPosition() === 1))) {
                 allowDrop = false;
             }
 
-            if (allowDrop && dropIndex < dragIndex && this.dropPosition === 1) {
+            if (allowDrop && dropIndex < dragIndex && this.dropPosition() === 1) {
                 dropIndex = dropIndex + 1;
             }
 
-            if (allowDrop && dropIndex > dragIndex && this.dropPosition === -1) {
+            if (allowDrop && dropIndex > dragIndex && this.dropPosition() === -1) {
                 dropIndex = dropIndex - 1;
             }
 
             if (allowDrop) {
-                reorderArray(<any[]>this.columns, dragIndex, dropIndex);
+                reorderArray(<any[]>this.columns(), dragIndex, dropIndex);
 
                 this.onColReorder.emit({
                     dragIndex: dragIndex,
                     dropIndex: dropIndex,
-                    columns: this.columns
+                    columns: this.columns()
                 });
             }
 
             (<ElementRef>this.reorderIndicatorUpViewChild()).nativeElement.style.display = 'none';
             (<ElementRef>this.reorderIndicatorDownViewChild()).nativeElement.style.display = 'none';
-            (this.draggedColumn as any).draggable = false;
-            this.draggedColumn = null;
-            this.dropPosition = null;
+            (this.draggedColumn() as any).draggable = false;
+            this.draggedColumn.set(null);
+            this.dropPosition.set(null);
         }
     }
 
@@ -1694,12 +1601,12 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             return;
         }
 
-        if (this.selectionMode) {
-            this.preventSelectionSetterPropagation = true;
+        if (this.selectionMode()) {
+            this.preventSelectionSetterPropagation.set(true);
             let rowNode = event.rowNode;
             let selected = this.isSelected((<any>rowNode).node);
-            let metaSelection = this.rowTouched ? false : this.metaKeySelection;
-            let dataKeyValue = this.dataKey ? String(resolveFieldData((<TreeTableNode>rowNode.node).data, this.dataKey)) : null;
+            let metaSelection = this.rowTouched() ? false : this.metaKeySelection();
+            let dataKeyValue = this.dataKey() ? String(resolveFieldData((<TreeTableNode>rowNode.node).data, this.dataKey())) : null;
 
             if (metaSelection) {
                 let keyboardEvent = <KeyboardEvent>event.originalEvent;
@@ -1707,15 +1614,15 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
                 if (selected && metaKey) {
                     if (this.isSingleSelectionMode()) {
-                        this._selection = null;
-                        this.selectedKeys = {};
+                        this._selection.set(null);
+                        this.selectedKeys.set({});
                         this.selectionChange.emit(null);
                     } else {
                         let selectionIndex = this.findIndexInSelection(rowNode.node);
-                        this._selection = this.selection.filter((val: TreeTableNode, i: number) => i != selectionIndex);
-                        this.selectionChange.emit(this.selection);
+                        this._selection.set(this._selection().filter((val: TreeTableNode, i: number) => i != selectionIndex));
+                        this.selectionChange.emit(this._selection());
                         if (dataKeyValue) {
-                            delete this.selectedKeys[dataKeyValue];
+                            delete this.selectedKeys()[dataKeyValue];
                         }
                     }
 
@@ -1726,24 +1633,24 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     });
                 } else {
                     if (this.isSingleSelectionMode()) {
-                        this._selection = rowNode.node;
+                        this._selection.set(rowNode.node);
                         this.selectionChange.emit(rowNode.node);
                         if (dataKeyValue) {
-                            this.selectedKeys = {};
-                            this.selectedKeys[dataKeyValue] = 1;
+                            this.selectedKeys.set({});
+                            this.selectedKeys()[dataKeyValue] = 1;
                         }
                     } else if (this.isMultipleSelectionMode()) {
                         if (metaKey) {
-                            this._selection = this.selection || [];
+                            this._selection.set(this._selection() || []);
                         } else {
-                            this._selection = [];
-                            this.selectedKeys = {};
+                            this._selection.set([]);
+                            this.selectedKeys.set({});
                         }
 
-                        this._selection = [...this.selection, rowNode.node];
-                        this.selectionChange.emit(this.selection);
+                        this._selection.set([...this._selection(), rowNode.node]);
+                        this.selectionChange.emit(this._selection());
                         if (dataKeyValue) {
-                            this.selectedKeys[dataKeyValue] = 1;
+                            this.selectedKeys()[dataKeyValue] = 1;
                         }
                     }
 
@@ -1755,19 +1662,19 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     });
                 }
             } else {
-                if (this.selectionMode === 'single') {
+                if (this.selectionMode() === 'single') {
                     if (selected) {
-                        this._selection = null;
-                        this.selectedKeys = {};
-                        this.selectionChange.emit(this.selection);
+                        this._selection.set(null);
+                        this.selectedKeys.set({});
+                        this.selectionChange.emit(this._selection());
                         this.onNodeUnselect.emit({
                             originalEvent: event.originalEvent,
                             node: <TreeTableNode>rowNode.node,
                             type: 'row'
                         });
                     } else {
-                        this._selection = rowNode.node;
-                        this.selectionChange.emit(this.selection);
+                        this._selection.set(rowNode.node);
+                        this.selectionChange.emit(this._selection());
                         this.onNodeSelect.emit({
                             originalEvent: event.originalEvent,
                             node: rowNode.node,
@@ -1775,26 +1682,26 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                             index: event.rowIndex
                         });
                         if (dataKeyValue) {
-                            this.selectedKeys = {};
-                            this.selectedKeys[dataKeyValue] = 1;
+                            this.selectedKeys.set({});
+                            this.selectedKeys()[dataKeyValue] = 1;
                         }
                     }
-                } else if (this.selectionMode === 'multiple') {
+                } else if (this.selectionMode() === 'multiple') {
                     if (selected) {
                         let selectionIndex = this.findIndexInSelection(rowNode.node);
-                        this._selection = this.selection.filter((val: TreeTableNode, i: number) => i != selectionIndex);
-                        this.selectionChange.emit(this.selection);
+                        this._selection.set(this._selection().filter((val: TreeTableNode, i: number) => i != selectionIndex));
+                        this.selectionChange.emit(this._selection());
                         this.onNodeUnselect.emit({
                             originalEvent: event.originalEvent,
                             node: rowNode.node,
                             type: 'row'
                         });
                         if (dataKeyValue) {
-                            delete this.selectedKeys[dataKeyValue];
+                            delete this.selectedKeys()[dataKeyValue];
                         }
                     } else {
-                        this._selection = this.selection ? [...this.selection, rowNode.node] : [rowNode.node];
-                        this.selectionChange.emit(this.selection);
+                        this._selection.set(this._selection() ? [...this._selection(), rowNode.node] : [rowNode.node]);
+                        this.selectionChange.emit(this._selection());
                         this.onNodeSelect.emit({
                             originalEvent: event.originalEvent,
                             node: rowNode.node,
@@ -1802,7 +1709,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                             index: event.rowIndex
                         });
                         if (dataKeyValue) {
-                            this.selectedKeys[dataKeyValue] = 1;
+                            this.selectedKeys()[dataKeyValue] = 1;
                         }
                     }
                 }
@@ -1811,52 +1718,52 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             this.tableService.onSelectionChange();
         }
 
-        this.rowTouched = false;
+        this.rowTouched.set(false);
     }
 
     handleRowTouchEnd(event: Event) {
-        this.rowTouched = true;
+        this.rowTouched.set(true);
     }
 
     handleRowRightClick(event: any) {
-        if (this.contextMenu) {
+        if (this.contextMenu()) {
             const node = event.rowNode.node;
 
             const showContextMenu = () => {
-                this.contextMenu.show(event.originalEvent);
-                this.contextMenu.hideCallback = () => {
-                    this.contextMenuSelection = null;
+                this.contextMenu().show(event.originalEvent);
+                this.contextMenu().hideCallback = () => {
+                    this._contextMenuSelection.set(null);
                     this.contextMenuSelectionChange.emit(null);
                     this.tableService.onContextMenu(null);
                 };
             };
 
-            if (this.contextMenuSelectionMode === 'separate') {
-                this.contextMenuSelection = node;
+            if (this.contextMenuSelectionMode() === 'separate') {
+                this._contextMenuSelection.set(node);
                 this.contextMenuSelectionChange.emit(node);
                 this.tableService.onContextMenu(node);
                 showContextMenu();
                 this.onContextMenuSelect.emit({ originalEvent: event.originalEvent, node: node });
-            } else if (this.contextMenuSelectionMode === 'joint') {
-                this.preventSelectionSetterPropagation = true;
+            } else if (this.contextMenuSelectionMode() === 'joint') {
+                this.preventSelectionSetterPropagation.set(true);
                 let selected = this.isSelected(node);
-                let dataKeyValue = this.dataKey ? String(resolveFieldData(node.data, this.dataKey)) : null;
+                let dataKeyValue = this.dataKey() ? String(resolveFieldData(node.data, this.dataKey())) : null;
 
                 if (!selected) {
                     if (this.isSingleSelectionMode()) {
-                        this.selection = node;
+                        this._selection.set(node);
                         this.selectionChange.emit(node);
                     } else if (this.isMultipleSelectionMode()) {
-                        this.selection = [node];
-                        this.selectionChange.emit(this.selection);
+                        this._selection.set([node]);
+                        this.selectionChange.emit(this._selection());
                     }
 
                     if (dataKeyValue) {
-                        this.selectedKeys[dataKeyValue] = 1;
+                        this.selectedKeys()[dataKeyValue] = 1;
                     }
                 }
 
-                this.contextMenuSelection = node;
+                this._contextMenuSelection.set(node);
                 this.contextMenuSelectionChange.emit(node);
                 this.tableService.onContextMenu(node);
 
@@ -1868,8 +1775,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     toggleNodeWithCheckbox(event: any) {
         // legacy selection support, will be removed in v18
-        this.selection = this.selection || [];
-        this.preventSelectionSetterPropagation = true;
+        this._selection.set(this._selection() || []);
+        this.preventSelectionSetterPropagation.set(true);
         let node = event.rowNode.node;
         let selected = this.isSelected(node);
 
@@ -1878,14 +1785,14 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             if (event.rowNode.parent) {
                 this.propagateSelectionUp(node.parent, false);
             }
-            this.selectionChange.emit(this.selection);
+            this.selectionChange.emit(this._selection());
             this.onNodeUnselect.emit({ originalEvent: event, node: node });
         } else {
             this.propagateSelectionDown(node, true);
             if (event.rowNode.parent) {
                 this.propagateSelectionUp(node.parent, true);
             }
-            this.selectionChange.emit(this.selection);
+            this.selectionChange.emit(this._selection());
             this.onNodeSelect.emit({ originalEvent: event, node: node });
         }
 
@@ -1894,27 +1801,27 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     toggleNodesWithCheckbox(event: Event, check: boolean) {
         // legacy selection support, will be removed in v18
-        let data = this.filteredNodes || this.value;
-        this._selection = check && data ? data.slice() : [];
+        let data = this.filteredNodes() || this.value();
+        this._selection.set(check && data ? data.slice() : []);
 
         this.toggleAll(check);
 
         if (!check) {
-            this._selection = [];
-            this.selectedKeys = {};
+            this._selection.set([]);
+            this.selectedKeys.set({});
         }
 
-        this.preventSelectionSetterPropagation = true;
-        this.selectionChange.emit(this._selection);
+        this.preventSelectionSetterPropagation.set(true);
+        this.selectionChange.emit(this._selection());
         this.tableService.onSelectionChange();
 
         this.onHeaderCheckboxToggle.emit({ originalEvent: event, checked: check });
     }
 
     toggleAll(checked: boolean) {
-        let data = this.filteredNodes || this.value;
+        let data = this.filteredNodes() || this.value();
 
-        if (!this.selectionKeys) {
+        if (!this.selectionKeys()) {
             if (data && data.length) {
                 for (let node of data) {
                     this.propagateSelectionDown(node, checked);
@@ -1926,7 +1833,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                 for (let node of data) {
                     this.propagateDown(node, checked);
                 }
-                this.selectionKeysChange.emit(this.selectionKeys);
+                this.selectionKeysChange.emit(this.selectionKeys());
             }
         }
     }
@@ -1936,7 +1843,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         if (node.children && node.children.length) {
             let selectedChildCount: number = 0;
             let childPartialSelected: boolean = false;
-            let dataKeyValue = this.dataKey ? String(resolveFieldData(node.data, this.dataKey)) : null;
+            let dataKeyValue = this.dataKey() ? String(resolveFieldData(node.data, this.dataKey())) : null;
 
             for (let child of node.children) {
                 if (this.isSelected(child)) selectedChildCount++;
@@ -1944,19 +1851,19 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
             }
 
             if (select && selectedChildCount == node.children.length) {
-                this._selection = [...(this.selection || []), node];
+                this._selection.set([...(this._selection() || []), node]);
                 node.partialSelected = false;
                 if (dataKeyValue) {
-                    this.selectedKeys[dataKeyValue] = 1;
+                    this.selectedKeys()[dataKeyValue] = 1;
                 }
             } else {
                 if (!select) {
                     let index = this.findIndexInSelection(node);
                     if (index >= 0) {
-                        this._selection = this.selection.filter((val: any, i: number) => i != index);
+                        this._selection.set(this._selection().filter((val: any, i: number) => i != index));
 
                         if (dataKeyValue) {
-                            delete this.selectedKeys[dataKeyValue];
+                            delete this.selectedKeys()[dataKeyValue];
                         }
                     }
                 }
@@ -1976,17 +1883,17 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     propagateSelectionDown(node: TreeTableNode, select: boolean) {
         // legacy selection support, will be removed in v18
         let index = this.findIndexInSelection(node);
-        let dataKeyValue = this.dataKey ? String(resolveFieldData(node.data, this.dataKey)) : null;
+        let dataKeyValue = this.dataKey() ? String(resolveFieldData(node.data, this.dataKey())) : null;
 
         if (select && index == -1) {
-            this._selection = [...(this.selection || []), node];
+            this._selection.set([...(this._selection() || []), node]);
             if (dataKeyValue) {
-                this.selectedKeys[dataKeyValue] = 1;
+                this.selectedKeys()[dataKeyValue] = 1;
             }
         } else if (!select && index > -1) {
-            this._selection = this.selection.filter((val: any, i: number) => i != index);
+            this._selection.set(this._selection().filter((val: any, i: number) => i != index));
             if (dataKeyValue) {
-                delete this.selectedKeys[dataKeyValue];
+                delete this.selectedKeys()[dataKeyValue];
             }
         }
 
@@ -2002,16 +1909,16 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     isSelected(node: TreeTableNode) {
         // legacy selection support, will be removed in v18
-        if (node && this.selection) {
-            if (this.dataKey) {
+        if (node && this._selection()) {
+            if (this.dataKey()) {
                 if (node.hasOwnProperty('checked')) {
                     return node['checked'];
                 } else {
-                    return this.selectedKeys[resolveFieldData(node.data, this.dataKey)] !== undefined;
+                    return this.selectedKeys()[resolveFieldData(node.data, this.dataKey())] !== undefined;
                 }
             } else {
-                if (Array.isArray(this.selection)) return this.findIndexInSelection(node) > -1;
-                else return this.equals(node, this.selection);
+                if (Array.isArray(this._selection())) return this.findIndexInSelection(node) > -1;
+                else return this.equals(node, this._selection());
             }
         }
 
@@ -2019,27 +1926,27 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     isNodeSelected(node) {
-        return this.selectionMode && this.selectionKeys ? this.selectionKeys[this.nodeKey(node)]?.checked === true : false;
+        return this.selectionMode() && this.selectionKeys() ? this.selectionKeys()[this.nodeKey(node)]?.checked === true : false;
     }
 
     isNodePartialSelected(node) {
-        return this.selectionMode && this.selectionKeys ? this.selectionKeys[this.nodeKey(node)]?.partialChecked === true : false;
+        return this.selectionMode() && this.selectionKeys() ? this.selectionKeys()[this.nodeKey(node)]?.partialChecked === true : false;
     }
 
     nodeKey(node) {
-        return resolveFieldData(node, this.dataKey) || resolveFieldData(node?.data, this.dataKey);
+        return resolveFieldData(node, this.dataKey()) || resolveFieldData(node?.data, this.dataKey());
     }
 
     toggleCheckbox(event) {
         let { rowNode, check, originalEvent } = event;
         let node = rowNode.node;
-        if (this.selectionKeys) {
+        if (this.selectionKeys()) {
             this.propagateDown(node, check);
             if (node.parent) {
                 this.propagateUp(node.parent, check);
             }
 
-            this.selectionKeysChange.emit(this.selectionKeys);
+            this.selectionKeysChange.emit(this.selectionKeys());
         } else {
             this.toggleNodeWithCheckbox({ originalEvent, rowNode });
         }
@@ -2049,9 +1956,9 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     propagateDown(node, check) {
         if (check) {
-            this.selectionKeys[this.nodeKey(node)] = { checked: true, partialChecked: false };
+            this.selectionKeys()[this.nodeKey(node)] = { checked: true, partialChecked: false };
         } else {
-            delete this.selectionKeys[this.nodeKey(node)];
+            delete this.selectionKeys()[this.nodeKey(node)];
         }
 
         if (node.children && node.children.length) {
@@ -2066,19 +1973,19 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
         let childPartialSelected = false;
 
         for (let child of node.children) {
-            if (this.selectionKeys[this.nodeKey(child)] && this.selectionKeys[this.nodeKey(child)].checked) checkedChildCount++;
-            else if (this.selectionKeys[this.nodeKey(child)] && this.selectionKeys[this.nodeKey(child)].partialChecked) childPartialSelected = true;
+            if (this.selectionKeys()[this.nodeKey(child)] && this.selectionKeys()[this.nodeKey(child)].checked) checkedChildCount++;
+            else if (this.selectionKeys()[this.nodeKey(child)] && this.selectionKeys()[this.nodeKey(child)].partialChecked) childPartialSelected = true;
         }
 
         if (check && checkedChildCount === node.children.length) {
-            this.selectionKeys[this.nodeKey(node)] = { checked: true, partialChecked: false };
+            this.selectionKeys()[this.nodeKey(node)] = { checked: true, partialChecked: false };
         } else {
             if (!check) {
-                delete this.selectionKeys[this.nodeKey(node)];
+                delete this.selectionKeys()[this.nodeKey(node)];
             }
 
-            if (childPartialSelected || (checkedChildCount > 0 && checkedChildCount !== node.children.length)) this.selectionKeys[this.nodeKey(node)] = { checked: false, partialChecked: true };
-            else this.selectionKeys[this.nodeKey(node)] = { checked: false, partialChecked: false };
+            if (childPartialSelected || (checkedChildCount > 0 && checkedChildCount !== node.children.length)) this.selectionKeys()[this.nodeKey(node)] = { checked: false, partialChecked: true };
+            else this.selectionKeys()[this.nodeKey(node)] = { checked: false, partialChecked: false };
         }
 
         let parent = node.parent;
@@ -2089,9 +1996,9 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     findIndexInSelection(node: any) {
         let index: number = -1;
-        if (this.selection && this.selection.length) {
-            for (let i = 0; i < this.selection.length; i++) {
-                if (this.equals(node, this.selection[i])) {
+        if (this._selection() && this._selection().length) {
+            for (let i = 0; i < this._selection().length; i++) {
+                if (this.equals(node, this._selection()[i])) {
                     index = i;
                     break;
                 }
@@ -2102,32 +2009,34 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     isSingleSelectionMode() {
-        return this.selectionMode === 'single';
+        return this.selectionMode() === 'single';
     }
 
     isMultipleSelectionMode() {
-        return this.selectionMode === 'multiple';
+        return this.selectionMode() === 'multiple';
     }
 
     equals(node1: TreeTableNode, node2: TreeTableNode) {
-        return this.compareSelectionBy === 'equals' ? equals(node1, node2) : equals(node1.data, node2.data, this.dataKey);
+        return this.compareSelectionBy() === 'equals' ? equals(node1, node2) : equals(node1.data, node2.data, this.dataKey());
     }
 
     filter(value: string | string[], field: string, matchMode: string) {
-        if (this.filterTimeout) {
-            clearTimeout(this.filterTimeout);
+        if (this.filterTimeout()) {
+            clearTimeout(this.filterTimeout());
         }
 
         if (!this.isFilterBlank(value)) {
-            this.filters[field] = { value: value, matchMode: matchMode };
-        } else if (this.filters[field]) {
-            delete this.filters[field];
+            this._filters()[field] = { value: value, matchMode: matchMode };
+        } else if (this._filters()[field]) {
+            delete this._filters()[field];
         }
 
-        this.filterTimeout = setTimeout(() => {
-            this._filter();
-            this.filterTimeout = null;
-        }, this.filterDelay);
+        this.filterTimeout.set(
+            setTimeout(() => {
+                this._filter();
+                this.filterTimeout.set(null);
+            }, this.filterDelay())
+        );
     }
 
     filterGlobal(value: string, matchMode: string) {
@@ -2143,38 +2052,38 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     }
 
     _filter() {
-        if (this.lazy) {
+        if (this.lazy()) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else {
-            if (!this.value) {
+            if (!this.value()) {
                 return;
             }
 
             if (!this.hasFilter()) {
-                this.filteredNodes = null;
-                if (this.paginator) {
-                    this.totalRecords = this.value ? this.value.length : 0;
+                this.filteredNodes.set(null);
+                if (this.paginator()) {
+                    this._totalRecords.set(this.value() ? this.value()!.length : 0);
                 }
             } else {
                 let globalFilterFieldsArray;
-                if (this.filters['global']) {
-                    if (!this.columns && !this.globalFilterFields) throw new Error('Global filtering requires dynamic columns or globalFilterFields to be defined.');
-                    else globalFilterFieldsArray = this.globalFilterFields || this.columns;
+                if (this._filters()['global']) {
+                    if (!this.columns() && !this.globalFilterFields()) throw new Error('Global filtering requires dynamic columns or globalFilterFields to be defined.');
+                    else globalFilterFieldsArray = this.globalFilterFields() || this.columns();
                 }
 
-                this.filteredNodes = [];
-                const isStrictMode = this.filterMode === 'strict';
+                this.filteredNodes.set([]);
+                const isStrictMode = this.filterMode() === 'strict';
                 let isValueChanged = false;
 
-                for (let node of this.value) {
+                for (let node of this.value()!) {
                     let copyNode = { ...node };
                     let localMatch = true;
                     let globalMatch = false;
                     let paramsWithoutNode;
 
-                    for (let prop in this.filters) {
-                        if (this.filters.hasOwnProperty(prop) && prop !== 'global') {
-                            let filterMeta = <FilterMetadata>this.filters[prop];
+                    for (let prop in this._filters()) {
+                        if (this._filters().hasOwnProperty(prop) && prop !== 'global') {
+                            let filterMeta = <FilterMetadata>this._filters()[prop];
                             let filterField = prop;
                             let filterValue = filterMeta.value;
                             let filterMatchMode = filterMeta.matchMode || 'startsWith';
@@ -2193,11 +2102,11 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                         }
                     }
 
-                    if (this.filters['global'] && !globalMatch && globalFilterFieldsArray) {
+                    if (this._filters()['global'] && !globalMatch && globalFilterFieldsArray) {
                         let copyNodeForGlobal = { ...copyNode };
                         let filterField = undefined;
-                        let filterValue = this.filters['global'].value;
-                        let filterConstraint = (<any>this.filterService).filters[(<any>this.filters)['global'].matchMode];
+                        let filterValue = this._filters()['global']!.value;
+                        let filterConstraint = (<any>this.filterService).filters[(<any>this._filters())['global'].matchMode];
                         paramsWithoutNode = {
                             filterField,
                             filterValue,
@@ -2216,41 +2125,41 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
                     }
 
                     let matches = localMatch;
-                    if (this.filters['global']) {
+                    if (this._filters()['global']) {
                         matches = localMatch && globalMatch;
                     }
 
                     if (matches) {
-                        this.filteredNodes.push(copyNode);
+                        this.filteredNodes()!.push(copyNode);
                     }
 
-                    isValueChanged = isValueChanged || !localMatch || globalMatch || (localMatch && this.filteredNodes.length > 0) || (!globalMatch && this.filteredNodes.length === 0);
+                    isValueChanged = isValueChanged || !localMatch || globalMatch || (localMatch && this.filteredNodes()!.length > 0) || (!globalMatch && this.filteredNodes()!.length === 0);
                 }
 
                 if (!isValueChanged) {
-                    this.filteredNodes = null;
+                    this.filteredNodes.set(null);
                 }
 
-                if (this.paginator) {
-                    this.totalRecords = this.filteredNodes ? this.filteredNodes.length : this.value ? this.value.length : 0;
+                if (this.paginator()) {
+                    this._totalRecords.set(this.filteredNodes() ? this.filteredNodes()!.length : this.value() ? this.value()!.length : 0);
                 }
             }
             this.cd.markForCheck();
         }
 
-        this.first = 0;
+        this._first.set(0);
 
-        const filteredValue = this.filteredNodes || this.value;
+        const filteredValue = this.filteredNodes() || this.value();
 
         this.onFilter.emit({
-            filters: this.filters,
+            filters: this._filters(),
             filteredValue: filteredValue
         });
 
         this.tableService.onUIUpdate(filteredValue);
         this.updateSerializedValue();
 
-        if (this.scrollable) {
+        if (this.scrollable()) {
             this.resetScrollTop();
         }
     }
@@ -2279,7 +2188,7 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     isFilterMatched(node: TreeTableNode, filterOptions: TreeTableFilterOptions) {
         let { filterField, filterValue, filterConstraint, isStrictMode, globalFilterFieldsArray } = <any>filterOptions;
         let matched = false;
-        const isMatched = (field: string) => filterConstraint(resolveFieldData(node.data, field), filterValue, <string>this.filterLocale);
+        const isMatched = (field: string) => filterConstraint(resolveFieldData(node.data, field), filterValue, <string>this.filterLocale());
 
         matched = globalFilterFieldsArray?.length ? globalFilterFieldsArray.some((globalFilterField) => isMatched(globalFilterField.field || globalFilterField)) : isMatched(filterField);
 
@@ -2303,8 +2212,8 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
 
     hasFilter() {
         let empty = true;
-        for (let prop in this.filters) {
-            if (this.filters.hasOwnProperty(prop)) {
+        for (let prop in this._filters()) {
+            if (this._filters().hasOwnProperty(prop)) {
                 empty = false;
                 break;
             }
@@ -2317,71 +2226,72 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
      * @group Method
      */
     public reset() {
-        this._sortField = null;
-        this._sortOrder = 1;
-        this._multiSortMeta = null;
+        this._sortField.set(null);
+        this._sortOrder.set(1);
+        this._multiSortMeta.set(null);
         this.tableService.onSort(null);
 
-        this.filteredNodes = null;
-        this.filters = {};
+        this.filteredNodes.set(null);
+        this._filters.set({});
 
-        this.first = 0;
+        this._first.set(0);
 
-        if (this.lazy) {
+        if (this.lazy()) {
             this.onLazyLoad.emit(this.createLazyLoadMetadata());
         } else {
-            this.totalRecords = this._value ? this._value.length : 0;
+            this._totalRecords.set(this.value() ? this.value()!.length : 0);
         }
     }
 
     updateEditingCell(cell: any, data: any, field: string) {
-        this.editingCell = cell;
-        this.editingCellData = data;
-        this.editingCellField = field;
+        this.editingCell.set(cell);
+        this.editingCellData.set(data);
+        this.editingCellField.set(field);
         this.bindDocumentEditListener();
     }
 
     isEditingCellValid() {
-        return this.editingCell && find(this.editingCell, '.ng-invalid.ng-dirty').length === 0;
+        return this.editingCell() && find(this.editingCell()!, '.ng-invalid.ng-dirty').length === 0;
     }
 
     bindDocumentEditListener() {
-        if (!this.documentEditListener) {
-            this.documentEditListener = this.renderer.listen(this.document, 'click', (event) => {
-                if (this.editingCell && !this.editingCellClick && this.isEditingCellValid()) {
-                    !this.$unstyled() && removeClass(this.editingCell, 'p-cell-editing');
-                    this.editingCell = null;
-                    this.onEditComplete.emit({ field: this.editingCellField, data: this.editingCellData });
-                    this.editingCellField = null;
-                    this.editingCellData = null;
-                    this.unbindDocumentEditListener();
-                }
+        if (!this.documentEditListener()) {
+            this.documentEditListener.set(
+                this.renderer.listen(this.document, 'click', (event) => {
+                    if (this.editingCell() && !this.editingCellClick() && this.isEditingCellValid()) {
+                        !this.$unstyled() && removeClass(this.editingCell()!, 'p-cell-editing');
+                        this.editingCell.set(null);
+                        this.onEditComplete.emit({ field: this.editingCellField(), data: this.editingCellData() });
+                        this.editingCellField.set(null);
+                        this.editingCellData.set(null);
+                        this.unbindDocumentEditListener();
+                    }
 
-                this.editingCellClick = false;
-            });
+                    this.editingCellClick.set(false);
+                })
+            );
         }
     }
 
     unbindDocumentEditListener() {
-        if (this.documentEditListener) {
-            this.documentEditListener();
-            this.documentEditListener = null;
+        if (this.documentEditListener()) {
+            this.documentEditListener()?.();
+            this.documentEditListener.set(null);
         }
     }
 
     onDestroy() {
         this.unbindDocumentEditListener();
-        this.editingCell = null;
-        this.editingCellField = null;
-        this.editingCellData = null;
-        this.initialized = null;
+        this.editingCell.set(null);
+        this.editingCellField.set(null);
+        this.editingCellData.set(null);
     }
 
     get dataP() {
         return this.cn({
-            scrollable: this.scrollable,
-            'flex-scrollable': this.scrollable && this.scrollHeight === 'flex',
-            loading: this.loading,
+            scrollable: this.scrollable(),
+            'flex-scrollable': this.scrollable() && this.scrollHeight() === 'flex',
+            loading: this.loading(),
             empty: this.isEmpty()
         });
     }
@@ -2392,58 +2302,56 @@ export class TreeTable extends BaseComponent<TreeTablePassThrough> implements Bl
     selector: '[pTreeTableBody]',
     standalone: false,
     template: `
-        @for (serializedNode of serializedNodes || tt.serializedValue; track tt.rowTrackBy(rowIndex, serializedNode); let rowIndex = $index) {
+        @for (serializedNode of serializedNodes() || tt.serializedValue(); track tt.rowTrackBy()(rowIndex, serializedNode); let rowIndex = $index) {
             @if (serializedNode.visible) {
                 <ng-container
                     *ngTemplateOutlet="
-                        template;
+                        template();
                         context: {
                             $implicit: serializedNode,
                             node: serializedNode.node,
                             rowData: serializedNode.node.data,
-                            columns: columns
+                            columns: columns()
                         }
                     "
                 ></ng-container>
             }
         }
         @if (tt.isEmpty()) {
-            <ng-container *ngTemplateOutlet="tt.emptyMessageTemplate || tt._emptyMessageTemplate(); context: { $implicit: columns, frozen: frozen }"></ng-container>
+            <ng-container *ngTemplateOutlet="tt.emptyMessageTemplate() || tt._emptyMessageTemplate(); context: { $implicit: columns(), frozen: frozen() }"></ng-container>
         }
     `,
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[attr.data-p]': 'dataP'
+        '[attr.data-p]': 'dataP()'
     }
 })
 export class TTBody extends BaseComponent {
     tt = inject(TreeTable);
     treeTableService = inject(TreeTableService);
 
-    @Input('pTreeTableBody') columns: any[] | undefined;
+    columns = input<any[] | undefined>(undefined, { alias: 'pTreeTableBody' });
 
-    @Input('pTreeTableBodyTemplate') template: Nullable<TemplateRef<any>>;
+    template = input<Nullable<TemplateRef<any>>>(undefined, { alias: 'pTreeTableBodyTemplate' });
 
-    @Input({ transform: booleanAttribute }) frozen: boolean | undefined;
+    frozen = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    @Input() serializedNodes: any;
+    serializedNodes = input<any>(undefined);
 
-    @Input() scrollerOptions: any;
-
-    subscription: Subscription;
+    scrollerOptions = input<any>(undefined);
 
     constructor() {
         super();
-        this.subscription = this.tt.tableService.uiUpdateSource$.subscribe(() => {
-            if (this.tt.virtualScroll) {
+        this.tt.tableService.uiUpdateSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            if (this.tt.virtualScroll()) {
                 this.cd.detectChanges();
             }
         });
     }
 
     getScrollerOption(option: any, options?: any) {
-        if (this.tt.virtualScroll) {
-            options = options || this.scrollerOptions;
+        if (this.tt.virtualScroll()) {
+            options = options || this.scrollerOptions();
             return options ? options[option] : null;
         }
 
@@ -2455,18 +2363,12 @@ export class TTBody extends BaseComponent {
         return getItemOptions ? getItemOptions(rowIndex).index : rowIndex;
     }
 
-    onDestroy() {
-        if (this.subscription) {
-            this.subscription.unsubscribe();
-        }
-    }
-
-    get dataP() {
-        return this.cn({
-            hoverable: this.tt.rowHover || this.tt.selectionMode,
-            frozen: this.frozen
-        });
-    }
+    dataP = computed(() =>
+        this.cn({
+            hoverable: this.tt.rowHover() || this.tt.selectionMode(),
+            frozen: this.frozen()
+        })
+    );
 }
 
 @Component({
@@ -2476,88 +2378,91 @@ export class TTBody extends BaseComponent {
     template: `
         <div #scrollHeader [class]="cx('scrollableHeader')" [pBind]="ptm('scrollableHeader')">
             <div #scrollHeaderBox [class]="cx('scrollableHeaderBox')" [pBind]="ptm('scrollableHeaderBox')">
-                <table [class]="cn(cx('scrollableHeaderTable'), tt.tableStyleClass)" [pBind]="ptm('scrollableHeaderTable')" [ngStyle]="tt.tableStyle">
+                <table [class]="cn(cx('scrollableHeaderTable'), tt.tableStyleClass())" [pBind]="ptm('scrollableHeaderTable')" [ngStyle]="tt.tableStyle()">
                     <ng-container
-                        *ngTemplateOutlet="frozen ? tt.frozenColGroupTemplate || tt._frozenColGroupTemplate() || tt.colGroupTemplate || tt._colGroupTemplate() : tt.colGroupTemplate || tt._colGroupTemplate(); context: { $implicit: columns }"
+                        *ngTemplateOutlet="frozen() ? tt.frozenColGroupTemplate() || tt._frozenColGroupTemplate() || tt.colGroupTemplate() || tt._colGroupTemplate() : tt.colGroupTemplate() || tt._colGroupTemplate(); context: { $implicit: columns() }"
                     ></ng-container>
                     <thead role="rowgroup" [class]="cx('thead')" [pBind]="ptm('thead')">
                         <ng-container
-                            *ngTemplateOutlet="frozen ? tt.frozenHeaderTemplate || tt._frozenHeaderTemplate() || tt.headerTemplate || tt._headerTemplate() : tt.headerTemplate || tt._headerTemplate(); context: { $implicit: columns }"
+                            *ngTemplateOutlet="frozen() ? tt.frozenHeaderTemplate() || tt._frozenHeaderTemplate() || tt.headerTemplate() || tt._headerTemplate() : tt.headerTemplate() || tt._headerTemplate(); context: { $implicit: columns() }"
                         ></ng-container>
                     </thead>
                 </table>
             </div>
         </div>
 
-        @if (tt.virtualScroll) {
+        @if (tt.virtualScroll()) {
             <p-scroller
                 #scroller
-                [items]="tt.serializedValue"
+                [items]="tt.serializedValue()"
                 [styleClass]="cx('scrollableBody')"
-                [style]="{ height: tt.scrollHeight !== 'flex' ? tt.scrollHeight : undefined }"
-                [scrollHeight]="scrollHeight !== 'flex' ? undefined : '100%'"
-                [itemSize]="tt.virtualScrollItemSize || tt._virtualRowHeight"
-                [lazy]="tt.lazy"
+                [style]="{ height: tt.scrollHeight() !== 'flex' ? tt.scrollHeight() : undefined }"
+                [scrollHeight]="scrollHeight() !== 'flex' ? undefined : '100%'"
+                [itemSize]="tt.virtualScrollItemSize() || tt.virtualRowHeight()"
+                [lazy]="tt.lazy()"
                 (onLazyLoad)="tt.onLazyItemLoad($event)"
-                [options]="tt.virtualScrollOptions"
+                [options]="tt.virtualScrollOptions()"
                 [pt]="ptm('virtualScroller')"
             >
                 <ng-template #content let-items let-scrollerOptions="options">
                     <ng-container *ngTemplateOutlet="buildInItems; context: { $implicit: items, options: scrollerOptions }"></ng-container>
                 </ng-template>
-                @if (tt.loaderTemplate || tt._loaderTemplate()) {
+                @if (tt.loaderTemplate() || tt._loaderTemplate()) {
                     <ng-template #loader let-scrollerOptions="options">
-                        <ng-container *ngTemplateOutlet="tt.loaderTemplate || tt._loaderTemplate(); context: { options: scrollerOptions }"></ng-container>
+                        <ng-container *ngTemplateOutlet="tt.loaderTemplate() || tt._loaderTemplate(); context: { options: scrollerOptions }"></ng-container>
                     </ng-template>
                 }
             </p-scroller>
         }
-        @if (!tt.virtualScroll) {
+        @if (!tt.virtualScroll()) {
             <div
                 #scrollBody
                 [class]="cx('scrollableBody')"
                 [pBind]="ptm('scrollableBody')"
                 [ngStyle]="{
-                    'max-height': tt.scrollHeight !== 'flex' ? scrollHeight : undefined,
-                    'overflow-y': !frozen && tt.scrollHeight ? 'scroll' : undefined
+                    'max-height': tt.scrollHeight() !== 'flex' ? scrollHeight() : undefined,
+                    'overflow-y': !frozen() && tt.scrollHeight() ? 'scroll' : undefined
                 }"
             >
-                <ng-container *ngTemplateOutlet="buildInItems; context: { $implicit: serializedValue, options: {} }"></ng-container>
+                <ng-container *ngTemplateOutlet="buildInItems; context: { $implicit: tt.serializedValue(), options: {} }"></ng-container>
             </div>
         }
 
         <ng-template #buildInItems let-items let-scrollerOptions="options">
-            <table role="treegrid" #scrollTable [pBind]="ptm('table')" [class]="tt.tableStyleClass" [ngClass]="scrollerOptions.contentStyleClass" [ngStyle]="tt.tableStyle" [style]="scrollerOptions.contentStyle">
+            <table role="treegrid" #scrollTable [pBind]="ptm('table')" [class]="tt.tableStyleClass()" [ngClass]="scrollerOptions.contentStyleClass" [ngStyle]="tt.tableStyle()" [style]="scrollerOptions.contentStyle">
                 <ng-container
-                    *ngTemplateOutlet="frozen ? tt.frozenColGroupTemplate || tt._frozenColGroupTemplate() || tt.colGroupTemplate || tt._colGroupTemplate() : tt.colGroupTemplate || tt._colGroupTemplate(); context: { $implicit: columns }"
+                    *ngTemplateOutlet="frozen() ? tt.frozenColGroupTemplate() || tt._frozenColGroupTemplate() || tt.colGroupTemplate() || tt._colGroupTemplate() : tt.colGroupTemplate() || tt._colGroupTemplate(); context: { $implicit: columns() }"
                 ></ng-container>
                 <tbody
                     [pBind]="ptm('tbody')"
                     role="rowgroup"
                     [class]="cx('tbody')"
                     [pBind]="ptm('tbody')"
-                    [pTreeTableBody]="columns"
+                    [pTreeTableBody]="columns()"
                     [unstyled]="unstyled()"
-                    [pTreeTableBodyTemplate]="frozen ? tt.frozenBodyTemplate || tt._frozenBodyTemplate() || tt.bodyTemplate || tt._bodyTemplate() : tt.bodyTemplate || tt._bodyTemplate()"
+                    [pTreeTableBodyTemplate]="frozen() ? tt.frozenBodyTemplate() || tt._frozenBodyTemplate() || tt.bodyTemplate() || tt._bodyTemplate() : tt.bodyTemplate() || tt._bodyTemplate()"
                     [serializedNodes]="items"
-                    [frozen]="frozen"
+                    [frozen]="frozen()"
                 ></tbody>
             </table>
-            @if (frozen) {
+            @if (frozen()) {
                 <div #scrollableAligner [style.background-color]="'transparent'"></div>
             }
         </ng-template>
 
-        @if (tt.footerTemplate || tt._footerTemplate()) {
+        @if (tt.footerTemplate() || tt._footerTemplate()) {
             <div #scrollFooter [class]="cx('scrollableFooter')" [pBind]="ptm('scrollableFooter')">
                 <div #scrollFooterBox [class]="cx('scrollableFooterBox')" [pBind]="ptm('scrollableFooterBox')">
-                    <table [class]="cx('scrollableFooterTable')" [ngClass]="tt.tableStyleClass" [ngStyle]="tt.tableStyle" [pBind]="ptm('scrollableFooterTable')">
+                    <table [class]="cx('scrollableFooterTable')" [ngClass]="tt.tableStyleClass()" [ngStyle]="tt.tableStyle()" [pBind]="ptm('scrollableFooterTable')">
                         <ng-container
-                            *ngTemplateOutlet="frozen ? tt.frozenColGroupTemplate || tt._frozenColGroupTemplate() || tt.colGroupTemplate || tt._colGroupTemplate() : tt.colGroupTemplate || tt._colGroupTemplate(); context: { $implicit: columns }"
+                            *ngTemplateOutlet="
+                                frozen() ? tt.frozenColGroupTemplate() || tt._frozenColGroupTemplate() || tt.colGroupTemplate() || tt._colGroupTemplate() : tt.colGroupTemplate() || tt._colGroupTemplate();
+                                context: { $implicit: columns() }
+                            "
                         ></ng-container>
                         <tfoot role="rowgroup" [class]="cx('tfoot')" [pBind]="ptm('tfoot')">
                             <ng-container
-                                *ngTemplateOutlet="frozen ? tt.frozenFooterTemplate || tt._frozenFooterTemplate() || tt.footerTemplate || tt._footerTemplate() : tt.footerTemplate || tt._footerTemplate(); context: { $implicit: columns }"
+                                *ngTemplateOutlet="frozen() ? tt.frozenFooterTemplate() || tt._frozenFooterTemplate() || tt.footerTemplate() || tt._footerTemplate() : tt.footerTemplate() || tt._footerTemplate(); context: { $implicit: columns() }"
                             ></ng-container>
                         </tfoot>
                     </table>
@@ -2574,9 +2479,9 @@ export class TTScrollableView extends BaseComponent {
 
     hostName = 'TreeTable';
 
-    @Input('ttScrollableView') columns: any[] | undefined;
+    columns = input<any[] | undefined>(undefined, { alias: 'ttScrollableView' });
 
-    @Input({ transform: booleanAttribute }) frozen: boolean | undefined;
+    frozen = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     readonly scrollHeaderViewChild = viewChild.required<ElementRef>('scrollHeader');
 
@@ -2592,46 +2497,46 @@ export class TTScrollableView extends BaseComponent {
 
     readonly scroller = viewChild<Nullable<Scroller>>('scroller');
 
-    headerScrollListener: VoidListener;
+    headerScrollListener = signal<VoidListener>(null);
 
-    bodyScrollListener: VoidListener;
+    bodyScrollListener = signal<VoidListener>(null);
 
-    footerScrollListener: VoidListener;
+    footerScrollListener = signal<VoidListener>(null);
 
-    frozenSiblingBody: Nullable<Element>;
+    frozenSiblingBody = signal<Nullable<Element>>(undefined);
 
-    totalRecordsSubscription: Nullable<Subscription>;
-
-    _scrollHeight: string | undefined | null;
-
-    preventBodyScrollPropagation: boolean | undefined;
+    preventBodyScrollPropagation = signal<boolean | undefined>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
-    @Input() get scrollHeight(): string | undefined | null {
-        return this._scrollHeight;
-    }
-    set scrollHeight(val: string | undefined | null) {
-        this._scrollHeight = val;
-        if (val != null && (val.includes('%') || val.includes('calc'))) {
-            console.log('Percentage scroll height calculation is removed in favor of the more performant CSS based flex mode, use scrollHeight="flex" instead.');
-        }
+    scrollHeight = input<string | undefined | null>(undefined);
+
+    constructor() {
+        super();
+
+        effect(() => {
+            const val = this.scrollHeight();
+
+            if (val != null && (val.includes('%') || val.includes('calc'))) {
+                console.log('Percentage scroll height calculation is removed in favor of the more performant CSS based flex mode, use scrollHeight="flex" instead.');
+            }
+        });
     }
 
     onAfterViewInit() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.frozen) {
-                if (this.tt.frozenColumns || this.tt.frozenBodyTemplate || this.tt._frozenBodyTemplate()) {
+            if (!this.frozen()) {
+                if (this.tt.frozenColumns() || this.tt.frozenBodyTemplate() || this.tt._frozenBodyTemplate()) {
                     addClass(this.el.nativeElement, 'p-treetable-unfrozen-view');
                 }
 
                 let frozenView = this.el.nativeElement.previousElementSibling;
                 if (frozenView) {
-                    if (this.tt.virtualScroll) this.frozenSiblingBody = findSingle(frozenView, '[data-pc-name="virtualscroller"]');
-                    else this.frozenSiblingBody = findSingle(frozenView, '[data-pc-section="scrollablebody"]');
+                    if (this.tt.virtualScroll()) this.frozenSiblingBody.set(findSingle(frozenView, '[data-pc-name="virtualscroller"]'));
+                    else this.frozenSiblingBody.set(findSingle(frozenView, '[data-pc-section="scrollablebody"]'));
                 }
 
-                if (this.scrollHeight) {
+                if (this.scrollHeight()) {
                     let scrollBarWidth = calculateScrollbarWidth();
                     this.scrollHeaderBoxViewChild().nativeElement.style.paddingRight = scrollBarWidth + 'px';
 
@@ -2654,18 +2559,18 @@ export class TTScrollableView extends BaseComponent {
     bindEvents() {
         if (isPlatformBrowser(this.platformId)) {
             this.zone.runOutsideAngular(() => {
-                this.headerScrollListener = this.renderer.listen(this.scrollHeaderBoxViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this));
+                this.headerScrollListener.set(this.renderer.listen(this.scrollHeaderBoxViewChild().nativeElement, 'scroll', this.onHeaderScroll.bind(this)));
 
                 const scrollFooterViewChild = this.scrollFooterViewChild();
                 if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
-                    this.footerScrollListener = this.renderer.listen(scrollFooterViewChild.nativeElement, 'scroll', this.onFooterScroll.bind(this));
+                    this.footerScrollListener.set(this.renderer.listen(scrollFooterViewChild.nativeElement, 'scroll', this.onFooterScroll.bind(this)));
                 }
 
-                if (!this.frozen) {
-                    if (this.tt.virtualScroll) {
-                        this.bodyScrollListener = this.renderer.listen((this.scroller()?.getElementRef() as ElementRef).nativeElement, 'scroll', this.onBodyScroll.bind(this));
+                if (!this.frozen()) {
+                    if (this.tt.virtualScroll()) {
+                        this.bodyScrollListener.set(this.renderer.listen((this.scroller()?.getElementRef() as ElementRef).nativeElement, 'scroll', this.onBodyScroll.bind(this)));
                     } else {
-                        this.bodyScrollListener = this.renderer.listen(this.scrollBodyViewChild()?.nativeElement, 'scroll', this.onBodyScroll.bind(this));
+                        this.bodyScrollListener.set(this.renderer.listen(this.scrollBodyViewChild()?.nativeElement, 'scroll', this.onBodyScroll.bind(this)));
                     }
                 }
             });
@@ -2674,32 +2579,32 @@ export class TTScrollableView extends BaseComponent {
 
     unbindEvents() {
         if (isPlatformBrowser(this.platformId)) {
-            if (this.headerScrollListener) {
-                this.headerScrollListener();
-                this.headerScrollListener = null;
+            if (this.headerScrollListener()) {
+                this.headerScrollListener()?.();
+                this.headerScrollListener.set(null);
             }
 
             const scrollFooterViewChild = this.scrollFooterViewChild();
             if (scrollFooterViewChild && scrollFooterViewChild.nativeElement) {
-                if (this.footerScrollListener) {
-                    this.footerScrollListener();
-                    this.footerScrollListener = null;
+                if (this.footerScrollListener()) {
+                    this.footerScrollListener()?.();
+                    this.footerScrollListener.set(null);
                 }
             }
 
             const scrollBodyViewChild = this.scrollBodyViewChild();
             if (scrollBodyViewChild && scrollBodyViewChild.nativeElement) {
-                if (this.bodyScrollListener) {
-                    this.bodyScrollListener();
-                    this.bodyScrollListener = null;
+                if (this.bodyScrollListener()) {
+                    this.bodyScrollListener()?.();
+                    this.bodyScrollListener.set(null);
                 }
             }
 
             const scroller = this.scroller();
             if (scroller && scroller.getElementRef()) {
-                if (this.bodyScrollListener) {
-                    this.bodyScrollListener();
-                    this.bodyScrollListener = null;
+                if (this.bodyScrollListener()) {
+                    this.bodyScrollListener()?.();
+                    this.bodyScrollListener.set(null);
                 }
             }
         }
@@ -2715,7 +2620,7 @@ export class TTScrollableView extends BaseComponent {
             scrollFooterViewChild.nativeElement.scrollLeft = scrollLeft;
         }
 
-        this.preventBodyScrollPropagation = true;
+        this.preventBodyScrollPropagation.set(true);
     }
 
     onFooterScroll() {
@@ -2724,12 +2629,12 @@ export class TTScrollableView extends BaseComponent {
 
         this.scrollHeaderViewChild().nativeElement.scrollLeft = scrollLeft;
 
-        this.preventBodyScrollPropagation = true;
+        this.preventBodyScrollPropagation.set(true);
     }
 
     onBodyScroll(event: any) {
-        if (this.preventBodyScrollPropagation) {
-            this.preventBodyScrollPropagation = false;
+        if (this.preventBodyScrollPropagation()) {
+            this.preventBodyScrollPropagation.set(false);
             return;
         }
 
@@ -2740,8 +2645,8 @@ export class TTScrollableView extends BaseComponent {
             (this.scrollFooterBoxViewChild() as ElementRef).nativeElement.style.marginLeft = -1 * event.target.scrollLeft + 'px';
         }
 
-        if (this.frozenSiblingBody) {
-            this.frozenSiblingBody.scrollTop = event.target.scrollTop;
+        if (this.frozenSiblingBody()) {
+            this.frozenSiblingBody()!.scrollTop = event.target.scrollTop;
         }
     }
 
@@ -2770,7 +2675,7 @@ export class TTScrollableView extends BaseComponent {
     onDestroy() {
         this.unbindEvents();
 
-        this.frozenSiblingBody = null;
+        this.frozenSiblingBody.set(null);
     }
 }
 
@@ -2781,7 +2686,9 @@ export class TTScrollableView extends BaseComponent {
         '[class]': 'cx("sortableColumn")',
         '[tabindex]': 'isEnabled() ? "0" : null',
         role: 'columnheader',
-        '[attr.aria-sort]': 'ariaSorted'
+        '[attr.aria-sort]': 'ariaSorted()',
+        '(click)': 'onClick($event)',
+        '(keydown.enter)': 'onEnterKey($event)'
     },
     providers: [TreeTableStyle],
     hostDirectives: [Bind]
@@ -2793,30 +2700,29 @@ export class TTSortableColumn extends BaseComponent {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('sortableColumn', { context: { sorted: this.sorted } }));
-    }
+    field = input<string | undefined>(undefined, { alias: 'ttSortableColumn' });
 
-    @Input('ttSortableColumn') field: string | undefined;
+    ttSortableColumnDisabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    @Input({ transform: booleanAttribute }) ttSortableColumnDisabled: boolean | undefined;
-
-    sorted: boolean | undefined;
-
-    subscription: Subscription | undefined;
+    sorted = signal<boolean | undefined>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
-    get ariaSorted() {
-        if (this.sorted && this.tt.sortOrder < 0) return 'descending';
-        else if (this.sorted && this.tt.sortOrder > 0) return 'ascending';
+    ariaSorted = computed(() => {
+        if (this.sorted() && this.tt._sortOrder() < 0) return 'descending';
+        else if (this.sorted() && this.tt._sortOrder() > 0) return 'ascending';
         else return 'none';
-    }
+    });
 
     constructor() {
         super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('sortableColumn', { context: { sorted: this.sorted() } }));
+        });
+
         if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.sortSource$.subscribe((sortMeta) => {
+            this.tt.tableService.sortSource$.pipe(takeUntilDestroyed()).subscribe((sortMeta) => {
                 this.updateSortState();
             });
         }
@@ -2829,35 +2735,27 @@ export class TTSortableColumn extends BaseComponent {
     }
 
     updateSortState() {
-        this.sorted = this.tt.isSorted(<string>this.field) as boolean;
+        this.sorted.set(this.tt.isSorted(<string>this.field()) as boolean);
     }
 
-    @HostListener('click', ['$event'])
     onClick(event: MouseEvent) {
         if (this.isEnabled()) {
             this.updateSortState();
             this.tt.sort({
                 originalEvent: event,
-                field: this.field
+                field: this.field()
             });
 
             clearSelection();
         }
     }
 
-    @HostListener('keydown.enter', ['$event'])
     onEnterKey(event: MouseEvent) {
         this.onClick(event);
     }
 
     isEnabled() {
-        return this.ttSortableColumnDisabled !== true;
-    }
-
-    onDestroy() {
-        if (this.subscription) {
-            this.subscription.unsubscribe();
-        }
+        return this.ttSortableColumnDisabled() !== true;
     }
 }
 
@@ -2865,20 +2763,20 @@ export class TTSortableColumn extends BaseComponent {
     selector: 'p-treeTableSortIcon, p-treetable-sort-icon, p-tree-table-sort-icon',
     standalone: false,
     template: `
-        @if (!tt.sortIconTemplate && !tt._sortIconTemplate()) {
-            @if (sortOrder === 0) {
+        @if (!tt.sortIconTemplate() && !tt._sortIconTemplate()) {
+            @if (sortOrder() === 0) {
                 <svg data-p-icon="sort-alt" [class]="cx('sortableColumnIcon')" [pBind]="ptm('sortableColumnIcon')" />
             }
-            @if (sortOrder === 1) {
+            @if (sortOrder() === 1) {
                 <svg data-p-icon="sort-amount-up-alt" [class]="cx('sortableColumnIcon')" [pBind]="ptm('sortableColumnIcon')" />
             }
-            @if (sortOrder === -1) {
+            @if (sortOrder() === -1) {
                 <svg data-p-icon="sort-amount-down" [class]="cx('sortableColumnIcon')" [pBind]="ptm('sortableColumnIcon')" />
             }
         }
-        @if (tt.sortIconTemplate || tt._sortIconTemplate()) {
+        @if (tt.sortIconTemplate() || tt._sortIconTemplate()) {
             <span [class]="cx('sortableColumnIcon')" [pBind]="ptm('sortableColumnIcon')">
-                <ng-template *ngTemplateOutlet="tt.sortIconTemplate || tt._sortIconTemplate(); context: { $implicit: sortOrder }"></ng-template>
+                <ng-template *ngTemplateOutlet="tt.sortIconTemplate() || tt._sortIconTemplate(); context: { $implicit: sortOrder() }"></ng-template>
             </span>
         }
         @if (isMultiSorted()) {
@@ -2895,21 +2793,19 @@ export class TTSortIcon extends BaseComponent {
 
     hostName = 'TreeTable';
 
-    @Input() field: string | undefined;
+    field = input<string | undefined>(undefined);
 
-    @Input() ariaLabelDesc: string | undefined;
+    ariaLabelDesc = input<string | undefined>(undefined);
 
-    @Input() ariaLabelAsc: string | undefined;
+    ariaLabelAsc = input<string | undefined>(undefined);
 
-    subscription: Subscription | undefined;
-
-    sortOrder: number | undefined;
+    sortOrder = signal<number | undefined>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
     constructor() {
         super();
-        this.subscription = this.tt.tableService.sortSource$.subscribe((sortMeta) => {
+        this.tt.tableService.sortSource$.pipe(takeUntilDestroyed()).subscribe((sortMeta) => {
             this.updateSortState();
             this.cd.markForCheck();
         });
@@ -2924,13 +2820,13 @@ export class TTSortIcon extends BaseComponent {
     }
 
     getMultiSortMetaIndex() {
-        let multiSortMeta = this.tt._multiSortMeta;
+        let multiSortMeta = this.tt._multiSortMeta();
         let index = -1;
 
-        if (multiSortMeta && this.tt.sortMode === 'multiple' && multiSortMeta.length > 1) {
+        if (multiSortMeta && this.tt.sortMode() === 'multiple' && multiSortMeta.length > 1) {
             for (let i = 0; i < multiSortMeta.length; i++) {
                 let meta = multiSortMeta[i];
-                if (meta.field === this.field || meta.field === this.field) {
+                if (meta.field === this.field() || meta.field === this.field()) {
                     index = i;
                     break;
                 }
@@ -2941,11 +2837,11 @@ export class TTSortIcon extends BaseComponent {
     }
 
     updateSortState() {
-        if (this.tt.sortMode === 'single') {
-            this.sortOrder = this.tt.isSorted(<string>this.field) ? this.tt.sortOrder : 0;
-        } else if (this.tt.sortMode === 'multiple') {
-            let sortMeta = this.tt.getSortMeta(<string>this.field);
-            this.sortOrder = sortMeta ? sortMeta.order : 0;
+        if (this.tt.sortMode() === 'single') {
+            this.sortOrder.set(this.tt.isSorted(<string>this.field()) ? this.tt._sortOrder() : 0);
+        } else if (this.tt.sortMode() === 'multiple') {
+            let sortMeta = this.tt.getSortMeta(<string>this.field());
+            this.sortOrder.set(sortMeta ? sortMeta.order : 0);
         }
     }
 
@@ -2954,13 +2850,7 @@ export class TTSortIcon extends BaseComponent {
     }
 
     isMultiSorted() {
-        return this.tt.sortMode === 'multiple' && this.getMultiSortMetaIndex() > -1;
-    }
-
-    onDestroy() {
-        if (this.subscription) {
-            this.subscription.unsubscribe();
-        }
+        return this.tt.sortMode() === 'multiple' && this.getMultiSortMetaIndex() > -1;
     }
 }
 
@@ -2974,27 +2864,27 @@ export class TTResizableColumn extends BaseComponent {
 
     hostName = 'TreeTable';
 
-    @Input({ transform: booleanAttribute }) ttResizableColumnDisabled: boolean | undefined;
+    ttResizableColumnDisabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    resizer: HTMLSpanElement | undefined;
+    resizer = signal<HTMLSpanElement | undefined>(undefined);
 
-    resizerMouseDownListener: VoidListener;
+    resizerMouseDownListener = signal<VoidListener>(null);
 
-    documentMouseMoveListener: VoidListener;
+    documentMouseMoveListener = signal<VoidListener>(null);
 
-    documentMouseUpListener: VoidListener;
+    documentMouseUpListener = signal<VoidListener>(null);
 
     onAfterViewInit() {
         if (isPlatformBrowser(this.platformId)) {
             if (this.isEnabled()) {
                 addClass(this.el.nativeElement, 'p-resizable-column');
-                this.resizer = this.renderer.createElement('span');
-                !this.$unstyled() && this.renderer.addClass(this.resizer, 'p-column-resizer');
-                (this.resizer as HTMLElement).setAttribute('data-pc-section', 'columnresizer');
-                this.renderer.appendChild(this.el.nativeElement, this.resizer);
+                this.resizer.set(this.renderer.createElement('span'));
+                !this.$unstyled() && this.renderer.addClass(this.resizer(), 'p-column-resizer');
+                (this.resizer() as HTMLElement).setAttribute('data-pc-section', 'columnresizer');
+                this.renderer.appendChild(this.el.nativeElement, this.resizer());
 
                 this.zone.runOutsideAngular(() => {
-                    this.resizerMouseDownListener = this.renderer.listen(this.resizer, 'mousedown', this.onMouseDown.bind(this));
+                    this.resizerMouseDownListener.set(this.renderer.listen(this.resizer(), 'mousedown', this.onMouseDown.bind(this)));
                 });
             }
         }
@@ -3002,20 +2892,20 @@ export class TTResizableColumn extends BaseComponent {
 
     bindDocumentEvents() {
         this.zone.runOutsideAngular(() => {
-            this.documentMouseMoveListener = this.renderer.listen(this.document, 'mousemove', this.onDocumentMouseMove.bind(this));
-            this.documentMouseUpListener = this.renderer.listen(this.document, 'mouseup', this.onDocumentMouseUp.bind(this));
+            this.documentMouseMoveListener.set(this.renderer.listen(this.document, 'mousemove', this.onDocumentMouseMove.bind(this)));
+            this.documentMouseUpListener.set(this.renderer.listen(this.document, 'mouseup', this.onDocumentMouseUp.bind(this)));
         });
     }
 
     unbindDocumentEvents() {
-        if (this.documentMouseMoveListener) {
-            this.documentMouseMoveListener();
-            this.documentMouseMoveListener = null;
+        if (this.documentMouseMoveListener()) {
+            this.documentMouseMoveListener()?.();
+            this.documentMouseMoveListener.set(null);
         }
 
-        if (this.documentMouseUpListener) {
-            this.documentMouseUpListener();
-            this.documentMouseUpListener = null;
+        if (this.documentMouseUpListener()) {
+            this.documentMouseUpListener()?.();
+            this.documentMouseUpListener.set(null);
         }
     }
 
@@ -3034,13 +2924,13 @@ export class TTResizableColumn extends BaseComponent {
     }
 
     isEnabled() {
-        return this.ttResizableColumnDisabled !== true;
+        return this.ttResizableColumnDisabled() !== true;
     }
 
     onDestroy() {
-        if (this.resizerMouseDownListener) {
-            this.resizerMouseDownListener();
-            this.resizerMouseDownListener = null;
+        if (this.resizerMouseDownListener()) {
+            this.resizerMouseDownListener()?.();
+            this.resizerMouseDownListener.set(null);
         }
 
         this.unbindDocumentEvents();
@@ -3049,7 +2939,10 @@ export class TTResizableColumn extends BaseComponent {
 
 @Directive({
     selector: '[ttReorderableColumn]',
-    standalone: false
+    standalone: false,
+    host: {
+        '(drop)': 'onDrop($event)'
+    }
 })
 export class TTReorderableColumn extends BaseComponent {
     tt = inject(TreeTable);
@@ -3057,17 +2950,17 @@ export class TTReorderableColumn extends BaseComponent {
 
     hostName = 'TreeTable';
 
-    @Input({ transform: booleanAttribute }) ttReorderableColumnDisabled: boolean | undefined;
+    ttReorderableColumnDisabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    dragStartListener: VoidListener;
+    dragStartListener = signal<VoidListener>(null);
 
-    dragOverListener: VoidListener;
+    dragOverListener = signal<VoidListener>(null);
 
-    dragEnterListener: VoidListener;
+    dragEnterListener = signal<VoidListener>(null);
 
-    dragLeaveListener: VoidListener;
+    dragLeaveListener = signal<VoidListener>(null);
 
-    mouseDownListener: VoidListener;
+    mouseDownListener = signal<VoidListener>(null);
 
     onAfterViewInit() {
         if (this.isEnabled()) {
@@ -3078,35 +2971,40 @@ export class TTReorderableColumn extends BaseComponent {
     bindEvents() {
         if (isPlatformBrowser(this.platformId)) {
             this.zone.runOutsideAngular(() => {
-                this.mouseDownListener = this.renderer.listen(this.el.nativeElement, 'mousedown', this.onMouseDown.bind(this));
-                this.dragStartListener = this.renderer.listen(this.el.nativeElement, 'dragstart', this.onDragStart.bind(this));
-                this.dragOverListener = this.renderer.listen(this.el.nativeElement, 'dragover', this.onDragEnter.bind(this));
-                this.dragEnterListener = this.renderer.listen(this.el.nativeElement, 'dragenter', this.onDragEnter.bind(this));
-                this.dragLeaveListener = this.renderer.listen(this.el.nativeElement, 'dragleave', this.onDragLeave.bind(this));
+                this.mouseDownListener.set(this.renderer.listen(this.el.nativeElement, 'mousedown', this.onMouseDown.bind(this)));
+                this.dragStartListener.set(this.renderer.listen(this.el.nativeElement, 'dragstart', this.onDragStart.bind(this)));
+                this.dragOverListener.set(this.renderer.listen(this.el.nativeElement, 'dragover', this.onDragEnter.bind(this)));
+                this.dragEnterListener.set(this.renderer.listen(this.el.nativeElement, 'dragenter', this.onDragEnter.bind(this)));
+                this.dragLeaveListener.set(this.renderer.listen(this.el.nativeElement, 'dragleave', this.onDragLeave.bind(this)));
             });
         }
     }
 
     unbindEvents() {
         if (isPlatformBrowser(this.platformId)) {
-            if (this.mouseDownListener) {
-                this.mouseDownListener();
-                this.mouseDownListener = null;
+            if (this.mouseDownListener()) {
+                this.mouseDownListener()?.();
+                this.mouseDownListener.set(null);
             }
 
-            if (this.dragOverListener) {
-                this.dragOverListener();
-                this.dragOverListener = null;
+            if (this.dragStartListener()) {
+                this.dragStartListener()?.();
+                this.dragStartListener.set(null);
             }
 
-            if (this.dragEnterListener) {
-                this.dragEnterListener();
-                this.dragEnterListener = null;
+            if (this.dragOverListener()) {
+                this.dragOverListener()?.();
+                this.dragOverListener.set(null);
             }
 
-            if (this.dragLeaveListener) {
-                this.dragLeaveListener();
-                this.dragLeaveListener = null;
+            if (this.dragEnterListener()) {
+                this.dragEnterListener()?.();
+                this.dragEnterListener.set(null);
+            }
+
+            if (this.dragLeaveListener()) {
+                this.dragLeaveListener()?.();
+                this.dragLeaveListener.set(null);
             }
         }
     }
@@ -3132,7 +3030,6 @@ export class TTReorderableColumn extends BaseComponent {
         this.tt.onColumnDragLeave(event);
     }
 
-    @HostListener('drop', ['$event'])
     onDrop(event: DragEvent) {
         if (this.isEnabled()) {
             this.tt.onColumnDrop(event, this.el.nativeElement);
@@ -3140,7 +3037,7 @@ export class TTReorderableColumn extends BaseComponent {
     }
 
     isEnabled() {
-        return this.ttReorderableColumnDisabled !== true;
+        return this.ttReorderableColumnDisabled() !== true;
     }
 
     onDestroy() {
@@ -3153,7 +3050,10 @@ export class TTReorderableColumn extends BaseComponent {
     standalone: false,
     host: {
         '[class]': 'cx("row")',
-        '[attr.aria-selected]': 'selected'
+        '[attr.aria-selected]': 'selected()',
+        '(click)': 'onClick($event)',
+        '(keydown)': 'onKeyDown($event)',
+        '(touchend)': 'onTouchEnd($event)'
     },
     providers: [TreeTableStyle]
 })
@@ -3161,42 +3061,38 @@ export class TTSelectableRow extends BaseComponent {
     tt = inject(TreeTable);
     tableService = inject(TreeTableService);
 
-    @Input('ttSelectableRow') rowNode: any;
+    rowNode = input<any>(undefined, { alias: 'ttSelectableRow' });
 
-    @Input({ transform: booleanAttribute }) ttSelectableRowDisabled: boolean | undefined;
+    ttSelectableRowDisabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    selected: boolean | undefined;
-
-    subscription: Subscription | undefined;
+    selected = signal<boolean | undefined>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
     constructor() {
         super();
         if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
-                this.selected = this.tt.isSelected(this.rowNode.node);
+            this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+                this.selected.set(this.tt.isSelected(this.rowNode().node));
             });
         }
     }
 
     onInit() {
         if (this.isEnabled()) {
-            this.selected = this.tt.isSelected(this.rowNode.node);
+            this.selected.set(this.tt.isSelected(this.rowNode().node));
         }
     }
 
-    @HostListener('click', ['$event'])
     onClick(event: Event) {
         if (this.isEnabled()) {
             this.tt.handleRowClick({
                 originalEvent: event,
-                rowNode: this.rowNode
+                rowNode: this.rowNode()
             });
         }
     }
 
-    @HostListener('keydown', ['$event'])
     onKeyDown(event: KeyboardEvent) {
         switch (event.code) {
             case 'Enter':
@@ -3209,7 +3105,6 @@ export class TTSelectableRow extends BaseComponent {
         }
     }
 
-    @HostListener('touchend', ['$event'])
     onTouchEnd(event: Event) {
         if (this.isEnabled()) {
             this.tt.handleRowTouchEnd(event);
@@ -3217,10 +3112,10 @@ export class TTSelectableRow extends BaseComponent {
     }
 
     onEnterKey(event) {
-        if (this.tt.selectionMode === 'checkbox') {
+        if (this.tt.selectionMode() === 'checkbox') {
             this.tt.toggleNodeWithCheckbox({
                 originalEvent: event,
-                rowNode: this.rowNode
+                rowNode: this.rowNode()
             });
         } else {
             this.onClick(event);
@@ -3229,13 +3124,7 @@ export class TTSelectableRow extends BaseComponent {
     }
 
     isEnabled() {
-        return this.ttSelectableRowDisabled !== true;
-    }
-
-    onDestroy() {
-        if (this.subscription) {
-            this.subscription.unsubscribe();
-        }
+        return this.ttSelectableRowDisabled() !== true;
     }
 }
 
@@ -3243,7 +3132,8 @@ export class TTSelectableRow extends BaseComponent {
     selector: '[ttSelectableRowDblClick]',
     standalone: false,
     host: {
-        '[class]': 'cx("row")'
+        '[class]': 'cx("row")',
+        '(dblclick)': 'onClick($event)'
     },
     providers: [TreeTableStyle]
 })
@@ -3251,49 +3141,40 @@ export class TTSelectableRowDblClick extends BaseComponent {
     tt = inject(TreeTable);
     tableService = inject(TreeTableService);
 
-    @Input('ttSelectableRowDblClick') rowNode: any;
+    rowNode = input<any>(undefined, { alias: 'ttSelectableRowDblClick' });
 
-    @Input({ transform: booleanAttribute }) ttSelectableRowDisabled: boolean | undefined;
+    ttSelectableRowDisabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    selected: boolean | undefined;
-
-    subscription: Subscription | undefined;
+    selected = signal<boolean | undefined>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
     constructor() {
         super();
         if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
-                this.selected = this.tt.isSelected(this.rowNode.node);
+            this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+                this.selected.set(this.tt.isSelected(this.rowNode().node));
             });
         }
     }
 
     onInit() {
         if (this.isEnabled()) {
-            this.selected = this.tt.isSelected(this.rowNode.node);
+            this.selected.set(this.tt.isSelected(this.rowNode().node));
         }
     }
 
-    @HostListener('dblclick', ['$event'])
     onClick(event: Event) {
         if (this.isEnabled()) {
             this.tt.handleRowClick({
                 originalEvent: event,
-                rowNode: this.rowNode
+                rowNode: this.rowNode()
             });
         }
     }
 
     isEnabled() {
-        return this.ttSelectableRowDisabled !== true;
-    }
-
-    onDestroy() {
-        if (this.subscription) {
-            this.subscription.unsubscribe();
-        }
+        return this.ttSelectableRowDisabled() !== true;
     }
 }
 
@@ -3302,7 +3183,8 @@ export class TTSelectableRowDblClick extends BaseComponent {
     standalone: false,
     host: {
         '[class]': 'cx("contextMenuRow")',
-        '[tabindex]': 'isEnabled() ? 0 : undefined'
+        '[tabindex]': 'isEnabled() ? 0 : undefined',
+        '(contextmenu)': 'onContextMenu($event)'
     },
     providers: [TreeTableStyle]
 })
@@ -3310,31 +3192,28 @@ export class TTContextMenuRow extends BaseComponent {
     tt = inject(TreeTable);
     tableService = inject(TreeTableService);
 
-    @Input('ttContextMenuRow') rowNode: any | undefined;
+    rowNode = input<any | undefined>(undefined, { alias: 'ttContextMenuRow' });
 
-    @Input({ transform: booleanAttribute }) ttContextMenuRowDisabled: boolean | undefined;
+    ttContextMenuRowDisabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    selected: boolean | undefined;
-
-    subscription: Subscription | undefined;
+    selected = signal<boolean | undefined>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
     constructor() {
         super();
         if (this.isEnabled()) {
-            this.subscription = this.tt.tableService.contextMenuSource$.subscribe((node) => {
-                this.selected = node ? this.tt.equals(this.rowNode.node, node) : false;
+            this.tt.tableService.contextMenuSource$.pipe(takeUntilDestroyed()).subscribe((node) => {
+                this.selected.set(node ? this.tt.equals(this.rowNode().node, node) : false);
             });
         }
     }
 
-    @HostListener('contextmenu', ['$event'])
     onContextMenu(event: Event) {
         if (this.isEnabled()) {
             this.tt.handleRowRightClick({
                 originalEvent: event,
-                rowNode: this.rowNode
+                rowNode: this.rowNode()
             });
 
             this.el.nativeElement.focus();
@@ -3344,13 +3223,7 @@ export class TTContextMenuRow extends BaseComponent {
     }
 
     isEnabled() {
-        return this.ttContextMenuRowDisabled !== true;
-    }
-
-    onDestroy() {
-        if (this.subscription) {
-            this.subscription.unsubscribe();
-        }
+        return this.ttContextMenuRowDisabled() !== true;
     }
 }
 
@@ -3359,20 +3232,20 @@ export class TTContextMenuRow extends BaseComponent {
     standalone: false,
     template: `
         <p-checkbox
-            [ngModel]="checked"
+            [ngModel]="checked()"
             [ngModelOptions]="{ standalone: true }"
             [pt]="ptm('pcRowCheckbox')"
             (onChange)="onClick($event)"
             [binary]="true"
-            [disabled]="disabled"
-            [indeterminate]="partialChecked"
+            [disabled]="disabled()"
+            [indeterminate]="partialChecked()"
             [styleClass]="cx('pcNodeCheckbox')"
             [tabIndex]="-1"
             [unstyled]="unstyled()"
         >
-            @if (tt.checkboxIconTemplate || tt._checkboxIconTemplate()) {
+            @if (tt.checkboxIconTemplate() || tt._checkboxIconTemplate()) {
                 <ng-template pTemplate="icon">
-                    <ng-template *ngTemplateOutlet="tt.checkboxIconTemplate || tt._checkboxIconTemplate(); context: { $implicit: checked, partialSelected: partialChecked }"></ng-template>
+                    <ng-template *ngTemplateOutlet="tt.checkboxIconTemplate() || tt._checkboxIconTemplate(); context: { $implicit: checked(), partialSelected: partialChecked() }"></ng-template>
                 </ng-template>
             }
         </p-checkbox>
@@ -3384,62 +3257,58 @@ export class TTContextMenuRow extends BaseComponent {
 export class TTCheckbox extends BaseComponent {
     tt = inject(TreeTable);
     tableService = inject(TreeTableService);
-    cd = inject(ChangeDetectorRef);
 
     hostName = 'TreeTable';
 
-    @Input({ transform: booleanAttribute }) disabled: boolean | undefined;
+    disabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    @Input('value') rowNode: any;
+    rowNode = input<any>(undefined, { alias: 'value' });
 
-    checked: boolean | undefined;
+    checked = signal<boolean | undefined>(undefined);
 
-    partialChecked: boolean | undefined;
+    partialChecked = signal<boolean | undefined>(undefined);
 
-    focused: boolean | undefined;
-
-    subscription: Subscription | undefined;
+    focused = signal<boolean | undefined>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
     constructor() {
         super();
-        this.subscription = this.tt.tableService.selectionSource$.subscribe(() => {
-            if (this.tt.selectionKeys) {
-                this.checked = this.tt.isNodeSelected(this.rowNode.node);
-                this.partialChecked = this.tt.isNodePartialSelected(this.rowNode.node);
+        this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            if (this.tt.selectionKeys()) {
+                this.checked.set(this.tt.isNodeSelected(this.rowNode().node));
+                this.partialChecked.set(this.tt.isNodePartialSelected(this.rowNode().node));
             } else {
-                this.checked = this.tt.isSelected(this.rowNode.node);
-                this.partialChecked = this.rowNode.node.partialSelected;
+                this.checked.set(this.tt.isSelected(this.rowNode().node));
+                this.partialChecked.set(this.rowNode().node.partialSelected);
             }
-            this.cd.markForCheck();
         });
     }
 
     onInit() {
-        if (this.tt.selectionKeys) {
-            this.checked = this.tt.isNodeSelected(this.rowNode.node);
-            this.partialChecked = this.tt.isNodePartialSelected(this.rowNode.node);
+        if (this.tt.selectionKeys()) {
+            this.checked.set(this.tt.isNodeSelected(this.rowNode().node));
+            this.partialChecked.set(this.tt.isNodePartialSelected(this.rowNode().node));
         } else {
             // for backward compatibility
-            this.checked = this.tt.isSelected(this.rowNode.node);
-            this.partialChecked = this.rowNode.node.partialSelected;
+            this.checked.set(this.tt.isSelected(this.rowNode().node));
+            this.partialChecked.set(this.rowNode().node.partialSelected);
         }
     }
 
     onClick(event: Event) {
-        if (!this.disabled) {
-            if (this.tt.selectionKeys) {
-                const _check = !this.checked;
+        if (!this.disabled()) {
+            if (this.tt.selectionKeys()) {
+                const _check = !this.checked();
                 this.tt.toggleCheckbox({
                     originalEvent: event,
                     check: _check,
-                    rowNode: this.rowNode
+                    rowNode: this.rowNode()
                 });
             } else {
                 this.tt.toggleNodeWithCheckbox({
                     originalEvent: event,
-                    rowNode: this.rowNode
+                    rowNode: this.rowNode()
                 });
             }
         }
@@ -3447,17 +3316,11 @@ export class TTCheckbox extends BaseComponent {
     }
 
     onFocus() {
-        this.focused = true;
+        this.focused.set(true);
     }
 
     onBlur() {
-        this.focused = false;
-    }
-
-    onDestroy() {
-        if (this.subscription) {
-            this.subscription.unsubscribe();
-        }
+        this.focused.set(false);
     }
 }
 
@@ -3465,10 +3328,10 @@ export class TTCheckbox extends BaseComponent {
     selector: 'p-treeTableHeaderCheckbox',
     standalone: false,
     template: `
-        <p-checkbox [ngModel]="checked" [ngModelOptions]="{ standalone: true }" [pt]="ptm('pcHeaderCheckbox')" (onChange)="onClick($event)" [binary]="true" [disabled]="!tt.value || tt.value.length === 0" [unstyled]="unstyled()">
-            @if (tt.headerCheckboxIconTemplate || tt._headerCheckboxIconTemplate()) {
+        <p-checkbox [ngModel]="checked()" [ngModelOptions]="{ standalone: true }" [pt]="ptm('pcHeaderCheckbox')" (onChange)="onClick($event)" [binary]="true" [disabled]="!tt.value() || tt.value()!.length === 0" [unstyled]="unstyled()">
+            @if (tt.headerCheckboxIconTemplate() || tt._headerCheckboxIconTemplate()) {
                 <ng-template pTemplate="icon">
-                    <ng-template *ngTemplateOutlet="tt.headerCheckboxIconTemplate || tt._headerCheckboxIconTemplate(); context: { $implicit: checked }"></ng-template>
+                    <ng-template *ngTemplateOutlet="tt.headerCheckboxIconTemplate() || tt._headerCheckboxIconTemplate(); context: { $implicit: checked() }"></ng-template>
                 </ng-template>
             }
         </p-checkbox>
@@ -3480,54 +3343,40 @@ export class TTHeaderCheckbox extends BaseComponent {
     tt = inject(TreeTable);
     tableService = inject(TreeTableService);
 
-    checked: boolean | undefined;
+    checked = signal<boolean | undefined>(undefined);
 
     disabled: boolean | undefined;
 
-    selectionChangeSubscription: Subscription;
-
-    valueChangeSubscription: Subscription;
-
     constructor() {
         super();
-        this.valueChangeSubscription = this.tt.tableService.uiUpdateSource$.subscribe(() => {
-            this.checked = this.updateCheckedState();
+        this.tt.tableService.uiUpdateSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            this.checked.set(this.updateCheckedState());
         });
 
-        this.selectionChangeSubscription = this.tt.tableService.selectionSource$.subscribe(() => {
-            this.checked = this.updateCheckedState();
+        this.tt.tableService.selectionSource$.pipe(takeUntilDestroyed()).subscribe(() => {
+            this.checked.set(this.updateCheckedState());
         });
     }
 
     onInit() {
-        this.checked = this.updateCheckedState();
+        this.checked.set(this.updateCheckedState());
     }
 
     onClick(event: Event) {
-        if ((this.tt?.value || this.tt?.filteredNodes) && ((this.tt?.value && this.tt.value.length > 0) || (this.tt?.filteredNodes && this.tt.filteredNodes.length > 0))) {
-            this.tt?.toggleNodesWithCheckbox(event, !this.checked);
+        if ((this.tt?.value() || this.tt?.filteredNodes()) && ((this.tt?.value() && this.tt.value()!.length > 0) || (this.tt?.filteredNodes() && this.tt.filteredNodes()!.length > 0))) {
+            this.tt?.toggleNodesWithCheckbox(event, !this.checked());
         }
 
         clearSelection();
     }
 
-    onDestroy() {
-        if (this.selectionChangeSubscription) {
-            this.selectionChangeSubscription.unsubscribe();
-        }
-
-        if (this.valueChangeSubscription) {
-            this.valueChangeSubscription.unsubscribe();
-        }
-    }
-
     updateCheckedState() {
         this.cd.markForCheck();
         let checked!: boolean;
-        const data = this.tt.filteredNodes || this.tt.value;
+        const data = this.tt.filteredNodes() || this.tt.value();
 
         if (data) {
-            if (this.tt.selectionKeys) {
+            if (this.tt.selectionKeys()) {
                 for (let node of data) {
                     if (this.tt.isNodeSelected(node)) {
                         checked = true;
@@ -3537,7 +3386,7 @@ export class TTHeaderCheckbox extends BaseComponent {
                     }
                 }
             }
-            if (!this.tt.selectionKeys) {
+            if (!this.tt.selectionKeys()) {
                 // legacy selection support, will be removed in v18
                 for (let node of data) {
                     if (this.tt.isSelected(node)) {
@@ -3558,17 +3407,21 @@ export class TTHeaderCheckbox extends BaseComponent {
 
 @Directive({
     selector: '[ttEditableColumn]',
-    standalone: false
+    standalone: false,
+    host: {
+        '(click)': 'onClick($event)',
+        '(keydown)': 'onKeyDown($event)'
+    }
 })
 export class TTEditableColumn extends BaseComponent {
     tt = inject(TreeTable);
     zone = inject(NgZone);
 
-    @Input('ttEditableColumn') data: any;
+    data = input<any>(undefined, { alias: 'ttEditableColumn' });
 
-    @Input('ttEditableColumnField') field: any;
+    field = input<any>(undefined, { alias: 'ttEditableColumnField' });
 
-    @Input({ transform: booleanAttribute }) ttEditableColumnDisabled: boolean | undefined;
+    ttEditableColumnDisabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     onAfterViewInit() {
         if (this.isEnabled()) {
@@ -3577,18 +3430,17 @@ export class TTEditableColumn extends BaseComponent {
         }
     }
 
-    @HostListener('click', ['$event'])
     onClick(event: MouseEvent) {
         if (this.isEnabled()) {
-            this.tt.editingCellClick = true;
+            this.tt.editingCellClick.set(true);
 
-            if (this.tt.editingCell) {
-                if (this.tt.editingCell !== this.el.nativeElement) {
+            if (this.tt.editingCell()) {
+                if (this.tt.editingCell() !== this.el.nativeElement) {
                     if (!this.tt.isEditingCellValid()) {
                         return;
                     }
 
-                    if (this.tt.editingCell) !this.$unstyled() && removeClass(this.tt.editingCell, 'p-cell-editing');
+                    if (this.tt.editingCell()) !this.$unstyled() && removeClass(this.tt.editingCell()!, 'p-cell-editing');
                     this.openCell();
                 }
             } else {
@@ -3598,11 +3450,11 @@ export class TTEditableColumn extends BaseComponent {
     }
 
     openCell() {
-        this.tt.updateEditingCell(this.el.nativeElement, this.data, this.field);
+        this.tt.updateEditingCell(this.el.nativeElement, this.data(), this.field());
         !this.$unstyled() && addClass(this.el.nativeElement, 'p-cell-editing');
         this.el?.nativeElement.setAttribute('data-p-cell-editing', 'true');
-        this.tt.onEditInit.emit({ field: this.field, data: this.data });
-        this.tt.editingCellClick = true;
+        this.tt.onEditInit.emit({ field: this.field(), data: this.data() });
+        this.tt.editingCellClick.set(true);
         this.zone.runOutsideAngular(() => {
             setTimeout(() => {
                 let focusable = <any>findSingle(this.el.nativeElement, 'input, textarea');
@@ -3614,23 +3466,22 @@ export class TTEditableColumn extends BaseComponent {
     }
 
     closeEditingCell() {
-        if (this.tt.editingCell) !this.$unstyled() && removeClass(this.tt.editingCell, 'p-checkbox-icon');
-        this.tt.editingCell = null;
+        if (this.tt.editingCell()) !this.$unstyled() && removeClass(this.tt.editingCell()!, 'p-checkbox-icon');
+        this.tt.editingCell.set(null);
         this.tt.unbindDocumentEditListener();
     }
 
-    @HostListener('keydown', ['$event'])
     onKeyDown(event: KeyboardEvent) {
         if (this.isEnabled()) {
             //enter
             if (event.keyCode == 13 && !event.shiftKey) {
                 if (this.tt.isEditingCellValid()) {
-                    if (this.tt.editingCell) {
-                        !this.$unstyled() && removeClass(this.tt.editingCell, 'p-cell-editing');
+                    if (this.tt.editingCell()) {
+                        !this.$unstyled() && removeClass(this.tt.editingCell()!, 'p-cell-editing');
                         this.el?.nativeElement.setAttribute('data-p-cell-editing', 'false');
                     }
                     this.closeEditingCell();
-                    this.tt.onEditComplete.emit({ field: this.field, data: this.data });
+                    this.tt.onEditComplete.emit({ field: this.field(), data: this.data() });
                 }
 
                 event.preventDefault();
@@ -3639,12 +3490,12 @@ export class TTEditableColumn extends BaseComponent {
             //escape
             else if (event.keyCode == 27) {
                 if (this.tt.isEditingCellValid()) {
-                    if (this.tt.editingCell) {
-                        !this.$unstyled() && removeClass(this.tt.editingCell, 'p-cell-editing');
+                    if (this.tt.editingCell()) {
+                        !this.$unstyled() && removeClass(this.tt.editingCell()!, 'p-cell-editing');
                         this.el?.nativeElement.setAttribute('data-p-cell-editing', 'false');
                     }
                     this.closeEditingCell();
-                    this.tt.onEditCancel.emit({ field: this.field, data: this.data });
+                    this.tt.onEditCancel.emit({ field: this.field(), data: this.data() });
                 }
 
                 event.preventDefault();
@@ -3652,7 +3503,7 @@ export class TTEditableColumn extends BaseComponent {
 
             //tab
             else if (event.keyCode == 9) {
-                this.tt.onEditComplete.emit({ field: this.field, data: this.data });
+                this.tt.onEditComplete.emit({ field: this.field(), data: this.data() });
 
                 if (event.shiftKey) this.moveToPreviousCell(event);
                 else this.moveToNextCell(event);
@@ -3734,7 +3585,7 @@ export class TTEditableColumn extends BaseComponent {
     }
 
     isEnabled() {
-        return this.ttEditableColumnDisabled !== true;
+        return this.ttEditableColumnDisabled() !== true;
     }
 }
 
@@ -3743,11 +3594,11 @@ export class TTEditableColumn extends BaseComponent {
     selector: 'p-treeTableCellEditor, p-treetablecelleditor, p-treetable-cell-editor',
     standalone: false,
     template: `
-        @if (tt.editingCell === editableColumn.el.nativeElement) {
-            <ng-container *ngTemplateOutlet="inputTemplate || _inputTemplate()"></ng-container>
+        @if (tt.editingCell() === editableColumn.el.nativeElement) {
+            <ng-container *ngTemplateOutlet="inputTemplate() || _inputTemplate()"></ng-container>
         }
-        @if (!tt.editingCell || tt.editingCell !== editableColumn.el.nativeElement) {
-            <ng-container *ngTemplateOutlet="outputTemplate || _outputTemplate()"></ng-container>
+        @if (!tt.editingCell() || tt.editingCell() !== editableColumn.el.nativeElement) {
+            <ng-container *ngTemplateOutlet="outputTemplate() || _outputTemplate()"></ng-container>
         }
     `,
     encapsulation: ViewEncapsulation.None,
@@ -3761,8 +3612,12 @@ export class TreeTableCellEditor extends BaseComponent {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('cellEditor'));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('cellEditor'));
+        });
     }
 
     readonly templates = contentChildren(PrimeTemplate);
@@ -3771,22 +3626,14 @@ export class TreeTableCellEditor extends BaseComponent {
 
     readonly _outputTemplate = contentChild<TemplateRef<any>>('output');
 
-    inputTemplate: Nullable<TemplateRef<any>>;
+    inputTemplate = computed<Nullable<TemplateRef<any>>>(() => this.findTemplate('input'));
 
-    outputTemplate: Nullable<TemplateRef<any>>;
+    outputTemplate = computed<Nullable<TemplateRef<any>>>(() => this.findTemplate('output'));
 
-    onAfterContentInit() {
-        this.templates().forEach((item) => {
-            switch (item.getType()) {
-                case 'input':
-                    this.inputTemplate = item.template;
-                    break;
-
-                case 'output':
-                    this.outputTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            .filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 }
 
@@ -3798,7 +3645,8 @@ export class TreeTableCellEditor extends BaseComponent {
         '[tabindex]': "'0'",
         '[attr.aria-expanded]': 'expanded',
         '[attr.aria-level]': 'level',
-        role: 'row'
+        role: 'row',
+        '(keydown)': 'onKeyDown($event)'
     },
     providers: [TreeTableStyle],
     hostDirectives: [Bind]
@@ -3814,27 +3662,30 @@ export class TTRow extends BaseComponent {
 
     treeTable = inject(TreeTable);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('row', this.ptmOptions()));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('row', this.ptmOptions()));
+        });
     }
 
     get level() {
-        return this.rowNode?.['level'] + 1;
+        return this.rowNode()?.['level'] + 1;
     }
 
     get styleClass() {
-        return this.rowNode?.node['styleClass'] || '';
+        return this.rowNode()?.node['styleClass'] || '';
     }
 
     get expanded() {
-        return this.rowNode?.node['expanded'];
+        return this.rowNode()?.node['expanded'];
     }
 
-    @Input('ttRow') rowNode: any;
+    rowNode = input<any>(undefined, { alias: 'ttRow' });
 
     _componentStyle = inject(TreeTableStyle);
 
-    @HostListener('keydown', ['$event'])
     onKeyDown(event: KeyboardEvent) {
         switch (event.code) {
             case 'ArrowDown':
@@ -3890,7 +3741,7 @@ export class TTRow extends BaseComponent {
 
     onArrowRightKey(event: KeyboardEvent) {
         const currentTarget = <HTMLElement>event.currentTarget;
-        const node = this.rowNode?.node;
+        const node = this.rowNode()?.node;
         // Mirror the toggler's visibility rule on the node itself: with frozen columns, the rows
         // of the scrollable view usually render no toggler to look up.
         const isExpandable = node?.leaf === false || isNotEmpty(node?.children);
@@ -3912,7 +3763,7 @@ export class TTRow extends BaseComponent {
             this.collapse(event);
         }
         if (lastExpandedRow) {
-            this.tt.toggleRowIndex = getIndex(lastExpandedRow as any);
+            this.tt.toggleRowIndex.set(getIndex(lastExpandedRow as any));
         }
         this.restoreFocus();
         event.preventDefault();
@@ -3952,26 +3803,26 @@ export class TTRow extends BaseComponent {
     }
 
     expand(event: Event) {
-        this.tt.toggleRowIndex = getIndex(this.el.nativeElement);
-        this.rowNode.node['expanded'] = true;
+        this.tt.toggleRowIndex.set(getIndex(this.el.nativeElement));
+        this.rowNode().node['expanded'] = true;
 
         this.tt.updateSerializedValue();
-        this.tt.tableService.onUIUpdate(this.tt.value);
-        this.rowNode.node['children'] ? this.restoreFocus(this.tt.toggleRowIndex + 1) : this.restoreFocus();
+        this.tt.tableService.onUIUpdate(this.tt.value());
+        this.rowNode().node['children'] ? this.restoreFocus(this.tt.toggleRowIndex()! + 1) : this.restoreFocus();
 
         this.tt.onNodeExpand.emit({
             originalEvent: event,
-            node: this.rowNode.node
+            node: this.rowNode().node
         });
     }
 
     collapse(event: Event) {
-        this.rowNode.node['expanded'] = false;
+        this.rowNode().node['expanded'] = false;
 
         this.tt.updateSerializedValue();
-        this.tt.tableService.onUIUpdate(this.tt.value);
+        this.tt.tableService.onUIUpdate(this.tt.value());
 
-        this.tt.onNodeCollapse.emit({ originalEvent: event, node: this.rowNode.node });
+        this.tt.onNodeCollapse.emit({ originalEvent: event, node: this.rowNode().node });
     }
 
     focusRowChange(firstFocusableRow, currentFocusedRow, lastVisibleDescendant?) {
@@ -3986,7 +3837,7 @@ export class TTRow extends BaseComponent {
             setTimeout(() => {
                 const container = this.tt.el?.nativeElement;
                 const tbody = findSingle(container, '[data-pc-section="tbody"]');
-                const row = tbody?.children?.[<number>index || this.tt.toggleRowIndex || 0];
+                const row = tbody?.children?.[<number>index || this.tt.toggleRowIndex() || 0];
                 const rows = [...find(container, 'tr')];
 
                 rows &&
@@ -4007,10 +3858,10 @@ export class TTRow extends BaseComponent {
     ptmOptions() {
         return {
             context: {
-                selectable: this.treeTable?.rowHover || this.treeTable.selectionMode === 'row',
-                selected: this.treeTable.isSelected((<any>this.rowNode)?.node),
-                scrollable: this.treeTable?.scrollable,
-                rowNode: this.rowNode
+                selectable: this.treeTable?.rowHover() || this.treeTable.selectionMode() === 'row',
+                selected: this.treeTable.isSelected((<any>this.rowNode())?.node),
+                scrollable: this.treeTable?.scrollable(),
+                rowNode: this.rowNode()
             }
         };
     }
@@ -4028,20 +3879,20 @@ export class TTRow extends BaseComponent {
             (click)="onClick($event)"
             tabindex="-1"
             pRipple
-            [style.visibility]="rowNode.node.leaf === false || (rowNode.node.children && rowNode.node.children.length) ? 'visible' : 'hidden'"
-            [style.marginInlineStart]="rowNode.level * 16 + 'px'"
+            [style.visibility]="rowNode().node.leaf === false || (rowNode().node.children && rowNode().node.children.length) ? 'visible' : 'hidden'"
+            [style.marginInlineStart]="rowNode().level * 16 + 'px'"
             [attr.data-pc-group-section]="'rowactionbutton'"
             [attr.aria-label]="toggleButtonAriaLabel"
         >
-            @if (!tt.togglerIconTemplate && !tt._togglerIconTemplate()) {
-                @if (rowNode.node.expanded) {
+            @if (!tt.togglerIconTemplate() && !tt._togglerIconTemplate()) {
+                @if (rowNode().node.expanded) {
                     <svg data-p-icon="chevron-down" [pBind]="ptm('nodetoggleicon')" [attr.aria-hidden]="true" />
                 }
-                @if (!rowNode.node.expanded) {
+                @if (!rowNode().node.expanded) {
                     <svg data-p-icon="chevron-right" [pBind]="ptm('nodetoggleicon')" [attr.aria-hidden]="true" />
                 }
             }
-            <ng-template *ngTemplateOutlet="tt.togglerIconTemplate || tt._togglerIconTemplate(); context: { $implicit: rowNode.node.expanded }"></ng-template>
+            <ng-template *ngTemplateOutlet="tt.togglerIconTemplate() || tt._togglerIconTemplate(); context: { $implicit: rowNode().node.expanded }"></ng-template>
         </button>
     `,
     encapsulation: ViewEncapsulation.None,
@@ -4055,35 +3906,39 @@ export class TreeTableToggler extends BaseComponent {
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('toggler'));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('toggler'));
+        });
     }
 
-    @Input() rowNode: any;
+    rowNode = input<any>(undefined);
 
     _componentStyle = inject(TreeTableStyle);
 
     get toggleButtonAriaLabel() {
-        return this.config.translation ? (this.rowNode.expanded ? this.config.translation?.aria?.collapseRow : this.config.translation?.aria?.expandRow) : undefined;
+        return this.config.translation ? (this.rowNode().node.expanded ? this.config.translation?.aria?.collapseRow : this.config.translation?.aria?.expandRow) : undefined;
     }
 
     onClick(event: Event) {
-        this.rowNode.node.expanded = !this.rowNode.node.expanded;
+        this.rowNode().node.expanded = !this.rowNode().node.expanded;
 
-        if (this.rowNode.node.expanded) {
+        if (this.rowNode().node.expanded) {
             this.tt.onNodeExpand.emit({
                 originalEvent: event,
-                node: this.rowNode.node
+                node: this.rowNode().node
             });
         } else {
             this.tt.onNodeCollapse.emit({
                 originalEvent: event,
-                node: this.rowNode.node
+                node: this.rowNode().node
             });
         }
 
         this.tt.updateSerializedValue();
-        this.tt.tableService.onUIUpdate(this.tt.value);
+        this.tt.tableService.onUIUpdate(this.tt.value());
 
         event.preventDefault();
     }

@@ -2346,3 +2346,63 @@ describe('PickList signal inputs', () => {
         expect(Array.from(el.querySelectorAll('[data-testid="signal-item"]')).map((node) => node.textContent)).toEqual(['Alpha!', 'Beta!', 'Gamma!', 'Omega!']);
     });
 });
+
+@Component({
+    imports: [PickList, SharedModule],
+    template: `
+        <p-picklist [(source)]="source" [(target)]="target" dataKey="name" [keepSelection]="true">
+            <ng-template pTemplate="movetopicon"><i data-testid="named-movetop"></i></ng-template>
+            <ng-template pTemplate="movebottomicon"><i data-testid="named-movebottom"></i></ng-template>
+        </p-picklist>
+    `
+})
+class PickListNamedIconsHostComponent {
+    source = signal<any[]>([{ name: 'Alpha' }, { name: 'Beta' }]);
+    target = signal<any[]>([{ name: 'Omega' }, { name: 'Psi' }]);
+}
+
+describe('PickList pTemplate move icons and kept selection', () => {
+    let fixture: ComponentFixture<PickListNamedIconsHostComponent>;
+    let pickList: PickList;
+    let el: HTMLElement;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [PickListNamedIconsHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(PickListNamedIconsHostComponent);
+        await fixture.whenStable();
+        const debugEl = fixture.debugElement.query(By.directive(PickList));
+        pickList = debugEl.componentInstance;
+        el = debugEl.nativeElement;
+    });
+
+    it('should render a pTemplate="movetopicon" template on the target move-top button', () => {
+        const sourceButtons = el.querySelectorAll('.p-picklist-source-controls button');
+        const targetButtons = el.querySelectorAll('.p-picklist-target-controls button');
+
+        expect(sourceButtons[1].querySelector('[data-testid="named-movetop"]')).toBeTruthy();
+        expect(targetButtons[1].querySelector('[data-testid="named-movetop"]')).toBeTruthy();
+        expect(targetButtons[1].querySelector('[data-p-icon="angle-double-up"]')).toBeNull();
+    });
+
+    it('should replace the default icon of the source move-bottom button with a pTemplate="movebottomicon" template', () => {
+        const sourceButtons = el.querySelectorAll('.p-picklist-source-controls button');
+
+        expect(sourceButtons[3].querySelector('[data-testid="named-movebottom"]')).toBeTruthy();
+        expect(sourceButtons[3].querySelector('[data-p-icon="angle-double-down"]')).toBeNull();
+    });
+
+    it('should keep the items moved back to the source list selected, as items', async () => {
+        const moved = fixture.componentInstance.target()[1];
+
+        pickList.onChangeSelection({ originalEvent: new Event('click'), value: [moved] }, pickList.TARGET_LIST);
+        pickList.moveLeft();
+        await fixture.whenStable();
+
+        expect(pickList.selectedItemsSource()).toEqual([moved]);
+        expect(el.querySelectorAll('p-listbox')[0].querySelector('li.p-listbox-option-selected')?.textContent?.trim()).toBe('Psi');
+    });
+});

@@ -137,7 +137,7 @@ import { PickListStyle } from './style/pickliststyle';
                     [unstyled]="unstyled()"
                     hostName="picklist"
                 >
-                    <svg data-p-icon="angle-double-down" *ngIf="!moveBottomIconTemplate() || _moveBottomIconTemplate()" pButtonIcon [pt]="ptm('pcSourceMoveBottomButton')['icon']" />
+                    <svg data-p-icon="angle-double-down" *ngIf="!moveBottomIconTemplate() && !_moveBottomIconTemplate()" pButtonIcon [pt]="ptm('pcSourceMoveBottomButton')['icon']" />
                     <ng-template *ngTemplateOutlet="moveBottomIconTemplate() || _moveBottomIconTemplate()"></ng-template>
                 </button>
             </div>
@@ -383,7 +383,7 @@ import { PickListStyle } from './style/pickliststyle';
                     [unstyled]="unstyled()"
                 >
                     <svg data-p-icon="angle-double-up" *ngIf="!moveTopIconTemplate() && !_moveTopIconTemplate()" pButtonIcon [pt]="ptm('pcTargetMoveTopButton')['icon']" />
-                    <ng-template *ngTemplateOutlet="moveTopIconTemplate() || moveTopIconTemplate()"></ng-template>
+                    <ng-template *ngTemplateOutlet="moveTopIconTemplate() || _moveTopIconTemplate()"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -1418,7 +1418,7 @@ export class PickList extends BaseComponent {
                 items: itemsToMove
             });
             if (this.keepSelection()) {
-                this.selectedItemsSource.set([...this.selectedItemsSource(), itemsToMove]);
+                this.selectedItemsSource.set([...this.selectedItemsSource(), ...itemsToMove]);
             }
             itemsToMove = [];
             this.selectedItemsTarget.set([]);

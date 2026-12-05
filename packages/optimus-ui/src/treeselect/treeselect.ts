@@ -6,18 +6,19 @@ import {
     computed,
     ElementRef,
     forwardRef,
-    HostListener,
     inject,
-    InjectionToken,
     input,
-    Input,
     NgModule,
     TemplateRef,
     ViewEncapsulation,
     viewChild,
     contentChild,
     contentChildren,
-    output
+    output,
+    afterEveryRender,
+    effect,
+    signal,
+    untracked
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MotionOptions } from '@openng/optimus-ui-motion';
@@ -50,15 +51,12 @@ export const TREESELECT_VALUE_ACCESSOR: any = {
     multi: true
 };
 
-const TREESELECT_INSTANCE = new InjectionToken<TreeSelect>('TREESELECT_INSTANCE');
-
 /**
  * TreeSelect is a form component to choose from hierarchical data.
  * @group Components
  */
 @Component({
     selector: 'p-treeSelect, p-treeselect, p-tree-select',
-    standalone: true,
     imports: [CommonModule, Overlay, SharedModule, Tree, AutoFocus, TimesIcon, ChevronDownIcon, Chip, Bind],
     hostDirectives: [Bind],
     template: `
@@ -67,59 +65,59 @@ const TREESELECT_INSTANCE = new InjectionToken<TreeSelect>('TREESELECT_INSTANCE'
                 #focusInput
                 type="text"
                 role="combobox"
-                [attr.id]="inputId"
+                [attr.id]="inputId()"
                 readonly
                 [attr.disabled]="$disabled() ? '' : undefined"
                 (focus)="onInputFocus($event)"
                 (blur)="onInputBlur($event)"
                 (keydown)="onKeyDown($event)"
-                [attr.tabindex]="!$disabled() ? tabindex : -1"
-                [attr.aria-controls]="overlayVisible ? listId : null"
+                [attr.tabindex]="!$disabled() ? tabindex() : -1"
+                [attr.aria-controls]="overlayVisible() ? listId : null"
                 [attr.aria-haspopup]="'tree'"
-                [attr.aria-expanded]="overlayVisible ?? false"
-                [attr.aria-labelledby]="ariaLabelledBy"
-                [attr.aria-label]="ariaLabel || (label === 'p-emptylabel' ? undefined : label)"
-                [pAutoFocus]="autofocus"
+                [attr.aria-expanded]="overlayVisible() ?? false"
+                [attr.aria-labelledby]="ariaLabelledBy()"
+                [attr.aria-label]="ariaLabel() || (label === 'p-emptylabel' ? undefined : label)"
+                [pAutoFocus]="autofocus()"
                 [pBind]="ptm('hiddenInput')"
             />
         </div>
         <div [class]="cx('labelContainer')" [pBind]="ptm('labelContainer')">
-            <div [class]="cn(cx('label'), labelStyleClass)" [ngStyle]="labelStyle" [pBind]="ptm('label')">
-                @if (valueTemplate() || _valueTemplate) {
-                    <ng-container *ngTemplateOutlet="valueTemplate() || _valueTemplate; context: { $implicit: value, placeholder: placeholder }"></ng-container>
+            <div [class]="cn(cx('label'), labelStyleClass())" [ngStyle]="labelStyle()" [pBind]="ptm('label')">
+                @if (valueTemplate() || _valueTemplate()) {
+                    <ng-container *ngTemplateOutlet="valueTemplate() || _valueTemplate(); context: { $implicit: value(), placeholder: placeholder() }"></ng-container>
                 } @else {
-                    @if (display === 'comma') {
+                    @if (display() === 'comma') {
                         {{ label || 'empty' }}
                     } @else {
-                        @for (node of value; track node) {
+                        @for (node of value(); track node) {
                             <div [class]="cx('chipItem')" [pBind]="ptm('chipItem')">
                                 <p-chip [unstyled]="unstyled()" [label]="node.label" [class]="cx('pcChip')" [pt]="ptm('pcChip')" />
                             </div>
                         }
                         @if (emptyValue) {
-                            {{ placeholder || 'empty' }}
+                            {{ placeholder() || 'empty' }}
                         }
                     }
                 }
             </div>
         </div>
-        @if (checkValue() && !$disabled() && showClear) {
-            @if (!clearIconTemplate() && !_clearIconTemplate) {
+        @if (checkValue() && !$disabled() && showClear()) {
+            @if (!clearIconTemplate() && !_clearIconTemplate()) {
                 <svg data-p-icon="times" [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')" />
             }
             @if (clearIconTemplate() || clearIconTemplate()) {
                 <span [class]="cx('clearIcon')" (click)="clear($event)" [pBind]="ptm('clearIcon')">
-                    <ng-template *ngTemplateOutlet="clearIconTemplate() || _clearIconTemplate"></ng-template>
+                    <ng-template *ngTemplateOutlet="clearIconTemplate() || _clearIconTemplate()"></ng-template>
                 </span>
             }
         }
-        <div [class]="cx('dropdown')" role="button" aria-haspopup="tree" [attr.aria-expanded]="overlayVisible ?? false" [attr.aria-label]="'treeselect trigger'" [pBind]="ptm('dropdown')">
-            @if (!triggerIconTemplate() && !_triggerIconTemplate && !dropdownIconTemplate() && !_dropdownIconTemplate) {
+        <div [class]="cx('dropdown')" role="button" aria-haspopup="tree" [attr.aria-expanded]="overlayVisible() ?? false" [attr.aria-label]="'treeselect trigger'" [pBind]="ptm('dropdown')">
+            @if (!triggerIconTemplate() && !_triggerIconTemplate() && !dropdownIconTemplate() && !_dropdownIconTemplate()) {
                 <svg data-p-icon="chevron-down" [class]="cx('dropdownIcon')" [pBind]="ptm('dropdownIcon')" />
             }
-            @if (triggerIconTemplate() || _triggerIconTemplate || dropdownIconTemplate() || _dropdownIconTemplate) {
+            @if (triggerIconTemplate() || _triggerIconTemplate() || dropdownIconTemplate() || _dropdownIconTemplate()) {
                 <span [class]="cx('dropdownIcon')" [pBind]="ptm('dropdownIcon')">
-                    <ng-template *ngTemplateOutlet="triggerIconTemplate() || _triggerIconTemplate || dropdownIconTemplate() || _dropdownIconTemplate"></ng-template>
+                    <ng-template *ngTemplateOutlet="triggerIconTemplate() || _triggerIconTemplate() || dropdownIconTemplate() || _dropdownIconTemplate()"></ng-template>
                 </span>
             }
         </div>
@@ -127,7 +125,7 @@ const TREESELECT_INSTANCE = new InjectionToken<TreeSelect>('TREESELECT_INSTANCE'
             #overlay
             [hostAttrSelector]="$attrSelector"
             [(visible)]="overlayVisible"
-            [options]="overlayOptions"
+            [options]="overlayOptions()"
             [target]="'@parent'"
             [appendTo]="$appendTo()"
             [unstyled]="unstyled()"
@@ -139,7 +137,7 @@ const TREESELECT_INSTANCE = new InjectionToken<TreeSelect>('TREESELECT_INSTANCE'
             (onHide)="hide($event)"
         >
             <ng-template #content>
-                <div #panel [attr.id]="listId" [class]="cn(cx('panel'), panelStyleClass, panelClass)" [ngStyle]="panelStyle" [pBind]="ptm('panel')">
+                <div #panel [attr.id]="listId" [class]="cn(cx('panel'), panelStyleClass(), panelClass())" [ngStyle]="panelStyle()" [pBind]="ptm('panel')">
                     <span
                         #firstHiddenFocusableEl
                         role="presentation"
@@ -151,64 +149,64 @@ const TREESELECT_INSTANCE = new InjectionToken<TreeSelect>('TREESELECT_INSTANCE'
                         [pBind]="ptm('hiddenFirstFocusableEl')"
                     >
                     </span>
-                    <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate; context: { $implicit: value, options: options }"></ng-container>
-                    <div [class]="cx('treeContainer')" [ngStyle]="{ 'max-height': scrollHeight }" [pBind]="ptm('treeContainer')">
+                    <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate(); context: { $implicit: value(), options: options() }"></ng-container>
+                    <div [class]="cx('treeContainer')" [ngStyle]="{ 'max-height': scrollHeight() }" [pBind]="ptm('treeContainer')">
                         <p-tree
                             #tree
-                            [value]="options"
-                            [propagateSelectionDown]="propagateSelectionDown"
-                            [propagateSelectionUp]="propagateSelectionUp"
-                            [selectionMode]="selectionMode"
+                            [value]="options()"
+                            [propagateSelectionDown]="propagateSelectionDown()"
+                            [propagateSelectionUp]="propagateSelectionUp()"
+                            [selectionMode]="selectionMode()"
                             (selectionChange)="onSelectionChange($event)"
-                            [selection]="value"
-                            [metaKeySelection]="metaKeySelection"
+                            [selection]="value()"
+                            [metaKeySelection]="metaKeySelection()"
                             (onNodeExpand)="nodeExpand($event)"
                             (onNodeCollapse)="nodeCollapse($event)"
                             (onNodeSelect)="onSelect($event)"
-                            [emptyMessage]="emptyMessage"
+                            [emptyMessage]="emptyMessage()"
                             (onNodeUnselect)="onUnselect($event)"
-                            [filter]="filter"
-                            [filterBy]="filterBy"
-                            [filterMode]="filterMode"
-                            [filterPlaceholder]="filterPlaceholder"
-                            [filterLocale]="filterLocale"
-                            [filteredNodes]="filteredNodes"
-                            [virtualScroll]="virtualScroll"
-                            [virtualScrollItemSize]="virtualScrollItemSize"
-                            [virtualScrollOptions]="virtualScrollOptions"
-                            [_templateMap]="templateMap"
-                            [loading]="loading"
-                            [filterInputAutoFocus]="filterInputAutoFocus"
-                            [loadingMode]="loadingMode"
+                            [filter]="filter()"
+                            [filterBy]="filterBy()"
+                            [filterMode]="filterMode()"
+                            [filterPlaceholder]="filterPlaceholder()"
+                            [filterLocale]="filterLocale()"
+                            [filteredNodes]="filteredNodes()"
+                            [virtualScroll]="virtualScroll()"
+                            [virtualScrollItemSize]="virtualScrollItemSize()"
+                            [virtualScrollOptions]="virtualScrollOptions()"
+                            [_templateMap]="templateMap()"
+                            [loading]="loading()"
+                            [filterInputAutoFocus]="filterInputAutoFocus()"
+                            [loadingMode]="loadingMode()"
                             [pt]="ptm('pcTree')"
                             [unstyled]="unstyled()"
                         >
-                            @if (emptyTemplate() || _emptyTemplate) {
+                            @if (emptyTemplate() || _emptyTemplate()) {
                                 <ng-template #empty>
-                                    <ng-container *ngTemplateOutlet="emptyTemplate() || _emptyTemplate"></ng-container>
+                                    <ng-container *ngTemplateOutlet="emptyTemplate() || _emptyTemplate()"></ng-container>
                                 </ng-template>
                             }
-                            @if (itemTogglerIconTemplate() || _itemTogglerIconTemplate; as expanded) {
+                            @if (itemTogglerIconTemplate() || _itemTogglerIconTemplate(); as expanded) {
                                 <ng-template #togglericon let-expanded>
-                                    <ng-container *ngTemplateOutlet="itemTogglerIconTemplate() || _itemTogglerIconTemplate; context: { $implicit: expanded }"></ng-container>
+                                    <ng-container *ngTemplateOutlet="itemTogglerIconTemplate() || _itemTogglerIconTemplate(); context: { $implicit: expanded }"></ng-container>
                                 </ng-template>
                             }
-                            <ng-template #checkboxicon let-selected let-partialSelected="partialSelected" *ngIf="itemCheckboxIconTemplate() || _itemCheckboxIconTemplate">
-                                <ng-container *ngTemplateOutlet="itemCheckboxIconTemplate() || _itemCheckboxIconTemplate; context: { $implicit: selected, partialSelected: partialSelected }"></ng-container>
+                            <ng-template #checkboxicon let-selected let-partialSelected="partialSelected" *ngIf="itemCheckboxIconTemplate() || _itemCheckboxIconTemplate()">
+                                <ng-container *ngTemplateOutlet="itemCheckboxIconTemplate() || _itemCheckboxIconTemplate(); context: { $implicit: selected, partialSelected: partialSelected }"></ng-container>
                             </ng-template>
-                            @if (itemLoadingIconTemplate() || _itemLoadingIconTemplate) {
+                            @if (itemLoadingIconTemplate() || _itemLoadingIconTemplate()) {
                                 <ng-template #loadingicon>
-                                    <ng-container *ngTemplateOutlet="itemLoadingIconTemplate() || _itemLoadingIconTemplate"></ng-container>
+                                    <ng-container *ngTemplateOutlet="itemLoadingIconTemplate() || _itemLoadingIconTemplate()"></ng-container>
                                 </ng-template>
                             }
-                            @if (filterIconTemplate() || _filterIconTemplate) {
+                            @if (filterIconTemplate() || _filterIconTemplate()) {
                                 <ng-template #filtericon>
-                                    <ng-container *ngTemplateOutlet="filterIconTemplate() || _filterIconTemplate"></ng-container>
+                                    <ng-container *ngTemplateOutlet="filterIconTemplate() || _filterIconTemplate()"></ng-container>
                                 </ng-template>
                             }
                         </p-tree>
                     </div>
-                    <ng-container *ngTemplateOutlet="footerTemplate(); context: { $implicit: value, options: options }"></ng-container>
+                    <ng-container *ngTemplateOutlet="footerTemplate(); context: { $implicit: value(), options: options() }"></ng-container>
                     <span
                         #lastHiddenFocusableEl
                         role="presentation"
@@ -228,217 +226,222 @@ const TREESELECT_INSTANCE = new InjectionToken<TreeSelect>('TREESELECT_INSTANCE'
         TREESELECT_VALUE_ACCESSOR,
         TreeSelectStyle,
         {
-            provide: TREESELECT_INSTANCE,
-            useExisting: TreeSelect
-        },
-        {
             provide: PARENT_INSTANCE,
             useExisting: TreeSelect
         }
     ],
     encapsulation: ViewEncapsulation.None,
     host: {
-        '[class]': "cn(cx('root'), containerStyleClass)",
-        '[style]': "sx('root')"
+        '[class]': "cn(cx('root'), containerStyleClass())",
+        '[style]': "sx('root')",
+        '(mousedown)': 'onHostClick($event)'
     }
 })
 export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     componentName = 'TreeSelect';
 
-    $pcTreeSelect: TreeSelect | undefined = inject(TREESELECT_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
     _componentStyle = inject(TreeSelectStyle);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
+
+        let optionsChanged = false;
+        effect(() => {
+            this.options();
+
+            if (!optionsChanged) {
+                optionsChanged = true;
+                return;
+            }
+
+            untracked(() => this.updateTreeState());
+        });
     }
 
     /**
      * Identifier of the underlying input element.
      * @group Props
      */
-    @Input() inputId: string | undefined;
+    inputId = input<string | undefined>(undefined);
     /**
      * Height of the viewport, a scrollbar is defined if height of list exceeds this value.
      * @group Props
      */
-    @Input() scrollHeight: string = '400px';
+    scrollHeight = input<string>('400px');
     /**
      * Defines how multiple items can be selected, when true metaKey needs to be pressed to select or unselect an item and when set to false selection of each item can be toggled individually. On touch enabled devices, metaKeySelection is turned off automatically.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) metaKeySelection: boolean = false;
+    metaKeySelection = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Defines how the selected items are displayed.
      * @group Props
      */
-    @Input() display: 'comma' | 'chip' = 'comma';
+    display = input<'comma' | 'chip'>('comma');
     /**
      * Defines the selection mode.
      * @group Props
      */
-    @Input() selectionMode: 'single' | 'multiple' | 'checkbox' = 'single';
+    selectionMode = input<'single' | 'multiple' | 'checkbox'>('single');
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    @Input() tabindex: string | undefined = '0';
+    tabindex = input<string | undefined>('0');
     /**
      * Defines a string that labels the input for accessibility.
      * @group Props
      */
-    @Input() ariaLabel: string | undefined;
+    ariaLabel = input<string | undefined>(undefined);
     /**
      * Establishes relationships between the component and label(s) where its value should be one or more element IDs.
      * @group Props
      */
-    @Input() ariaLabelledBy: string | undefined;
+    ariaLabelledBy = input<string | undefined>(undefined);
     /**
      * Label to display when there are no selections.
      * @group Props
      */
-    @Input() placeholder: string | undefined;
+    placeholder = input<string | undefined>(undefined);
     /**
      * Style class of the overlay panel.
      * @group Props
      */
-    @Input() panelClass: string | string[] | Set<string> | { [klass: string]: any } | undefined;
+    panelClass = input<string | string[] | Set<string> | { [klass: string]: any } | undefined>(undefined);
     /**
      * Inline style of the panel element.
      * @group Props
      */
-    @Input() panelStyle: { [klass: string]: any } | null | undefined;
+    panelStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the panel element.
      * @group Props
      */
-    @Input() panelStyleClass: string | undefined;
+    panelStyleClass = input<string | undefined>(undefined);
     /**
      * Inline style of the container element.
      * @deprecated since v20.0.0, use `style` instead.
      * @group Props
      */
-    @Input() containerStyle: { [klass: string]: any } | null | undefined;
+    containerStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the container element.
      * @deprecated since v20.0.0, use `class` instead.
      * @group Props
      */
-    @Input() containerStyleClass: string | undefined;
+    containerStyleClass = input<string | undefined>(undefined);
     /**
      * Inline style of the label element.
      * @group Props
      */
-    @Input() labelStyle: { [klass: string]: any } | null | undefined;
+    labelStyle = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the label element.
      * @group Props
      */
-    @Input() labelStyleClass: string | undefined;
+    labelStyleClass = input<string | undefined>(undefined);
     /**
      * Specifies the options for the overlay.
      * @group Props
      */
-    @Input() overlayOptions: OverlayOptions | undefined;
+    overlayOptions = input<OverlayOptions | undefined>(undefined);
     /**
      * Text to display when there are no options available. Defaults to value from Optimus locale configuration.
      * @group Props
      */
-    @Input() emptyMessage: string = '';
+    emptyMessage = input<string>('');
     /**
      * When specified, displays an input field to filter the items.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) filter: boolean = false;
+    filter = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * When filtering is enabled, filterBy decides which field or fields (comma separated) to search against.
      * @group Props
      */
-    @Input() filterBy: string = 'label';
+    filterBy = input<string>('label');
     /**
      * Mode for filtering valid values are "lenient" and "strict". Default is lenient.
      * @group Props
      */
-    @Input() filterMode: string = 'lenient';
+    filterMode = input<string>('lenient');
     /**
      * Placeholder text to show when filter input is empty.
      * @group Props
      */
-    @Input() filterPlaceholder: string | undefined;
+    filterPlaceholder = input<string | undefined>(undefined);
     /**
      * Locale to use in filtering. The default locale is the host environment's current locale.
      * @group Props
      */
-    @Input() filterLocale: string | undefined;
+    filterLocale = input<string | undefined>(undefined);
     /**
      * Determines whether the filter input should be automatically focused when the component is rendered.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) filterInputAutoFocus: boolean = true;
+    filterInputAutoFocus = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether checkbox selections propagate to descendant nodes.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) propagateSelectionDown: boolean = true;
+    propagateSelectionDown = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether checkbox selections propagate to ancestor nodes.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) propagateSelectionUp: boolean = true;
+    propagateSelectionUp = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * When enabled, a clear icon is displayed to clear the value.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showClear: boolean = false;
+    showClear = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Clears the filter value when hiding the dropdown.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) resetFilterOnHide: boolean = true;
+    resetFilterOnHide = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether the data should be loaded on demand during scroll.
      * @group Props
      */
-    @Input() virtualScroll: boolean | undefined;
+    virtualScroll = input<boolean | undefined>(undefined);
     /**
      * Height of an item in the list for VirtualScrolling.
      * @group Props
      */
-    @Input() virtualScrollItemSize: number | undefined;
+    virtualScrollItemSize = input<number | undefined>(undefined);
     /**
      * Whether to use the scroller feature. The properties of scroller component can be used like an object in it.
      * @group Props
      */
-    @Input() virtualScrollOptions: ScrollerOptions | undefined;
+    virtualScrollOptions = input<ScrollerOptions | undefined>(undefined);
     /**
      * When present, it specifies that the component should automatically get focus on load.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) autofocus: boolean | undefined;
+    autofocus = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * An array of treenodes.
      * @defaultValue undefined
      * @group Props
      */
-    @Input() get options(): TreeNode[] | undefined {
-        return this._options;
-    }
-    set options(options: TreeNode[] | undefined) {
-        this._options = options;
-        this.updateTreeState();
-    }
+    options = input<TreeNode[] | undefined>();
     /**
      * Displays a loader to indicate data load is in progress.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) loading: boolean | undefined;
+    loading = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Loading mode display.
      * @group Props
      */
-    @Input() loadingMode: 'mask' | 'icon' = 'mask';
+    loadingMode = input<'mask' | 'icon'>('mask');
     /**
      * Specifies the size of the component.
      * @defaultValue undefined
@@ -554,11 +557,10 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
         return this.fluid() ?? !!this.pcFluid;
     }
 
-    public filteredNodes: TreeNode[] | undefined | null;
+    public filteredNodes = signal<TreeNode[] | undefined | null>(undefined);
 
-    filterValue: Nullable<string> = null;
+    filterValue = signal<Nullable<string>>(null);
 
-    serializedValue: Nullable<any[]>;
     /**
      * Custom value template.
      * @param {TreeSelectValueTemplateContext} context - value context.
@@ -637,122 +639,80 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    _valueTemplate: TemplateRef<TreeSelectValueTemplateContext> | undefined;
+    _valueTemplate = computed<TemplateRef<TreeSelectValueTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter((item) => item.getType() === 'value' || !item.name)
+                .at(-1)?.template
+    );
 
-    _headerTemplate: TemplateRef<TreeSelectHeaderTemplateContext> | undefined;
+    _headerTemplate = computed<TemplateRef<TreeSelectHeaderTemplateContext> | undefined>(() => this.findTemplate('header'));
 
-    _emptyTemplate: TemplateRef<void> | undefined;
+    _emptyTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('empty'));
 
-    _footerTemplate: TemplateRef<TreeSelectHeaderTemplateContext> | undefined;
+    _footerTemplate = computed<TemplateRef<TreeSelectHeaderTemplateContext> | undefined>(() => this.findTemplate('footer'));
 
-    _clearIconTemplate: TemplateRef<void> | undefined;
+    _clearIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('clearicon'));
 
-    _triggerIconTemplate: TemplateRef<void> | undefined;
+    _triggerIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('triggericon'));
 
-    _filterIconTemplate: TemplateRef<void> | undefined;
+    _filterIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('filtericon'));
 
-    _closeIconTemplate: TemplateRef<void> | undefined;
+    _itemTogglerIconTemplate = computed<TemplateRef<TreeSelectItemTogglerIconTemplateContext> | undefined>(() => this.findTemplate('itemtogglericon'));
 
-    _itemTogglerIconTemplate: TemplateRef<TreeSelectItemTogglerIconTemplateContext> | undefined;
+    _itemCheckboxIconTemplate = computed<TemplateRef<TreeSelectItemCheckboxIconTemplateContext> | undefined>(() => this.findTemplate('itemcheckboxicon'));
 
-    _itemCheckboxIconTemplate: TemplateRef<TreeSelectItemCheckboxIconTemplateContext> | undefined;
+    _itemLoadingIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('itemloadingicon'));
 
-    _itemLoadingIconTemplate: TemplateRef<void> | undefined;
+    _dropdownIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('dropdownicon'));
 
-    _dropdownIconTemplate: TemplateRef<void> | undefined;
+    focused = signal<Nullable<boolean>>(undefined);
 
-    focused: Nullable<boolean>;
+    overlayVisible = signal<Nullable<boolean>>(undefined);
 
-    overlayVisible: Nullable<boolean>;
+    value = signal<any | undefined>(undefined);
 
-    value: any | undefined;
+    expandedNodes = signal<any[]>([]);
 
-    expandedNodes: any[] = [];
+    public templateMap = computed<any>(() => {
+        const templates = this.templates();
 
-    _options: TreeNode[] | undefined;
+        if (!templates.length) {
+            return undefined;
+        }
 
-    public templateMap: any;
+        const templateMap: any = {};
 
-    listId: string = '';
+        templates.forEach((item) => {
+            if (item.name && !['clearicon', 'closeicon', 'dropdownicon', 'empty', 'filtericon', 'footer', 'header', 'itemcheckboxicon', 'itemloadingicon', 'itemtogglericon', 'triggericon', 'value'].includes(item.getType())) {
+                templateMap[item.name] = item.template;
+            }
+        });
 
-    @HostListener('mousedown', ['$event'])
+        return templateMap;
+    });
+
+    listId: string = uuid('pn_id_') + '_list';
+
     onHostClick(event: MouseEvent) {
         this.onClick(event);
     }
 
     onInit() {
-        this.listId = uuid('pn_id_') + '_list';
         this.updateTreeState();
     }
 
-    onAfterContentInit() {
-        if (this.templates().length) {
-            this.templateMap = {};
-        }
-
-        this.templates().forEach((item) => {
-            switch (item.getType()) {
-                case 'value':
-                    this._valueTemplate = item.template;
-                    break;
-
-                case 'header':
-                    this._headerTemplate = item.template;
-                    break;
-
-                case 'empty':
-                    this._emptyTemplate = item.template;
-                    break;
-
-                case 'footer':
-                    this._footerTemplate = item.template;
-                    break;
-
-                case 'clearicon':
-                    this._clearIconTemplate = item.template;
-                    break;
-
-                case 'triggericon':
-                    this._triggerIconTemplate = item.template;
-                    break;
-
-                case 'filtericon':
-                    this._filterIconTemplate = item.template;
-                    break;
-
-                case 'closeicon':
-                    this._closeIconTemplate = item.template;
-                    break;
-
-                case 'itemtogglericon':
-                    this._itemTogglerIconTemplate = item.template;
-                    break;
-
-                case 'itemcheckboxicon':
-                    this._itemCheckboxIconTemplate = item.template;
-                    break;
-
-                case 'dropdownicon':
-                    this._dropdownIconTemplate = item.template;
-                    break;
-
-                case 'itemloadingicon':
-                    this._itemLoadingIconTemplate = item.template;
-                    break;
-
-                default: //TODO: @deprecated Use "value" template instead
-                    if (item.name) this.templateMap[item.name] = item.template;
-                    else this._valueTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            .filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
     onOverlayBeforeEnter() {
-        if (this.filter) {
-            isNotEmpty(this.filterValue) && this.treeViewChild()?._filter(<any>this.filterValue);
+        if (this.filter()) {
+            isNotEmpty(this.filterValue()) && this.treeViewChild()?._filter(<any>this.filterValue());
             // the filter input is rendered by the child p-tree, not by this template
-            this.filterInputAutoFocus && this.treeViewChild()?.filterViewChild()?.nativeElement.focus();
+            this.filterInputAutoFocus() && this.treeViewChild()?.filterViewChild()?.nativeElement.focus();
         } else {
             let focusableElements = <any>getFocusableElements(this.panelEl()?.nativeElement!);
 
@@ -761,7 +721,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
             }
         }
         const panelElement = this.panelEl()?.nativeElement;
-        if (this.virtualScroll && panelElement) {
+        if (this.virtualScroll() && panelElement) {
             let lastHeight = panelElement.offsetHeight;
             const virtualScrollResizeObserver = new ResizeObserver((entries) => {
                 const newHeight = entries[0].contentRect.height;
@@ -789,8 +749,8 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     }
 
     onSelectionChange(event: any) {
-        this.value = event;
-        this.onModelChange(this.value);
+        this.value.set(event);
+        this.onModelChange(this.value());
         this.cd.markForCheck();
     }
 
@@ -800,7 +760,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
         }
         const section = event.target?.getAttribute?.('data-pc-section');
         if (!this.overlayViewChild().el?.nativeElement?.contains(event.target) && section !== 'box' && section !== 'icon') {
-            if (this.overlayVisible) {
+            if (this.overlayVisible()) {
                 this.hide();
             } else {
                 this.show();
@@ -814,7 +774,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
         switch (event.code) {
             //down
             case 'ArrowDown':
-                if (!this.overlayVisible) {
+                if (!this.overlayVisible()) {
                     this.show();
                     event.preventDefault();
                 }
@@ -825,7 +785,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
             //space
             case 'Space':
             case 'Enter':
-                if (!this.overlayVisible) {
+                if (!this.overlayVisible()) {
                     this.show();
                     event.preventDefault();
                 }
@@ -833,7 +793,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
 
             //escape
             case 'Escape':
-                if (this.overlayVisible) {
+                if (this.overlayVisible()) {
                     this.hide();
                     this.focusInput().nativeElement.focus();
                     event.preventDefault();
@@ -851,12 +811,13 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     }
 
     onFilterInput(event: Event) {
-        this.filterValue = (event.target as HTMLInputElement).value;
+        const filterValue = (event.target as HTMLInputElement).value;
+        this.filterValue.set(filterValue);
         const treeViewChild = this.treeViewChild();
-        treeViewChild?._filter(this.filterValue);
+        treeViewChild?._filter(filterValue);
         this.onFilter.emit({
-            filter: this.filterValue,
-            filteredValue: treeViewChild?.filteredNodes
+            filter: filterValue,
+            filteredValue: treeViewChild?._filteredNodes()
         });
         setTimeout(() => {
             this.overlayViewChild().alignOverlay();
@@ -865,7 +826,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
 
     onArrowDown(event: KeyboardEvent) {
         const panelEl = this.panelEl();
-        if (this.overlayVisible && panelEl?.nativeElement) {
+        if (this.overlayVisible() && panelEl?.nativeElement) {
             let focusableElements = <any>getFocusableElements(panelEl.nativeElement, '[data-pc-section="node"]');
             if (focusableElements && focusableElements.length > 0) {
                 focusableElements[0].focus();
@@ -890,11 +851,11 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     }
 
     show() {
-        this.overlayVisible = true;
+        this.overlayVisible.set(true);
     }
 
     hide(event?: any) {
-        this.overlayVisible = false;
+        this.overlayVisible.set(false);
         this.resetFilter();
 
         this.onHide.emit(event);
@@ -902,27 +863,27 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     }
 
     clear(event: Event) {
-        this.value = null;
+        this.value.set(null);
         this.resetExpandedNodes();
         this.resetPartialSelected();
-        this.onModelChange(this.value);
+        this.onModelChange(this.value());
         this.onClear.emit(undefined);
 
         event.stopPropagation();
     }
 
     checkValue() {
-        return this.value !== null && isNotEmpty(this.value);
+        return this.value() !== null && isNotEmpty(this.value());
     }
 
     onTabKey(event, pressedInInputText = false) {
         if (!pressedInInputText) {
-            if (this.overlayVisible && this.hasFocusableElements()) {
+            if (this.overlayVisible() && this.hasFocusableElements()) {
                 focus(event.shiftKey ? this.lastHiddenFocusableElementOnOverlay()?.nativeElement : this.firstHiddenFocusableElementOnOverlay()?.nativeElement);
 
                 event.preventDefault();
             } else {
-                this.overlayVisible && this.hide(this.filter);
+                this.overlayVisible() && this.hide(this.filter());
             }
         }
     }
@@ -932,21 +893,21 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     }
 
     resetFilter() {
-        if (this.filter && !this.resetFilterOnHide) {
+        if (this.filter() && !this.resetFilterOnHide()) {
             const treeViewChild = this.treeViewChild();
-            this.filteredNodes = treeViewChild?.filteredNodes;
+            this.filteredNodes.set(treeViewChild?._filteredNodes());
             treeViewChild?.resetFilter();
         } else {
-            this.filterValue = null;
+            this.filterValue.set(null);
         }
     }
 
     updateTreeState() {
-        if (this.value) {
-            let selectedNodes = this.selectionMode === 'single' ? [this.value] : [...this.value];
+        if (this.value()) {
+            let selectedNodes = this.selectionMode() === 'single' ? [this.value()] : [...this.value()];
             this.resetExpandedNodes();
             this.resetPartialSelected();
-            if (selectedNodes && this.options) {
+            if (selectedNodes && this.options()) {
                 this.updateTreeBranchState(null, null, selectedNodes);
             }
         }
@@ -965,7 +926,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
                 }
             }
         } else {
-            for (let childNode of this.options as TreeNode[]) {
+            for (let childNode of this.options() as TreeNode[]) {
                 this.updateTreeBranchState(childNode, [], selectedNodes);
             }
         }
@@ -976,12 +937,12 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
             node.expanded = true;
         }
 
-        this.expandedNodes = [...expandedNodes];
+        this.expandedNodes.set([...expandedNodes]);
     }
 
     nodeExpand(event: { originalEvent: Event; node: TreeNode }) {
         this.onNodeExpand.emit(event);
-        this.expandedNodes.push(event.node);
+        this.expandedNodes.update((nodes) => [...nodes, event.node]);
         setTimeout(() => {
             this.overlayViewChild().alignOverlay();
         });
@@ -989,21 +950,25 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
 
     nodeCollapse(event: { originalEvent: Event; node: TreeNode }) {
         this.onNodeCollapse.emit(event);
-        this.expandedNodes.splice(this.expandedNodes.indexOf(event.node), 1);
+        this.expandedNodes.update((nodes) => {
+            const expandedNodes = [...nodes];
+            expandedNodes.splice(expandedNodes.indexOf(event.node), 1);
+            return expandedNodes;
+        });
         setTimeout(() => {
             this.overlayViewChild().alignOverlay();
         });
     }
 
     resetExpandedNodes() {
-        for (let node of this.expandedNodes) {
+        for (let node of this.expandedNodes()) {
             node.expanded = false;
         }
 
-        this.expandedNodes = [];
+        this.expandedNodes.set([]);
     }
 
-    resetPartialSelected(nodes = this.options): void {
+    resetPartialSelected(nodes = this.options()): void {
         if (!nodes) {
             return;
         }
@@ -1030,7 +995,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
                 }
             }
         } else {
-            for (let childNode of this.options as TreeNode[]) {
+            for (let childNode of this.options() as TreeNode[]) {
                 this.findSelectedNodes(childNode, keys, selectedNodes);
             }
         }
@@ -1043,13 +1008,13 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     findIndexInSelection(node: TreeNode) {
         let index: number = -1;
 
-        if (this.value) {
-            if (this.selectionMode === 'single') {
-                let areNodesEqual = (this.value.key && this.value.key === node.key) || this.value == node;
+        if (this.value()) {
+            if (this.selectionMode() === 'single') {
+                let areNodesEqual = (this.value().key && this.value().key === node.key) || this.value() == node;
                 index = areNodesEqual ? 0 : -1;
             } else {
-                for (let i = 0; i < this.value.length; i++) {
-                    let selectedNode = this.value[i];
+                for (let i = 0; i < this.value().length; i++) {
+                    let selectedNode = this.value()[i];
                     let areNodesEqual = (selectedNode.key && selectedNode.key === node.key) || selectedNode == node;
                     if (areNodesEqual) {
                         index = i;
@@ -1065,7 +1030,7 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
     onSelect(event: TreeNodeSelectEvent) {
         this.onNodeSelect.emit(event);
 
-        if (this.selectionMode === 'single') {
+        if (this.selectionMode() === 'single') {
             this.hide();
             this.focusInput().nativeElement.focus();
         }
@@ -1081,12 +1046,12 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
             return;
         }
 
-        this.focused = true;
+        this.focused.set(true);
         this.onFocus.emit(event);
     }
 
     onInputBlur(event: Event) {
-        this.focused = false;
+        this.focused.set(false);
         this.onBlur.emit(event);
         this.onModelTouched();
     }
@@ -1098,22 +1063,22 @@ export class TreeSelect extends BaseEditableHolder<TreeSelectPassThrough> {
      * Writes the value to the control.
      */
     writeControlValue(value: any): void {
-        this.value = value;
+        this.value.set(value);
         this.updateTreeState();
         this.cd.markForCheck();
     }
 
     get emptyValue() {
-        return !this.value || Object.keys(this.value).length === 0;
+        return !this.value() || Object.keys(this.value()).length === 0;
     }
 
     get emptyOptions() {
-        return !this.options || this.options.length === 0;
+        return !this.options() || this.options()!.length === 0;
     }
 
     get label() {
-        let value = this.value || [];
-        return value.length ? value.map((node: TreeNode) => node.label).join(', ') : this.selectionMode === 'single' && this.value ? value.label : this.placeholder;
+        let value = this.value() || [];
+        return value.length ? value.map((node: TreeNode) => node.label).join(', ') : this.selectionMode() === 'single' && this.value() ? value.label : this.placeholder();
     }
 }
 

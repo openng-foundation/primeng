@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -18,7 +18,7 @@ import { SharedModule } from '@openng/optimus-ui/api';
             [selectionMode]="selectionMode"
             [loadingMode]="loadingMode"
             [(selection)]="selectedNodes"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [contextMenu]="contextMenu"
             [(contextMenuSelection)]="contextMenuSelectedNode"
             [contextMenuSelectionMode]="contextMenuSelectionMode"
@@ -399,14 +399,14 @@ describe('Tree', () => {
         it('should have default values', () => {
             fixture.detectChanges();
 
-            expect(tree.selectionMode).toBeNull();
-            expect(tree.metaKeySelection).toBe(false);
-            expect(tree.propagateSelectionUp).toBe(true);
-            expect(tree.propagateSelectionDown).toBe(true);
-            expect(tree.filterMode).toBe('lenient');
-            expect(tree.filterBy).toBe('label');
-            expect(tree.lazy).toBe(false);
-            expect(tree.indentation).toBe(1.5);
+            expect(tree.selectionMode()).toBeNull();
+            expect(tree.metaKeySelection()).toBe(false);
+            expect(tree.propagateSelectionUp()).toBe(true);
+            expect(tree.propagateSelectionDown()).toBe(true);
+            expect(tree.filterMode()).toBe('lenient');
+            expect(tree.filterBy()).toBe('label');
+            expect(tree.lazy()).toBe(false);
+            expect(tree.indentation()).toBe(1.5);
         });
 
         it('should accept custom values', async () => {
@@ -435,10 +435,10 @@ describe('Tree', () => {
             fixture.detectChanges();
             // component.styleClass = 'custom-tree'; // Deprecated property
 
-            expect(tree.value).toBe(testNodes);
-            expect(tree.selectionMode).toBe('single');
-            expect(tree.filter).toBe(true);
-            expect(tree.loading).toBe(true);
+            expect(tree.value()).toBe(testNodes);
+            expect(tree.selectionMode()).toBe('single');
+            expect(tree.filter()).toBe(true);
+            expect(tree.loading()).toBe(true);
             // expect(tree.styleClass).toBe('custom-tree'); // styleClass is deprecated
         });
 
@@ -448,7 +448,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.value).toEqual([]);
+            expect(tree.value()).toEqual([]);
         });
 
         it('should handle single TreeNode value', async () => {
@@ -458,7 +458,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.value).toBe(singleNode);
+            expect(tree.value()).toBe(singleNode);
         });
     });
 
@@ -504,22 +504,26 @@ describe('Tree', () => {
             expect(rootNode).toBe(component.nodes);
         });
 
-        it('should get template for node', () => {
-            tree._templateMap = {
+        it('should get template for node', async () => {
+            // The map holds placeholder objects, so no node may be rendered through them.
+            component.nodes = [];
+            component._templateMap = {
                 default: {} as any,
                 custom: {} as any
             };
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
             const defaultNode = { label: 'Test' } as TreeNode;
             const customNode = { label: 'Test', type: 'custom' } as TreeNode;
 
-            expect(tree.getTemplateForNode(defaultNode)).toBe(tree._templateMap['default']);
-            expect(tree.getTemplateForNode(customNode)).toBe(tree._templateMap['custom']);
+            expect(tree.getTemplateForNode(defaultNode)).toBe(tree._templateMap()['default']);
+            expect(tree.getTemplateForNode(customNode)).toBe(tree._templateMap()['custom']);
         });
 
         it('should handle trackBy function', () => {
             const item = { label: 'Test' };
-            const result = tree.trackBy(0, item);
+            const result = tree.trackBy()(0, item);
             expect(result).toBe(item);
         });
     });
@@ -587,7 +591,7 @@ describe('Tree', () => {
                 expect(tree.selection).toBe(component.nodes[0]);
             } else {
                 // Single selection mode should be set
-                expect(tree.selectionMode).toBe('single');
+                expect(tree.selectionMode()).toBe('single');
                 expect(component.selectionMode).toBe('single');
             }
         });
@@ -655,7 +659,7 @@ describe('Tree', () => {
                 expect(Array.isArray(component.selectedNodes)).toBe(false);
             } else {
                 // Fallback: verify selection mode is set correctly
-                expect(tree.selectionMode).toBe('single');
+                expect(tree.selectionMode()).toBe('single');
                 expect(component.nodes[0].children!.length).toBe(3);
             }
         });
@@ -1182,7 +1186,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.loading).toBe(true);
+            expect(tree.loading()).toBe(true);
         });
     });
 
@@ -1305,8 +1309,8 @@ describe('Tree', () => {
         });
 
         it('should enable drag and drop', () => {
-            expect(tree.draggableNodes).toBe(true);
-            expect(tree.droppableNodes).toBe(true);
+            expect(tree.draggableNodes()).toBe(true);
+            expect(tree.droppableNodes()).toBe(true);
         });
 
         it('should have draggable attribute on nodes', () => {
@@ -1368,8 +1372,8 @@ describe('Tree', () => {
             noServiceFixture.detectChanges();
 
             const dragNode: TreeNode = { label: 'Dropped Node' };
-            noServiceTree.value = [];
-            noServiceTree.dragNodeSubNodes = [];
+            noServiceTree._value.set([]);
+            noServiceTree.dragNodeSubNodes.set([]);
 
             expect(() => noServiceTree.processTreeDrop(dragNode, 0)).not.toThrow();
         });
@@ -1398,15 +1402,15 @@ describe('Tree', () => {
         });
 
         it('should enable filter', () => {
-            expect(tree.filter).toBe(true);
+            expect(tree.filter()).toBe(true);
         });
 
         it('should have filterBy property', () => {
-            expect(tree.filterBy).toBe('label');
+            expect(tree.filterBy()).toBe('label');
         });
 
         it('should handle filter mode', () => {
-            expect(tree.filterMode).toBe('lenient');
+            expect(tree.filterMode()).toBe('lenient');
         });
     });
 
@@ -1429,7 +1433,7 @@ describe('Tree', () => {
         });
 
         it('should enable checkbox mode', () => {
-            expect(tree.selectionMode).toBe('checkbox');
+            expect(tree.selectionMode()).toBe('checkbox');
         });
 
         it('should display checkboxes', () => {
@@ -1438,8 +1442,8 @@ describe('Tree', () => {
         });
 
         it('should handle propagation settings', () => {
-            expect(tree.propagateSelectionUp).toBe(true);
-            expect(tree.propagateSelectionDown).toBe(true);
+            expect(tree.propagateSelectionUp()).toBe(true);
+            expect(tree.propagateSelectionDown()).toBe(true);
         });
     });
 
@@ -1470,11 +1474,11 @@ describe('Tree', () => {
             fixture.detectChanges();
             await fixture.whenStable();
 
-            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0-1', tree.filteredNodes as TreeNode[]) as TreeNode);
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0-1', tree._filteredNodes() as TreeNode[]) as TreeNode);
 
             expect(selectedKeys()).toEqual(['0-1']);
-            expect(tree.getNodeWithKey('0', tree.value as TreeNode[])?.partialSelected).toBe(true);
-            expect(tree.getNodeWithKey('0', tree.filteredNodes as TreeNode[])?.partialSelected).toBe(true);
+            expect(tree.getNodeWithKey('0', tree.value() as TreeNode[])?.partialSelected).toBe(true);
+            expect(tree.getNodeWithKey('0', tree._filteredNodes() as TreeNode[])?.partialSelected).toBe(true);
         });
 
         it('should select hidden children when the parent is selected', async () => {
@@ -1482,18 +1486,18 @@ describe('Tree', () => {
             fixture.detectChanges();
             await fixture.whenStable();
 
-            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree.filteredNodes as TreeNode[]) as TreeNode);
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree._filteredNodes() as TreeNode[]) as TreeNode);
 
             expect(selectedKeys()).toEqual(['0', '0-0', '0-1', '0-2']);
         });
 
         it('should unselect hidden children when the parent is unselected', async () => {
-            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree.value as TreeNode[]) as TreeNode);
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree.value() as TreeNode[]) as TreeNode);
             tree._filter('work');
             fixture.detectChanges();
             await fixture.whenStable();
 
-            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree.filteredNodes as TreeNode[]) as TreeNode);
+            tree.onNodeClick(new MouseEvent('click'), tree.getNodeWithKey('0', tree._filteredNodes() as TreeNode[]) as TreeNode);
 
             expect(selectedKeys()).toEqual([]);
         });
@@ -1511,7 +1515,7 @@ describe('Tree', () => {
         });
 
         it('should handle virtual scroll settings', () => {
-            expect(tree.virtualScroll).toBeFalsy();
+            expect(tree.virtualScroll()).toBeFalsy();
         });
 
         it('should render nodes without virtual scroll', () => {
@@ -1535,7 +1539,7 @@ describe('Tree', () => {
         });
 
         it('should handle lazy loading settings', () => {
-            expect(tree.lazy).toBe(false);
+            expect(tree.lazy()).toBe(false);
         });
 
         it('should handle leaf nodes', () => {
@@ -1682,7 +1686,7 @@ describe('Tree', () => {
                 expect(checkboxes.length).toBeGreaterThan(0);
 
                 // Checkbox icon template should be available for checkbox selection mode
-                expect(tree.selectionMode).toBe('checkbox');
+                expect(tree.selectionMode()).toBe('checkbox');
             });
 
             it('should handle template context parameters correctly', async () => {
@@ -1898,39 +1902,39 @@ describe('Tree', () => {
         });
 
         it('should handle selectionMode property changes', async () => {
-            expect(tree.selectionMode).toBeNull();
+            expect(tree.selectionMode()).toBeNull();
 
             component.selectionMode = 'single';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.selectionMode).toBe('single');
+            expect(tree.selectionMode()).toBe('single');
 
             component.selectionMode = 'multiple';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.selectionMode).toBe('multiple');
+            expect(tree.selectionMode()).toBe('multiple');
 
             component.selectionMode = 'checkbox';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.selectionMode).toBe('checkbox');
+            expect(tree.selectionMode()).toBe('checkbox');
         });
 
         it('should handle loadingMode property changes', async () => {
-            expect(tree.loadingMode).toBe('mask');
+            expect(tree.loadingMode()).toBe('mask');
 
             component.loadingMode = 'icon';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.loadingMode).toBe('icon');
+            expect(tree.loadingMode()).toBe('icon');
         });
 
         it('should handle styleClass property', async () => {
@@ -1939,7 +1943,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.styleClass).toBe('custom-tree-class');
+            expect(fixture.debugElement.query(By.directive(Tree)).nativeElement.classList.contains('custom-tree-class')).toBe(true);
         });
 
         it('should handle contextMenu property', async () => {
@@ -1949,7 +1953,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.contextMenu).toBe(mockContextMenu);
+            expect(tree.contextMenu()).toBe(mockContextMenu);
         });
 
         it('should handle draggableScope property', async () => {
@@ -1958,7 +1962,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.draggableScope).toBe('custom-drag-scope');
+            expect(tree.draggableScope()).toBe('custom-drag-scope');
         });
 
         it('should handle droppableScope property', async () => {
@@ -1967,73 +1971,73 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.droppableScope).toBe('custom-drop-scope');
+            expect(tree.droppableScope()).toBe('custom-drop-scope');
         });
 
         it('should handle draggableNodes property', async () => {
-            expect(tree.draggableNodes).toBe(false);
+            expect(tree.draggableNodes()).toBe(false);
 
             component.draggableNodes = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.draggableNodes).toBe(true);
+            expect(tree.draggableNodes()).toBe(true);
         });
 
         it('should handle droppableNodes property', async () => {
-            expect(tree.droppableNodes).toBe(false);
+            expect(tree.droppableNodes()).toBe(false);
 
             component.droppableNodes = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.droppableNodes).toBe(true);
+            expect(tree.droppableNodes()).toBe(true);
         });
 
         it('should handle metaKeySelection property', async () => {
-            expect(tree.metaKeySelection).toBe(false);
+            expect(tree.metaKeySelection()).toBe(false);
 
             component.metaKeySelection = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.metaKeySelection).toBe(true);
+            expect(tree.metaKeySelection()).toBe(true);
         });
 
         it('should handle propagateSelectionUp property', async () => {
-            expect(tree.propagateSelectionUp).toBe(true);
+            expect(tree.propagateSelectionUp()).toBe(true);
 
             component.propagateSelectionUp = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.propagateSelectionUp).toBe(false);
+            expect(tree.propagateSelectionUp()).toBe(false);
         });
 
         it('should handle propagateSelectionDown property', async () => {
-            expect(tree.propagateSelectionDown).toBe(true);
+            expect(tree.propagateSelectionDown()).toBe(true);
 
             component.propagateSelectionDown = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.propagateSelectionDown).toBe(false);
+            expect(tree.propagateSelectionDown()).toBe(false);
         });
 
         it('should handle loading property', async () => {
-            expect(tree.loading).toBe(false);
+            expect(tree.loading()).toBe(false);
 
             component.loading = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.loading).toBe(true);
+            expect(tree.loading()).toBe(true);
         });
 
         it('should handle loadingIcon property', async () => {
@@ -2042,18 +2046,18 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.loadingIcon).toBe('pi pi-spinner');
+            expect(tree.loadingIcon()).toBe('pi pi-spinner');
         });
 
         it('should handle emptyMessage property', async () => {
-            expect(tree.emptyMessage).toBe('' as any);
+            expect(tree.emptyMessage()).toBe('' as any);
 
             component.emptyMessage = 'No data available';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.emptyMessage).toBe('No data available');
+            expect(tree.emptyMessage()).toBe('No data available');
         });
 
         it('should handle ariaLabel property', async () => {
@@ -2062,7 +2066,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.ariaLabel).toBe('Tree navigation');
+            expect(tree.ariaLabel()).toBe('Tree navigation');
         });
 
         it('should handle togglerAriaLabel property', async () => {
@@ -2071,7 +2075,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.togglerAriaLabel).toBe('Toggle node');
+            expect(tree.togglerAriaLabel()).toBe('Toggle node');
         });
 
         it('should handle ariaLabelledBy property', async () => {
@@ -2080,62 +2084,62 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.ariaLabelledBy).toBe('tree-label');
+            expect(tree.ariaLabelledBy()).toBe('tree-label');
         });
 
         it('should handle validateDrop property', async () => {
-            expect(tree.validateDrop).toBe(false);
+            expect(tree.validateDrop()).toBe(false);
 
             component.validateDrop = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.validateDrop).toBe(true);
+            expect(tree.validateDrop()).toBe(true);
         });
 
         it('should handle filter property', async () => {
-            expect(tree.filter).toBe(false);
+            expect(tree.filter()).toBe(false);
 
             component.filter = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filter).toBe(true);
+            expect(tree.filter()).toBe(true);
         });
 
         it('should handle filterInputAutoFocus property', async () => {
-            expect(tree.filterInputAutoFocus).toBe(false);
+            expect(tree.filterInputAutoFocus()).toBe(false);
 
             component.filterInputAutoFocus = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filterInputAutoFocus).toBe(true);
+            expect(tree.filterInputAutoFocus()).toBe(true);
         });
 
         it('should handle filterBy property', async () => {
-            expect(tree.filterBy).toBe('label');
+            expect(tree.filterBy()).toBe('label');
 
             component.filterBy = 'data';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filterBy).toBe('data');
+            expect(tree.filterBy()).toBe('data');
         });
 
         it('should handle filterMode property', async () => {
-            expect(tree.filterMode).toBe('lenient');
+            expect(tree.filterMode()).toBe('lenient');
 
             component.filterMode = 'strict';
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filterMode).toBe('strict');
+            expect(tree.filterMode()).toBe('strict');
         });
 
         it('should handle filterOptions property', async () => {
@@ -2145,7 +2149,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filterOptions).toBe(options);
+            expect(tree._filterOptions()).toBe(options);
         });
 
         it('should handle filterPlaceholder property', async () => {
@@ -2154,7 +2158,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filterPlaceholder).toBe('Search nodes...');
+            expect(tree.filterPlaceholder()).toBe('Search nodes...');
         });
 
         it('should handle filteredNodes property', async () => {
@@ -2164,7 +2168,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filteredNodes).toBe(filteredNodes);
+            expect(tree._filteredNodes()).toBe(filteredNodes);
         });
 
         it('should handle filterLocale property', async () => {
@@ -2173,7 +2177,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filterLocale).toBe('en-US');
+            expect(tree.filterLocale()).toBe('en-US');
         });
 
         it('should handle scrollHeight property', async () => {
@@ -2182,29 +2186,29 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.scrollHeight).toBe('400px');
+            expect(tree.scrollHeight()).toBe('400px');
         });
 
         it('should handle lazy property', async () => {
-            expect(tree.lazy).toBe(false);
+            expect(tree.lazy()).toBe(false);
 
             component.lazy = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.lazy).toBe(true);
+            expect(tree.lazy()).toBe(true);
         });
 
         it('should handle virtualScroll property', async () => {
-            expect(tree.virtualScroll).toBe(false);
+            expect(tree.virtualScroll()).toBe(false);
 
             component.virtualScroll = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.virtualScroll).toBe(true);
+            expect(tree.virtualScroll()).toBe(true);
         });
 
         it('should handle virtualScrollItemSize property', async () => {
@@ -2213,7 +2217,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.virtualScrollItemSize).toBe(50);
+            expect(tree.virtualScrollItemSize()).toBe(50);
         });
 
         it('should handle virtualScrollOptions property', async () => {
@@ -2223,18 +2227,18 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.virtualScrollOptions).toBe(options);
+            expect(tree.virtualScrollOptions()).toBe(options);
         });
 
         it('should handle indentation property', async () => {
-            expect(tree.indentation).toBe(1.5);
+            expect(tree.indentation()).toBe(1.5);
 
             component.indentation = 2.0;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.indentation).toBe(2.0);
+            expect(tree.indentation()).toBe(2.0);
         });
 
         it('should handle trackBy property', async () => {
@@ -2244,18 +2248,18 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.trackBy).toEqual(customTrackBy);
+            expect(tree.trackBy()).toEqual(customTrackBy);
         });
 
         it('should handle highlightOnSelect property', async () => {
-            expect(tree.highlightOnSelect).toBe(false);
+            expect(tree.highlightOnSelect()).toBe(false);
 
             component.highlightOnSelect = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.highlightOnSelect).toBe(true);
+            expect(tree.highlightOnSelect()).toBe(true);
         });
 
         it('should handle value property changes', async () => {
@@ -2265,7 +2269,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.value).toBe(nodes);
+            expect(tree.value()).toBe(nodes);
         });
 
         it('should handle boolean attributes transformation', async () => {
@@ -2275,14 +2279,14 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filter).toBe(true);
+            expect(tree.filter()).toBe(true);
 
             component.filter = '' as any;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.filter).toBe(true); // empty string should be true
+            expect(tree.filter()).toBe(true); // empty string should be true
         });
 
         it('should handle number attributes transformation', async () => {
@@ -2292,8 +2296,8 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.indentation).toBe(2.5);
-            expect(typeof tree.indentation).toBe('number');
+            expect(tree.indentation()).toBe(2.5);
+            expect(typeof tree.indentation()).toBe('number');
         });
 
         it('should handle edge case values for numeric inputs', async () => {
@@ -2304,8 +2308,8 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.indentation).toBe(0);
-            expect(tree.virtualScrollItemSize).toBe(0);
+            expect(tree.indentation()).toBe(0);
+            expect(tree.virtualScrollItemSize()).toBe(0);
         });
 
         it('should handle negative values for numeric inputs', async () => {
@@ -2315,8 +2319,8 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree.indentation).toBe(-1);
-            expect(tree.virtualScrollItemSize).toBe(-10);
+            expect(tree.indentation()).toBe(-1);
+            expect(tree.virtualScrollItemSize()).toBe(-10);
         });
 
         it('should handle templateMap property', async () => {
@@ -2326,7 +2330,7 @@ describe('Tree', () => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(tree._templateMap).toBe(templateMap);
+            expect(tree._templateMap()).toBe(templateMap);
         });
     });
 
@@ -2345,7 +2349,7 @@ describe('Tree', () => {
         });
 
         it('should handle dynamic value changes', async () => {
-            expect(dynamicTree.value?.length).toBe(2);
+            expect(dynamicTree.value()?.length).toBe(2);
 
             // Change value dynamically
             dynamicComponent.updateValue([
@@ -2357,12 +2361,12 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.value?.length).toBe(2);
-            expect(dynamicTree.value[0].label).toBe('New Node 1');
+            expect(dynamicTree.value()?.length).toBe(2);
+            expect(dynamicTree.value()[0].label).toBe('New Node 1');
         });
 
         it('should handle dynamic selectionMode changes', async () => {
-            expect(dynamicTree.selectionMode).toBe('single');
+            expect(dynamicTree.selectionMode()).toBe('single');
 
             // Change selection mode
             dynamicComponent.updateSelectionMode('multiple');
@@ -2371,7 +2375,7 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.selectionMode).toBe('multiple');
+            expect(dynamicTree.selectionMode()).toBe('multiple');
 
             dynamicComponent.updateSelectionMode('checkbox');
             dynamicFixture.changeDetectorRef.markForCheck();
@@ -2379,11 +2383,11 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.selectionMode).toBe('checkbox');
+            expect(dynamicTree.selectionMode()).toBe('checkbox');
         });
 
         it('should handle dynamic loading state changes', async () => {
-            expect(dynamicTree.loading).toBe(false);
+            expect(dynamicTree.loading()).toBe(false);
 
             // Toggle loading state
             dynamicComponent.toggleLoading();
@@ -2392,7 +2396,7 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.loading).toBe(true);
+            expect(dynamicTree.loading()).toBe(true);
 
             dynamicComponent.toggleLoading();
             dynamicFixture.changeDetectorRef.markForCheck();
@@ -2400,12 +2404,12 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.loading).toBe(false);
+            expect(dynamicTree.loading()).toBe(false);
         });
 
         it('should handle dynamic filter settings changes', async () => {
-            expect(dynamicTree.filter).toBe(false);
-            expect(dynamicTree.filterBy).toBe('label');
+            expect(dynamicTree.filter()).toBe(false);
+            expect(dynamicTree.filterBy()).toBe('label');
 
             // Enable filter and change filterBy
             dynamicComponent.updateFilterSettings(true, 'data');
@@ -2414,13 +2418,13 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.filter).toBe(true);
-            expect(dynamicTree.filterBy).toBe('data');
+            expect(dynamicTree.filter()).toBe(true);
+            expect(dynamicTree.filterBy()).toBe('data');
         });
 
         it('should handle dynamic drag and drop settings', async () => {
-            expect(dynamicTree.draggableNodes).toBe(false);
-            expect(dynamicTree.droppableNodes).toBe(false);
+            expect(dynamicTree.draggableNodes()).toBe(false);
+            expect(dynamicTree.droppableNodes()).toBe(false);
 
             // Enable drag and drop
             dynamicComponent.updateDragDropSettings(true, true);
@@ -2429,13 +2433,13 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.draggableNodes).toBe(true);
-            expect(dynamicTree.droppableNodes).toBe(true);
+            expect(dynamicTree.draggableNodes()).toBe(true);
+            expect(dynamicTree.droppableNodes()).toBe(true);
         });
 
         it('should handle dynamic virtual scroll settings', async () => {
-            expect(dynamicTree.virtualScroll).toBe(false);
-            expect(dynamicTree.virtualScrollItemSize || undefined).toBeUndefined();
+            expect(dynamicTree.virtualScroll()).toBe(false);
+            expect(dynamicTree.virtualScrollItemSize() || undefined).toBeUndefined();
 
             // Enable virtual scroll
             dynamicComponent.updateVirtualScrollSettings(true, 50);
@@ -2444,8 +2448,8 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.virtualScroll).toBe(true);
-            expect(dynamicTree.virtualScrollItemSize).toBe(50);
+            expect(dynamicTree.virtualScroll()).toBe(true);
+            expect(dynamicTree.virtualScrollItemSize()).toBe(50);
         });
 
         it('should handle dynamic accessibility properties', async () => {
@@ -2456,9 +2460,9 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.ariaLabel).toBe('Tree navigation');
-            expect(dynamicTree.togglerAriaLabel).toBe('Toggle node');
-            expect(dynamicTree.ariaLabelledBy).toBe('tree-label');
+            expect(dynamicTree.ariaLabel()).toBe('Tree navigation');
+            expect(dynamicTree.togglerAriaLabel()).toBe('Toggle node');
+            expect(dynamicTree.ariaLabelledBy()).toBe('tree-label');
         });
 
         it('should handle multiple simultaneous changes', async () => {
@@ -2469,10 +2473,10 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.value?.length).toBe(1);
-            expect(dynamicTree.selectionMode).toBe('checkbox');
-            expect(dynamicTree.filter).toBe(true);
-            expect(dynamicTree.loading).toBe(true);
+            expect(dynamicTree.value()?.length).toBe(1);
+            expect(dynamicTree.selectionMode()).toBe('checkbox');
+            expect(dynamicTree.filter()).toBe(true);
+            expect(dynamicTree.loading()).toBe(true);
         });
 
         it('should handle observable values from services', async () => {
@@ -2484,8 +2488,8 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.value?.length).toBe(5);
-            expect(dynamicTree.filter).toBe(true);
+            expect(dynamicTree.value()?.length).toBe(5);
+            expect(dynamicTree.filter()).toBe(true);
         });
 
         it('should handle async property updates with delays', async () => {
@@ -2503,12 +2507,12 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.value?.length).toBe(2);
-            expect(dynamicTree.selectionMode).toBe('multiple');
+            expect(dynamicTree.value()?.length).toBe(2);
+            expect(dynamicTree.selectionMode()).toBe('multiple');
         });
 
         it('should maintain component state during rapid changes', async () => {
-            const initialFilter = dynamicTree.filter;
+            const initialFilter = dynamicTree.filter();
 
             // Perform rapid changes
             for (let i = 0; i < 5; i++) {
@@ -2519,8 +2523,8 @@ describe('Tree', () => {
                 dynamicFixture.detectChanges();
             }
 
-            expect(dynamicTree.value?.length).toBe(1);
-            expect(dynamicTree.filter).toBe(initialFilter); // Should maintain filter state
+            expect(dynamicTree.value()?.length).toBe(1);
+            expect(dynamicTree.filter()).toBe(initialFilter); // Should maintain filter state
         });
 
         it('should handle edge case: empty value becomes populated', async () => {
@@ -2531,7 +2535,7 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.value?.length).toBe(0);
+            expect(dynamicTree.value()?.length).toBe(0);
 
             // Add data
             dynamicComponent.updateValue([{ label: 'First Node', expanded: false }]);
@@ -2540,8 +2544,8 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.value?.length).toBe(1);
-            expect(dynamicTree.value[0].label).toBe('First Node');
+            expect(dynamicTree.value()?.length).toBe(1);
+            expect(dynamicTree.value()[0].label).toBe('First Node');
         });
 
         it('should handle dynamic trackBy function changes', async () => {
@@ -2552,11 +2556,11 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.trackBy).toBe(customTrackBy);
+            expect(dynamicTree.trackBy()).toBe(customTrackBy);
         });
 
         it('should handle dynamic indentation changes', async () => {
-            expect(dynamicTree.indentation).toBe(1.5);
+            expect(dynamicTree.indentation()).toBe(1.5);
 
             // Change indentation dynamically
             dynamicComponent.updateIndentation(2.5);
@@ -2565,7 +2569,7 @@ describe('Tree', () => {
             dynamicFixture.detectChanges();
             await dynamicFixture.whenStable();
 
-            expect(dynamicTree.indentation).toBe(2.5);
+            expect(dynamicTree.indentation()).toBe(2.5);
         });
     });
 
@@ -3066,7 +3070,6 @@ describe('Tree inside a parent form', () => {
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: true,
     imports: [Tree, ReactiveFormsModule],
     template: `
         <form [formGroup]="form">
@@ -3084,7 +3087,6 @@ class TestFormIsolationTreeComponent {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Tree, SharedModule],
     template: `
         <p-tree [value]="nodes">
@@ -3112,5 +3114,220 @@ describe('Tree Signal Query API', () => {
         expect(instance.wrapperViewChild()).toBeDefined();
         expect(instance.contentViewChild()).toBeDefined();
         expect(instance.scroller()).toBeUndefined();
+    });
+});
+
+@Component({
+    imports: [Tree, SharedModule],
+    template: `
+        <p-tree
+            [class]="hostClass()"
+            [value]="nodes()"
+            [filter]="filter()"
+            [filteredNodes]="filteredNodes()"
+            [filterOptions]="filterOptions()"
+            [droppableNodes]="droppableNodes()"
+            [virtualScroll]="virtualScroll()"
+            [virtualScrollItemSize]="30"
+            scrollHeight="200px"
+            [_templateMap]="templateMap()"
+        >
+            @if (withTemplates()) {
+                <ng-template pTemplate="header"><span data-testid="signal-header">Header</span></ng-template>
+                <ng-template pTemplate="folder" let-node
+                    ><b data-testid="signal-folder">{{ node.label }}</b></ng-template
+                >
+            }
+        </p-tree>
+        <ng-template #external let-node
+            ><i data-testid="signal-external">{{ node.label }}</i></ng-template
+        >
+    `
+})
+class TreeSignalInputsHostComponent {
+    external = viewChild.required<any>('external');
+    hostClass = signal<string | undefined>(undefined);
+    nodes = signal<TreeNode[] | undefined>([
+        { key: '0', label: 'Alpha', type: 'folder', expanded: true, children: [{ key: '0-0', label: 'Alpha child' }] },
+        { key: '1', label: 'Beta' }
+    ]);
+    filter = signal(false);
+    filteredNodes = signal<TreeNode[] | undefined | null>(undefined);
+    filterOptions = signal<any>(undefined);
+    droppableNodes = signal(false);
+    virtualScroll = signal(false);
+    templateMap = signal<any>(undefined);
+    withTemplates = signal(false);
+}
+
+describe('Tree signal inputs', () => {
+    let fixture: ComponentFixture<TreeSignalInputsHostComponent>;
+    let host: TreeSignalInputsHostComponent;
+    let tree: Tree;
+    let treeEl: HTMLElement;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TreeSignalInputsHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(TreeSignalInputsHostComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+        const debugEl = fixture.debugElement.query(By.directive(Tree));
+        tree = debugEl.componentInstance;
+        treeEl = debugEl.nativeElement;
+    });
+
+    const typeFilter = async (text: string) => {
+        const input = treeEl.querySelector('input[type="search"]') as HTMLInputElement;
+        input.value = text;
+        input.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+    };
+
+    it('should merge a native class with the root class on the host', async () => {
+        expect(treeEl.classList.contains('p-tree')).toBe(true);
+
+        host.hostClass.set('my-tree');
+        await fixture.whenStable();
+
+        expect(treeEl.classList.contains('p-tree')).toBe(true);
+        expect(treeEl.classList.contains('my-tree')).toBe(true);
+    });
+
+    it('should serialize the nodes on the first value and again when value changes', async () => {
+        expect(tree.serializedValue()?.map((row: any) => row.node.label)).toEqual(['Alpha', 'Alpha child', 'Beta']);
+
+        host.nodes.set([{ key: '2', label: 'Gamma' }]);
+        await fixture.whenStable();
+
+        expect(tree.serializedValue()?.map((row: any) => row.node.label)).toEqual(['Gamma']);
+        expect(Array.from(treeEl.querySelectorAll('.p-tree-node-label')).map((el) => el.textContent?.trim())).toEqual(['Gamma']);
+    });
+
+    it('should let the value input win over a value written by the tree itself', async () => {
+        tree._value.set([]);
+        await fixture.whenStable();
+        expect(treeEl.querySelectorAll('.p-tree-node-label').length).toBe(0);
+
+        host.nodes.set([{ key: '3', label: 'Delta' }]);
+        await fixture.whenStable();
+
+        expect(tree._value()).toBe(host.nodes());
+        expect(Array.from(treeEl.querySelectorAll('.p-tree-node-label')).map((el) => el.textContent?.trim())).toEqual(['Delta']);
+    });
+
+    it('should render the rows of a new value in virtual scroll mode', async () => {
+        host.virtualScroll.set(true);
+        await fixture.whenStable();
+        expect(tree.scroller()).toBeDefined();
+
+        host.nodes.set([
+            { key: '4', label: 'Epsilon' },
+            { key: '5', label: 'Zeta' }
+        ]);
+        await fixture.whenStable();
+
+        expect(tree.scroller()?.items?.map((row: any) => row.node.label)).toEqual(['Epsilon', 'Zeta']);
+    });
+
+    it('should filter through the filter input and re-apply the active filter when value changes', async () => {
+        host.filter.set(true);
+        await fixture.whenStable();
+
+        await typeFilter('beta');
+        expect(tree._filteredNodes()?.map((node) => node.label)).toEqual(['Beta']);
+
+        host.nodes.set([
+            { key: '6', label: 'Beta one' },
+            { key: '7', label: 'Beta two' },
+            { key: '8', label: 'Other' }
+        ]);
+        await fixture.whenStable();
+
+        expect(tree._filteredNodes()?.map((node) => node.label)).toEqual(['Beta one', 'Beta two']);
+        expect(Array.from(treeEl.querySelectorAll('.p-tree-node-label')).map((el) => el.textContent?.trim())).toEqual(['Beta one', 'Beta two']);
+
+        await typeFilter('');
+        expect(tree._filteredNodes()).toBeNull();
+    });
+
+    it('should take filteredNodes from the input until the tree filters on its own', async () => {
+        const preset = [{ key: '1', label: 'Beta' }];
+        host.filter.set(true);
+        host.filteredNodes.set(preset);
+        await fixture.whenStable();
+
+        expect(tree._filteredNodes()).toBe(preset);
+        expect(Array.from(treeEl.querySelectorAll('.p-tree-node-label')).map((el) => el.textContent?.trim())).toEqual(['Beta']);
+
+        await typeFilter('alpha');
+        expect(tree._filteredNodes()?.map((node) => node.label)).toEqual(['Alpha']);
+        expect(tree.filteredNodes()).toBe(preset);
+    });
+
+    it('should expose its own filter callbacks as filterOptions and follow the input afterwards', async () => {
+        expect(typeof tree._filterOptions().filter).toBe('function');
+        expect(typeof tree._filterOptions().reset).toBe('function');
+
+        const custom = { filter: () => {}, reset: () => {} };
+        host.filterOptions.set(custom);
+        await fixture.whenStable();
+
+        expect(tree._filterOptions()).toBe(custom);
+    });
+
+    it('should use the _templateMap input when the tree has no templates of its own', async () => {
+        expect(tree.getTemplateForNode({ label: 'x', type: 'folder' })).toBeNull();
+
+        host.templateMap.set({ folder: host.external() });
+        await fixture.whenStable();
+
+        expect(tree.getTemplateForNode({ label: 'x', type: 'folder' })).toBe(host.external());
+        expect(treeEl.querySelector('[data-testid="signal-external"]')?.textContent).toBe('Alpha');
+    });
+
+    it('should build the node template map from its own templates, leaving the named ones out', async () => {
+        host.templateMap.set({ folder: host.external() });
+        host.withTemplates.set(true);
+        await fixture.whenStable();
+
+        expect(treeEl.querySelector('[data-testid="signal-header"]')).toBeTruthy();
+        expect(treeEl.querySelector('[data-testid="signal-folder"]')?.textContent).toBe('Alpha');
+        expect(treeEl.querySelector('[data-testid="signal-external"]')).toBeNull();
+        expect(tree.getTemplateForNode({ label: 'x', type: 'header' })).toBeUndefined();
+    });
+
+    it('should react to drag events on the host only when nodes are droppable', async () => {
+        tree.dragNode.set({ key: '9', label: 'Dragged' });
+
+        treeEl.dispatchEvent(new Event('dragenter'));
+        expect(tree.dragHover()).toBeFalsy();
+
+        host.droppableNodes.set(true);
+        await fixture.whenStable();
+        treeEl.dispatchEvent(new Event('dragenter'));
+        await fixture.whenStable();
+
+        expect(tree.dragHover()).toBe(true);
+        expect(treeEl.classList.contains('p-tree-node-dragover')).toBe(true);
+
+        const dragOver = new Event('dragover', { cancelable: true });
+        (dragOver as any).dataTransfer = { dropEffect: 'none' };
+        treeEl.dispatchEvent(dragOver);
+        expect(dragOver.defaultPrevented).toBe(true);
+
+        treeEl.dispatchEvent(new MouseEvent('dragleave', { clientX: -10, clientY: -10 }));
+        await fixture.whenStable();
+        expect(tree.dragHover()).toBe(false);
+        expect(treeEl.classList.contains('p-tree-node-dragover')).toBe(false);
+
+        // without a dragged node the drop is only cancelled
+        tree.dragNode.set(null);
+        const drop = new Event('drop', { cancelable: true });
+        treeEl.dispatchEvent(drop);
+        expect(drop.defaultPrevented).toBe(true);
     });
 });

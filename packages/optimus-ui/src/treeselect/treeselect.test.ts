@@ -65,6 +65,7 @@ const mockTreeNodes: TreeNode[] = [
             [filterBy]="filterBy"
             [filterMode]="filterMode"
             [filterPlaceholder]="filterPlaceholder"
+            [filterInputAutoFocus]="filterInputAutoFocus"
             [emptyMessage]="emptyMessage"
             [scrollHeight]="scrollHeight"
             [virtualScroll]="virtualScroll"
@@ -186,6 +187,7 @@ class TestTreeSelectComponent {
 
     // Filter properties
     filter: boolean = false;
+    filterInputAutoFocus: boolean = true;
     filterBy: string = 'label';
     filterMode: 'lenient' | 'strict' = 'lenient';
     filterPlaceholder: string = 'Filter nodes';
@@ -475,15 +477,15 @@ describe('TreeSelect', () => {
         });
 
         it('should initialize with default properties', () => {
-            expect(component.selectionMode).toBe('single');
-            expect(component.display).toBe('comma');
-            expect(component.scrollHeight).toBe('400px');
-            expect(component.propagateSelectionDown).toBe(true);
-            expect(component.propagateSelectionUp).toBe(true);
-            expect(component.resetFilterOnHide).toBe(true);
-            expect(component.metaKeySelection).toBe(false);
-            expect(component.showClear).toBe(false);
-            expect(component.filter).toBe(false);
+            expect(component.selectionMode()).toBe('single');
+            expect(component.display()).toBe('comma');
+            expect(component.scrollHeight()).toBe('400px');
+            expect(component.propagateSelectionDown()).toBe(true);
+            expect(component.propagateSelectionUp()).toBe(true);
+            expect(component.resetFilterOnHide()).toBe(true);
+            expect(component.metaKeySelection()).toBe(false);
+            expect(component.showClear()).toBe(false);
+            expect(component.filter()).toBe(false);
         });
     });
 
@@ -499,8 +501,8 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toEqual(mockTreeNodes);
-            expect(treeSelectInstance.options.length).toBe(2);
+            expect(treeSelectInstance.options()).toEqual(mockTreeNodes);
+            expect(treeSelectInstance.options().length).toBe(2);
         });
 
         it('should work with string-based TreeNode array', async () => {
@@ -514,7 +516,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toEqual(stringNodes);
+            expect(treeSelectInstance.options()).toEqual(stringNodes);
         });
 
         it('should work with number-based TreeNode array', async () => {
@@ -525,7 +527,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toEqual(numberNodes);
+            expect(treeSelectInstance.options()).toEqual(numberNodes);
         });
 
         it('should work with getters and setters', async () => {
@@ -535,8 +537,8 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toBeDefined();
-            expect(treeSelectInstance.options.length).toBe(2);
+            expect(treeSelectInstance.options()).toBeDefined();
+            expect(treeSelectInstance.options().length).toBe(2);
         });
 
         it('should work with signals', async () => {
@@ -546,8 +548,8 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toBeDefined();
-            expect(treeSelectInstance.options.length).toBe(1);
+            expect(treeSelectInstance.options()).toBeDefined();
+            expect(treeSelectInstance.options().length).toBe(1);
         });
 
         it('should work with observables and async pipe', async () => {
@@ -559,8 +561,8 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toBeDefined();
-            expect(treeSelectInstance.options.length).toBe(1);
+            expect(treeSelectInstance.options()).toBeDefined();
+            expect(treeSelectInstance.options().length).toBe(1);
         });
 
         it('should work with late-loaded values', async () => {
@@ -570,8 +572,8 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toBeDefined();
-            expect(treeSelectInstance.options.length).toBe(1);
+            expect(treeSelectInstance.options()).toBeDefined();
+            expect(treeSelectInstance.options().length).toBe(1);
         });
     });
 
@@ -589,7 +591,7 @@ describe('TreeSelect', () => {
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
             // Use writeValue to simulate ControlValueAccessor behavior
             treeSelectInstance.writeValue(mockTreeNodes[0]);
-            expect(treeSelectInstance.value).toEqual(mockTreeNodes[0]);
+            expect(treeSelectInstance.value()).toEqual(mockTreeNodes[0]);
         });
 
         it('should work with reactive forms', async () => {
@@ -684,7 +686,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.placeholder).toBe('Choose a tree node');
+            expect(treeSelectInstance.placeholder()).toBe('Choose a tree node');
         });
 
         it('should work with disabled state', async () => {
@@ -704,7 +706,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.selectionMode).toBe('multiple');
+            expect(treeSelectInstance.selectionMode()).toBe('multiple');
         });
 
         it('should work with display mode', async () => {
@@ -714,7 +716,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.display).toBe('chip');
+            expect(treeSelectInstance.display()).toBe('chip');
         });
 
         it('should work with filter', async () => {
@@ -727,10 +729,10 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.filter).toBe(true);
-            expect(treeSelectInstance.filterBy).toBe('label');
-            expect(treeSelectInstance.filterMode).toBe('strict');
-            expect(treeSelectInstance.filterPlaceholder).toBe('Search nodes');
+            expect(treeSelectInstance.filter()).toBe(true);
+            expect(treeSelectInstance.filterBy()).toBe('label');
+            expect(treeSelectInstance.filterMode()).toBe('strict');
+            expect(treeSelectInstance.filterPlaceholder()).toBe('Search nodes');
         });
 
         it('should work with loading state', async () => {
@@ -740,7 +742,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.loading).toBe(true);
+            expect(treeSelectInstance.loading()).toBe(true);
         });
 
         it('should work with virtualScroll', async () => {
@@ -752,9 +754,9 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.virtualScroll).toBe(true);
-            expect(treeSelectInstance.virtualScrollItemSize).toBe(35);
-            expect(treeSelectInstance.scrollHeight).toBe('300px');
+            expect(treeSelectInstance.virtualScroll()).toBe(true);
+            expect(treeSelectInstance.virtualScrollItemSize()).toBe(35);
+            expect(treeSelectInstance.scrollHeight()).toBe('300px');
         });
 
         it('should work with appendTo', async () => {
@@ -779,11 +781,11 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.containerStyle).toEqual({ border: '2px solid blue', padding: '5px' });
-            expect(treeSelectInstance.labelStyle).toEqual({ color: 'red', fontWeight: 'bold' });
-            expect(treeSelectInstance.labelStyleClass).toBe('custom-label');
-            expect(treeSelectInstance.panelClass).toBe('custom-panel');
-            expect(treeSelectInstance.panelStyle).toEqual({ backgroundColor: 'lightgray' });
+            expect(treeSelectInstance.containerStyle()).toEqual({ border: '2px solid blue', padding: '5px' });
+            expect(treeSelectInstance.labelStyle()).toEqual({ color: 'red', fontWeight: 'bold' });
+            expect(treeSelectInstance.labelStyleClass()).toBe('custom-label');
+            expect(treeSelectInstance.panelClass()).toBe('custom-panel');
+            expect(treeSelectInstance.panelStyle()).toEqual({ backgroundColor: 'lightgray' });
         });
     });
 
@@ -909,7 +911,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.showClear).toBe(true);
+            expect(treeSelectInstance.showClear()).toBe(true);
 
             vi.spyOn(treeSelectInstance.onClear, 'emit').mockImplementation(() => {});
 
@@ -989,7 +991,7 @@ describe('TreeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                    expect(treeSelectInstance._valueTemplate).toBeTruthy();
+                    expect(treeSelectInstance._valueTemplate()).toBeTruthy();
                 }
             });
 
@@ -1011,13 +1013,13 @@ describe('TreeSelect', () => {
                 } else {
                     // Verify template is loaded
                     const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                    expect(treeSelectInstance._valueTemplate).toBeTruthy();
+                    expect(treeSelectInstance._valueTemplate()).toBeTruthy();
                 }
             });
 
             it('should set valueTemplate in ngAfterContentInit', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                expect(treeSelectInstance._valueTemplate).toBeTruthy();
+                expect(treeSelectInstance._valueTemplate()).toBeTruthy();
             });
         });
 
@@ -1045,13 +1047,13 @@ describe('TreeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                    expect(treeSelectInstance._headerTemplate).toBeTruthy();
+                    expect(treeSelectInstance._headerTemplate()).toBeTruthy();
                 }
             });
 
             it('should set headerTemplate in ngAfterContentInit', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                expect(treeSelectInstance._headerTemplate).toBeTruthy();
+                expect(treeSelectInstance._headerTemplate()).toBeTruthy();
             });
         });
 
@@ -1079,13 +1081,13 @@ describe('TreeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                    expect(treeSelectInstance._footerTemplate).toBeTruthy();
+                    expect(treeSelectInstance._footerTemplate()).toBeTruthy();
                 }
             });
 
             it('should set footerTemplate in ngAfterContentInit', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                expect(treeSelectInstance._footerTemplate).toBeTruthy();
+                expect(treeSelectInstance._footerTemplate()).toBeTruthy();
             });
         });
 
@@ -1113,13 +1115,13 @@ describe('TreeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                    expect(treeSelectInstance._emptyTemplate).toBeTruthy();
+                    expect(treeSelectInstance._emptyTemplate()).toBeTruthy();
                 }
             });
 
             it('should set emptyTemplate in ngAfterContentInit', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                expect(treeSelectInstance._emptyTemplate).toBeTruthy();
+                expect(treeSelectInstance._emptyTemplate()).toBeTruthy();
             });
         });
 
@@ -1132,13 +1134,13 @@ describe('TreeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                    expect(treeSelectInstance._triggerIconTemplate).toBeTruthy();
+                    expect(treeSelectInstance._triggerIconTemplate()).toBeTruthy();
                 }
             });
 
             it('should set triggerIconTemplate in ngAfterContentInit', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                expect(treeSelectInstance._triggerIconTemplate).toBeTruthy();
+                expect(treeSelectInstance._triggerIconTemplate()).toBeTruthy();
             });
         });
 
@@ -1167,13 +1169,13 @@ describe('TreeSelect', () => {
                 } else {
                     // Verify template is loaded even if not rendered
                     const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                    expect(treeSelectInstance._clearIconTemplate).toBeTruthy();
+                    expect(treeSelectInstance._clearIconTemplate()).toBeTruthy();
                 }
             });
 
             it('should set clearIconTemplate in ngAfterContentInit', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                expect(treeSelectInstance._clearIconTemplate).toBeTruthy();
+                expect(treeSelectInstance._clearIconTemplate()).toBeTruthy();
             });
         });
 
@@ -1182,12 +1184,12 @@ describe('TreeSelect', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
 
                 // Verify all templates are set
-                expect(treeSelectInstance._valueTemplate).toBeTruthy();
-                expect(treeSelectInstance._headerTemplate).toBeTruthy();
-                expect(treeSelectInstance._footerTemplate).toBeTruthy();
-                expect(treeSelectInstance._emptyTemplate).toBeTruthy();
-                expect(treeSelectInstance._triggerIconTemplate).toBeTruthy();
-                expect(treeSelectInstance._clearIconTemplate).toBeTruthy();
+                expect(treeSelectInstance._valueTemplate()).toBeTruthy();
+                expect(treeSelectInstance._headerTemplate()).toBeTruthy();
+                expect(treeSelectInstance._footerTemplate()).toBeTruthy();
+                expect(treeSelectInstance._emptyTemplate()).toBeTruthy();
+                expect(treeSelectInstance._triggerIconTemplate()).toBeTruthy();
+                expect(treeSelectInstance._clearIconTemplate()).toBeTruthy();
             });
 
             it('should handle context parameters correctly for all templates', async () => {
@@ -1237,23 +1239,23 @@ describe('TreeSelect', () => {
 
                 // If templates not rendered, at least verify they are loaded
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-                expect(treeSelectInstance._valueTemplate).toBeTruthy();
-                expect(treeSelectInstance._headerTemplate).toBeTruthy();
-                expect(treeSelectInstance._clearIconTemplate).toBeTruthy();
+                expect(treeSelectInstance._valueTemplate()).toBeTruthy();
+                expect(treeSelectInstance._headerTemplate()).toBeTruthy();
+                expect(treeSelectInstance._clearIconTemplate()).toBeTruthy();
             });
 
             it('should handle template inheritance and composition', () => {
                 const treeSelectInstance = pTemplateFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
 
                 // Test that templates are properly composed and don't conflict
-                expect(treeSelectInstance._valueTemplate).toBeTruthy();
-                expect(treeSelectInstance._headerTemplate).toBeTruthy();
+                expect(treeSelectInstance._valueTemplate()).toBeTruthy();
+                expect(treeSelectInstance._headerTemplate()).toBeTruthy();
 
                 // Verify no template conflicts using internal templates
-                expect(treeSelectInstance._valueTemplate).not.toBe(treeSelectInstance._headerTemplate);
+                expect(treeSelectInstance._valueTemplate()).not.toBe(treeSelectInstance._headerTemplate());
 
                 // At least verify internal templates are different
-                expect(treeSelectInstance._headerTemplate).not.toBe(treeSelectInstance._footerTemplate);
+                expect(treeSelectInstance._headerTemplate()).not.toBe(treeSelectInstance._footerTemplate());
             });
         });
     });
@@ -1315,12 +1317,12 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.selectionMode).toBe('multiple');
+            expect(treeSelectInstance.selectionMode()).toBe('multiple');
             // Use the component's internal value check method or property
-            if (treeSelectInstance.value) {
-                expect(Array.isArray(treeSelectInstance.value)).toBe(true);
+            if (treeSelectInstance.value()) {
+                expect(Array.isArray(treeSelectInstance.value())).toBe(true);
             } else {
-                expect(treeSelectInstance.selectionMode).toBe('multiple'); // At least verify the mode was set
+                expect(treeSelectInstance.selectionMode()).toBe('multiple'); // At least verify the mode was set
             }
         });
 
@@ -1333,9 +1335,9 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.selectionMode).toBe('checkbox');
-            expect(treeSelectInstance.propagateSelectionDown).toBe(true);
-            expect(treeSelectInstance.propagateSelectionUp).toBe(true);
+            expect(treeSelectInstance.selectionMode()).toBe('checkbox');
+            expect(treeSelectInstance.propagateSelectionDown()).toBe(true);
+            expect(treeSelectInstance.propagateSelectionUp()).toBe(true);
         });
 
         it('should handle filter functionality', async () => {
@@ -1353,9 +1355,9 @@ describe('TreeSelect', () => {
 
             // Verify filter properties are set
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.filter).toBe(true);
-            expect(treeSelectInstance.filterBy).toBe('label');
-            expect(treeSelectInstance.filterMode).toBe('lenient');
+            expect(treeSelectInstance.filter()).toBe(true);
+            expect(treeSelectInstance.filterBy()).toBe('label');
+            expect(treeSelectInstance.filterMode()).toBe('lenient');
         });
 
         it('should handle empty state properly', async () => {
@@ -1366,8 +1368,8 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options).toEqual([]);
-            expect(treeSelectInstance.emptyMessage).toBe('No nodes available');
+            expect(treeSelectInstance.options()).toEqual([]);
+            expect(treeSelectInstance.emptyMessage()).toBe('No nodes available');
         });
 
         it('should handle large datasets with virtual scrolling', async () => {
@@ -1389,9 +1391,9 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options.length).toBe(1000);
-            expect(treeSelectInstance.virtualScroll).toBe(true);
-            expect(treeSelectInstance.virtualScrollItemSize).toBe(32);
+            expect(treeSelectInstance.options().length).toBe(1000);
+            expect(treeSelectInstance.virtualScroll()).toBe(true);
+            expect(treeSelectInstance.virtualScrollItemSize()).toBe(32);
         });
 
         it('should handle dynamic option updates', async () => {
@@ -1414,7 +1416,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.options.length).toBe(2);
+            expect(treeSelectInstance.options().length).toBe(2);
         });
     });
 
@@ -1428,12 +1430,12 @@ describe('TreeSelect', () => {
             // focus() only works on elements attached to the document
             document.body.appendChild(testFixture.nativeElement);
             testComponent.filter = true;
+            testComponent.filterInputAutoFocus = filterInputAutoFocus;
             testFixture.changeDetectorRef.markForCheck();
             await testFixture.whenStable();
             testFixture.detectChanges();
 
             const treeSelectInstance: TreeSelect = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            treeSelectInstance.filterInputAutoFocus = filterInputAutoFocus;
             treeSelectInstance.show();
             treeSelectInstance.cd.markForCheck();
             await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1482,7 +1484,7 @@ describe('TreeSelect', () => {
             treeSelectInstance.writeValue(mockTreeNodes[0]);
             testFixture.detectChanges();
 
-            expect(treeSelectInstance.showClear).toBe(true);
+            expect(treeSelectInstance.showClear()).toBe(true);
             expect(treeSelectInstance.checkValue()).toBe(true);
         });
 
@@ -1503,7 +1505,7 @@ describe('TreeSelect', () => {
             testFixture.detectChanges();
 
             const treeSelectInstance = testFixture.debugElement.query(By.directive(TreeSelect)).componentInstance;
-            expect(treeSelectInstance.autofocus).toBe(true);
+            expect(treeSelectInstance.autofocus()).toBe(true);
         });
     });
 
@@ -1530,7 +1532,7 @@ describe('TreeSelect', () => {
             }).compileComponents();
 
             const fixture = TestBed.createComponent(TreeSelect);
-            fixture.componentInstance.options = mockTreeNodes;
+            fixture.componentRef.setInput('options', mockTreeNodes);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1556,7 +1558,7 @@ describe('TreeSelect', () => {
             }).compileComponents();
 
             const fixture = TestBed.createComponent(TreeSelect);
-            fixture.componentInstance.options = mockTreeNodes;
+            fixture.componentRef.setInput('options', mockTreeNodes);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1582,7 +1584,7 @@ describe('TreeSelect', () => {
             }).compileComponents();
 
             const fixture = TestBed.createComponent(TreeSelect);
-            fixture.componentInstance.options = mockTreeNodes;
+            fixture.componentRef.setInput('options', mockTreeNodes);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1611,7 +1613,7 @@ describe('TreeSelect', () => {
             }).compileComponents();
 
             const fixture = TestBed.createComponent(TreeSelect);
-            fixture.componentInstance.options = mockTreeNodes;
+            fixture.componentRef.setInput('options', mockTreeNodes);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1643,7 +1645,7 @@ describe('TreeSelect', () => {
             }).compileComponents();
 
             const fixture = TestBed.createComponent(TreeSelect);
-            fixture.componentInstance.options = mockTreeNodes;
+            fixture.componentRef.setInput('options', mockTreeNodes);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             fixture.detectChanges();
@@ -1659,7 +1661,6 @@ describe('TreeSelect', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [TreeSelect, SharedModule],
     template: `
         <p-treeselect [options]="opts">
@@ -1695,5 +1696,212 @@ describe('TreeSelect Signal Query API', () => {
         expect(instance.panelEl()).toBeUndefined();
         expect(instance.firstHiddenFocusableElementOnOverlay()).toBeUndefined();
         expect(instance.lastHiddenFocusableElementOnOverlay()).toBeUndefined();
+    });
+});
+
+const signalInputNodes = (): TreeNode[] => [
+    {
+        key: 'a',
+        label: 'Group A',
+        children: [{ key: 'a-0', label: 'Leaf A0' }]
+    },
+    {
+        key: 'b',
+        label: 'Group B',
+        children: [{ key: 'b-0', label: 'Leaf B0' }]
+    }
+];
+
+@Component({
+    imports: [TreeSelectModule, SharedModule, ReactiveFormsModule],
+    template: `
+        <p-treeselect [formControl]="control" [options]="options()" [filter]="filter()" [resetFilterOnHide]="resetFilterOnHide()" [containerStyleClass]="containerStyleClass()" [containerStyle]="containerStyle()">
+            @if (withTemplates()) {
+                <ng-template pTemplate="value" let-value
+                    ><span data-testid="signal-value">{{ value?.label }}</span></ng-template
+                >
+                <ng-template pTemplate="leaf" let-node
+                    ><b data-testid="signal-leaf">{{ node.label }}</b></ng-template
+                >
+            }
+        </p-treeselect>
+    `
+})
+class TreeSelectSignalInputsHostComponent {
+    control = new FormControl<TreeNode | null>(null);
+    options = signal<TreeNode[] | undefined>(undefined);
+    filter = signal(false);
+    resetFilterOnHide = signal(true);
+    containerStyleClass = signal<string | undefined>(undefined);
+    containerStyle = signal<{ [klass: string]: any } | null | undefined>(undefined);
+    withTemplates = signal(false);
+}
+
+describe('TreeSelect signal inputs', () => {
+    let fixture: ComponentFixture<TreeSelectSignalInputsHostComponent>;
+    let host: TreeSelectSignalInputsHostComponent;
+    let instance: TreeSelect;
+    let el: HTMLElement;
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [TreeSelectSignalInputsHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(TreeSelectSignalInputsHostComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+        const debugEl = fixture.debugElement.query(By.directive(TreeSelect));
+        instance = debugEl.componentInstance;
+        el = debugEl.nativeElement;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    it('should expand the path to the value once options arrive after the value', async () => {
+        const nodes = signalInputNodes();
+        host.control.setValue(nodes[1].children![0]);
+        await fixture.whenStable();
+        expect(instance.expandedNodes()).toEqual([]);
+
+        host.options.set(nodes);
+        await fixture.whenStable();
+
+        expect(instance.expandedNodes()).toEqual([nodes[1]]);
+        expect(nodes[1].expanded).toBe(true);
+        expect(nodes[0].expanded).toBeFalsy();
+    });
+
+    it('should rebuild the expanded path when options are replaced', async () => {
+        const first = signalInputNodes();
+        host.options.set(first);
+        host.control.setValue(first[0].children![0]);
+        await fixture.whenStable();
+        expect(instance.expandedNodes()).toEqual([first[0]]);
+
+        const second = signalInputNodes();
+        second[1].children!.push(first[0].children![0]);
+        second[0].children = [];
+        host.options.set(second);
+        await fixture.whenStable();
+
+        expect(instance.expandedNodes()).toEqual([second[1]]);
+        expect(first[0].expanded).toBe(false);
+        expect(second[1].expanded).toBe(true);
+    });
+
+    it('should leave the tree state alone when options change without a value', async () => {
+        const nodes = signalInputNodes();
+        nodes[0].expanded = true;
+        host.options.set(nodes);
+        await fixture.whenStable();
+
+        expect(instance.expandedNodes()).toEqual([]);
+        expect(nodes[0].expanded).toBe(true);
+    });
+
+    it('should toggle the overlay from a mousedown on the host', async () => {
+        host.options.set(signalInputNodes());
+        await fixture.whenStable();
+
+        el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        await fixture.whenStable();
+        expect(instance.overlayVisible()).toBe(true);
+        expect(el.classList.contains('p-treeselect-open')).toBe(true);
+
+        el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        await fixture.whenStable();
+        expect(instance.overlayVisible()).toBe(false);
+        expect(el.classList.contains('p-treeselect-open')).toBe(false);
+    });
+
+    it('should reflect focus, containerStyleClass and containerStyle on the host', async () => {
+        host.containerStyleClass.set('my-container');
+        host.containerStyle.set({ width: '321px' });
+        await fixture.whenStable();
+
+        expect(el.classList.contains('p-treeselect')).toBe(true);
+        expect(el.classList.contains('my-container')).toBe(true);
+        expect(el.style.width).toBe('321px');
+
+        const input = el.querySelector('input') as HTMLInputElement;
+        input.dispatchEvent(new Event('focus'));
+        await fixture.whenStable();
+        expect(instance.focused()).toBe(true);
+        expect(el.classList.contains('p-focus')).toBe(true);
+
+        input.dispatchEvent(new Event('blur'));
+        await fixture.whenStable();
+        expect(el.classList.contains('p-focus')).toBe(false);
+    });
+
+    it('should filter the inner tree from the filter input and reset the filter value on hide', async () => {
+        host.options.set(signalInputNodes());
+        host.filter.set(true);
+        await fixture.whenStable();
+        const filterSpy = vi.fn();
+        instance.onFilter.subscribe(filterSpy);
+
+        instance.show();
+        await fixture.whenStable();
+
+        const input = document.querySelector('.p-treeselect-overlay input[type="search"]') as HTMLInputElement;
+        expect(input).toBeTruthy();
+        input.value = 'Group B';
+        input.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+
+        expect(
+            instance
+                .treeViewChild()
+                ?._filteredNodes()
+                ?.map((node) => node.label)
+        ).toEqual(['Group B']);
+
+        instance.hide();
+        await fixture.whenStable();
+        expect(instance.filterValue()).toBeNull();
+    });
+
+    it('should keep the filtered nodes across hide when resetFilterOnHide is off', async () => {
+        host.options.set(signalInputNodes());
+        host.filter.set(true);
+        host.resetFilterOnHide.set(false);
+        await fixture.whenStable();
+
+        instance.show();
+        await fixture.whenStable();
+        instance.treeViewChild()?._filter('Group A');
+        await fixture.whenStable();
+
+        instance.hide();
+        await fixture.whenStable();
+
+        expect(instance.filteredNodes()?.map((node) => node.label)).toEqual(['Group A']);
+    });
+
+    it('should pick up templates added later and pass node templates on to the tree', async () => {
+        const nodes = signalInputNodes();
+        nodes[0].expanded = true;
+        nodes[0].children![0].type = 'leaf';
+        host.options.set(nodes);
+        await fixture.whenStable();
+        expect(instance.templateMap()).toBeUndefined();
+
+        host.withTemplates.set(true);
+        host.control.setValue(nodes[1]);
+        await fixture.whenStable();
+
+        expect(el.querySelector('[data-testid="signal-value"]')?.textContent).toBe('Group B');
+        expect(Object.keys(instance.templateMap())).toEqual(['leaf']);
+
+        nodes[0].expanded = true;
+        instance.show();
+        await fixture.whenStable();
+
+        expect(document.querySelector('.p-treeselect-overlay [data-testid="signal-leaf"]')?.textContent).toBe('Leaf A0');
     });
 });

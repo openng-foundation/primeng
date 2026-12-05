@@ -134,7 +134,7 @@ export class TreeTableService {
         @if (loading() && showLoader()) {
             <div [pBind]="ptm('mask')" [class]="cx('mask')" animate.enter="p-overlay-mask-enter-active" animate.leave="p-overlay-mask-leave-active">
                 @if (loadingIcon()) {
-                    <i [class]="cn(cx('loadingIcon'), 'pi-spin' + loadingIcon())"></i>
+                    <i [class]="cn(cx('loadingIcon'), 'pi-spin ' + loadingIcon())"></i>
                 }
                 @if (!loadingIcon()) {
                     @if (!loadingIconTemplate() && !_loadingIconTemplate()) {
@@ -2987,6 +2987,11 @@ export class TTReorderableColumn extends BaseComponent {
                 this.mouseDownListener.set(null);
             }
 
+            if (this.dragStartListener()) {
+                this.dragStartListener()?.();
+                this.dragStartListener.set(null);
+            }
+
             if (this.dragOverListener()) {
                 this.dragOverListener()?.();
                 this.dragOverListener.set(null);
@@ -3914,7 +3919,7 @@ export class TreeTableToggler extends BaseComponent {
     _componentStyle = inject(TreeTableStyle);
 
     get toggleButtonAriaLabel() {
-        return this.config.translation ? (this.rowNode().expanded ? this.config.translation?.aria?.collapseRow : this.config.translation?.aria?.expandRow) : undefined;
+        return this.config.translation ? (this.rowNode().node.expanded ? this.config.translation?.aria?.collapseRow : this.config.translation?.aria?.expandRow) : undefined;
     }
 
     onClick(event: Event) {

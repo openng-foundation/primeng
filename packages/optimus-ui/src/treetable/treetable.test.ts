@@ -5177,3 +5177,83 @@ describe('TreeTable signal inputs', () => {
         });
     });
 });
+
+@Component({
+    imports: [TreeTableModule],
+    template: `
+        <p-treetable [value]="value" [columns]="columns" [loading]="true" loadingIcon="pi pi-cog" [reorderableColumns]="true">
+            <ng-template pTemplate="header" let-columns>
+                <tr>
+                    @for (col of columns; track col.field) {
+                        <th ttReorderableColumn>{{ col.header }}</th>
+                    }
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-rowNode let-rowData="rowData">
+                <tr [ttRow]="rowNode">
+                    <td><p-treetable-toggler [rowNode]="rowNode" />{{ rowData.name }}</td>
+                    <td>{{ rowData.size }}</td>
+                </tr>
+            </ng-template>
+        </p-treetable>
+    `
+})
+class TreeTableFixesHostComponent {
+    value = makeSignalNodes();
+    columns = [
+        { field: 'name', header: 'Name' },
+        { field: 'size', header: 'Size' }
+    ];
+}
+
+describe('TreeTable loading icon classes, toggler label and column drag listener', () => {
+    let fixture: ComponentFixture<TreeTableFixesHostComponent>;
+    let el: HTMLElement;
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({
+            imports: [TreeTableFixesHostComponent],
+            providers: [provideZonelessChangeDetection()]
+        });
+        fixture = TestBed.createComponent(TreeTableFixesHostComponent);
+        await fixture.whenStable();
+        el = fixture.nativeElement;
+    });
+
+    it('should keep pi-spin and the loadingIcon classes apart', () => {
+        const icon = el.querySelector('.p-treetable-loading-icon')!;
+
+        expect(icon.classList.contains('pi-spin')).toBe(true);
+        expect(icon.classList.contains('pi')).toBe(true);
+        expect(icon.classList.contains('pi-cog')).toBe(true);
+    });
+
+    it('should label the toggler of an expanded row with the collapse label', async () => {
+        const aria = fixture.debugElement.query(By.directive(TreeTableToggler)).componentInstance.config.translation.aria;
+        const button = () => el.querySelector<HTMLElement>('p-treetable-toggler button')!;
+
+        expect(aria.expandRow).toBeTruthy();
+        expect(aria.collapseRow).not.toBe(aria.expandRow);
+        expect(button().getAttribute('aria-label')).toBe(aria.expandRow);
+
+        button().click();
+        await fixture.whenStable();
+
+        expect(button().getAttribute('aria-label')).toBe(aria.collapseRow);
+    });
+
+    it('should stop listening to dragstart on a reorderable column once it is destroyed', () => {
+        const treetable: TreeTable = fixture.debugElement.query(By.directive(TreeTable)).componentInstance;
+        const dragStart = vi.spyOn(treetable, 'onColumnDragStart').mockImplementation(() => {});
+        const header = el.querySelector('th')!;
+
+        header.dispatchEvent(new Event('dragstart'));
+
+        expect(dragStart).toHaveBeenCalledTimes(1);
+
+        fixture.destroy();
+        header.dispatchEvent(new Event('dragstart'));
+
+        expect(dragStart).toHaveBeenCalledTimes(1);
+    });
+});

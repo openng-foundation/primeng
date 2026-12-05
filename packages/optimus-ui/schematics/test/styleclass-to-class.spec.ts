@@ -868,6 +868,41 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-tree', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-tree [value]="nodes" styleClass="w-full"></p-tree>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-tree [value]="nodes" class="w-full"></p-tree>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-tree', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-tree [value]="nodes" [styleClass]="myClass"></p-tree>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-tree [value]="nodes" [class]="myClass"></p-tree>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-tree', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-tree class="mb-8" styleClass="w-full" [value]="nodes"></p-tree>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-tree class="mb-8 w-full" [value]="nodes"></p-tree>\n`);
+    });
+
+    it('leaves styleClass alone on p-treetable, whose selector only starts with p-tree', async () => {
+        const runner = createMigrationRunner();
+        const source = `<p-treetable [value]="nodes" styleClass="w-full"></p-treetable>\n`;
+        const tree = createAppTree({ '/src/app/app.html': source });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(source);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

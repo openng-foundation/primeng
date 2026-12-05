@@ -6,22 +6,25 @@ import {
     computed,
     ElementRef,
     forwardRef,
-    HostListener,
     inject,
-    InjectionToken,
-    Input,
+    input,
     model,
     NgModule,
     numberAttribute,
     signal,
-    SimpleChanges,
     TemplateRef,
     ViewEncapsulation,
     contentChild,
     viewChild,
     contentChildren,
-    output
+    output,
+    afterEveryRender,
+    DestroyRef,
+    effect,
+    linkedSignal,
+    untracked
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { find, findSingle, focus, getOuterHeight, getOuterWidth, removeAccents, resolveFieldData } from '@openng/optimus-ui-utils';
 import { BlockableUI, PrimeTemplate, ScrollerOptions, SharedModule, TranslationKeys, TreeDragDropService, TreeNode } from '@openng/optimus-ui/api';
@@ -54,32 +57,27 @@ import {
     TreeScrollIndexChangeEvent,
     TreeTogglerIconTemplateContext
 } from '@openng/optimus-ui/types/tree';
-import { Subscription } from 'rxjs';
 import { TreeStyle } from './style/treestyle';
-
-const TREE_INSTANCE = new InjectionToken<Tree>('TREE_INSTANCE');
-const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
 
 @Component({
     selector: 'p-treeNode',
-    standalone: true,
     imports: [CommonModule, Ripple, Checkbox, FormsModule, ChevronRightIcon, ChevronDownIcon, SpinnerIcon, SharedModule, BindModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (node) {
+        @if (node()) {
             <li
-                [class]="cn(cx('node'), node.styleClass)"
-                [ngStyle]="{ height: itemSize + 'px' }"
-                [style]="node.style"
-                [attr.aria-label]="node.label"
+                [class]="cn(cx('node'), node().styleClass)"
+                [ngStyle]="{ height: itemSize() + 'px' }"
+                [style]="node().style"
+                [attr.aria-label]="node().label"
                 [attr.aria-checked]="checked"
-                [attr.aria-setsize]="node.children ? node.children.length : 0"
+                [attr.aria-setsize]="node().children ? node().children.length : 0"
                 [attr.aria-selected]="selected"
-                [attr.aria-expanded]="node.expanded"
-                [attr.aria-posinset]="index + 1"
-                [attr.aria-level]="level + 1"
-                [attr.tabindex]="index === 0 ? 0 : -1"
-                [attr.data-id]="node.key"
+                [attr.aria-expanded]="node().expanded"
+                [attr.aria-posinset]="index() + 1"
+                [attr.aria-level]="level() + 1"
+                [attr.tabindex]="index() === 0 ? 0 : -1"
+                [attr.data-id]="node().key"
                 role="treeitem"
                 (keydown)="onKeyDown($event)"
                 [pBind]="getPTOptions('node')"
@@ -89,7 +87,7 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                 }
                 <div
                     [class]="cx('nodeContent')"
-                    [style.paddingLeft]="level * indentation + 'rem'"
+                    [style.paddingLeft]="level() * indentation() + 'rem'"
                     (click)="onNodeClick($event)"
                     (contextmenu)="onNodeRightClick($event)"
                     (dblclick)="onNodeDblClick($event)"
@@ -99,53 +97,53 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                     (dragover)="onNodeDragOver($event)"
                     (dragleave)="onNodeDragLeave($event)"
                     (dragend)="onNodeDragEnd($event)"
-                    [draggable]="tree.draggableNodes"
+                    [draggable]="tree.draggableNodes()"
                     [pBind]="getPTOptions('nodeContent')"
                 >
                     <button type="button" [class]="cx('nodeToggleButton')" (click)="toggle($event)" pRipple tabindex="-1" [pBind]="getPTOptions('nodeToggleButton')">
-                        @if (!tree.togglerIconTemplate() && !tree._togglerIconTemplate) {
-                            @if (!node.loading) {
-                                @if (!node.expanded) {
+                        @if (!tree.togglerIconTemplate() && !tree._togglerIconTemplate()) {
+                            @if (!node().loading) {
+                                @if (!node().expanded) {
                                     <svg data-p-icon="chevron-right" [class]="cx('nodeToggleIcon')" [pBind]="getPTOptions('nodeToggleIcon')" />
                                 }
-                                @if (node.expanded) {
+                                @if (node().expanded) {
                                     <svg data-p-icon="chevron-down" [class]="cx('nodeToggleIcon')" [pBind]="getPTOptions('nodeToggleIcon')" />
                                 }
                             }
-                            @if (loadingMode === 'icon' && node.loading) {
+                            @if (loadingMode() === 'icon' && node().loading) {
                                 <svg data-p-icon="spinner" [class]="cx('nodeToggleIcon')" spin [pBind]="getPTOptions('nodeToggleIcon')" />
                             }
                         }
-                        @if (tree.togglerIconTemplate() || tree._togglerIconTemplate) {
+                        @if (tree.togglerIconTemplate() || tree._togglerIconTemplate()) {
                             <span [class]="cx('nodeToggleIcon')" [pBind]="getPTOptions('nodeToggleIcon')">
-                                <ng-template *ngTemplateOutlet="tree.togglerIconTemplate() || tree._togglerIconTemplate; context: { $implicit: node.expanded, loading: node.loading }"></ng-template>
+                                <ng-template *ngTemplateOutlet="tree.togglerIconTemplate() || tree._togglerIconTemplate(); context: { $implicit: node().expanded, loading: node().loading }"></ng-template>
                             </span>
                         }
                     </button>
 
-                    @if (tree.selectionMode == 'checkbox') {
+                    @if (tree.selectionMode() == 'checkbox') {
                         <p-checkbox
                             [ngModel]="isSelected()"
                             [ngModelOptions]="{ standalone: true }"
                             [styleClass]="cx('nodeCheckbox')"
                             [binary]="true"
-                            [indeterminate]="node.partialSelected"
-                            [disabled]="node.selectable === false"
+                            [indeterminate]="node().partialSelected"
+                            [disabled]="node().selectable === false"
                             [variant]="tree?.config.inputStyle() === 'filled' || tree?.config.inputVariant() === 'filled' ? 'filled' : 'outlined'"
-                            [attr.data-p-partialchecked]="node.partialSelected"
+                            [attr.data-p-partialchecked]="node().partialSelected"
                             [tabindex]="-1"
                             (click)="$event.preventDefault()"
                             [pt]="getPTOptions('pcNodeCheckbox')"
                             [unstyled]="unstyled()"
                         >
-                            @if (tree.checkboxIconTemplate() || tree._checkboxIconTemplate) {
+                            @if (tree.checkboxIconTemplate() || tree._checkboxIconTemplate()) {
                                 <ng-template #icon>
                                     <ng-template
                                         *ngTemplateOutlet="
-                                            tree.checkboxIconTemplate() || tree._checkboxIconTemplate;
+                                            tree.checkboxIconTemplate() || tree._checkboxIconTemplate();
                                             context: {
                                                 $implicit: isSelected(),
-                                                partialSelected: node.partialSelected,
+                                                partialSelected: node().partialSelected,
                                                 class: cx('nodeCheckbox')
                                             }
                                         "
@@ -155,16 +153,16 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                         </p-checkbox>
                     }
 
-                    @if (node.icon || node.expandedIcon || node.collapsedIcon) {
+                    @if (node().icon || node().expandedIcon || node().collapsedIcon) {
                         <span [class]="getIcon()" [pBind]="getPTOptions('nodeIcon')"></span>
                     }
                     <span [class]="cx('nodeLabel')" [pBind]="getPTOptions('nodeLabel')">
-                        @if (!tree.getTemplateForNode(node)) {
-                            <span>{{ node.label }}</span>
+                        @if (!tree.getTemplateForNode(node())) {
+                            <span>{{ node().label }}</span>
                         }
-                        @if (tree.getTemplateForNode(node)) {
+                        @if (tree.getTemplateForNode(node())) {
                             <span>
-                                <ng-container *ngTemplateOutlet="tree.getTemplateForNode(node); context: { $implicit: node }"></ng-container>
+                                <ng-container *ngTemplateOutlet="tree.getTemplateForNode(node()); context: { $implicit: node() }"></ng-container>
                             </span>
                         }
                     </span>
@@ -172,18 +170,18 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
                 @if (isNextDropPointActive()) {
                     <div [class]="cx('dropPoint', { next: true })" [attr.aria-hidden]="true" [pBind]="getPTOptions('dropPoint')"></div>
                 }
-                @if (!tree.virtualScroll && node.children && node.expanded) {
+                @if (!tree.virtualScroll() && node().children && node().expanded) {
                     <ul [class]="cx('nodeChildren')" role="group" [pBind]="ptm('nodeChildren')">
-                        @for (childNode of node.children; track tree.trackBy.bind(this)(index, childNode); let firstChild = $first; let lastChild = $last; let index = $index) {
+                        @for (childNode of node().children; track tree.trackBy().bind(this)(index, childNode); let firstChild = $first; let lastChild = $last; let index = $index) {
                             <p-treeNode
                                 [node]="childNode"
-                                [parentNode]="node"
+                                [parentNode]="node()"
                                 [firstChild]="firstChild"
                                 [lastChild]="lastChild"
                                 [index]="index"
-                                [itemSize]="itemSize"
-                                [level]="level + 1"
-                                [loadingMode]="loadingMode"
+                                [itemSize]="itemSize()"
+                                [level]="level() + 1"
+                                [loadingMode]="loadingMode()"
                                 [pt]="pt"
                                 [unstyled]="unstyled()"
                             ></p-treeNode>
@@ -194,38 +192,36 @@ const TREENODE_INSTANCE = new InjectionToken<UITreeNode>('TREENODE_INSTANCE');
         }
     `,
     encapsulation: ViewEncapsulation.None,
-    providers: [TreeStyle, { provide: TREENODE_INSTANCE, useExisting: UITreeNode }, { provide: PARENT_INSTANCE, useExisting: UITreeNode }]
+    providers: [TreeStyle, { provide: PARENT_INSTANCE, useExisting: UITreeNode }]
 })
 export class UITreeNode extends BaseComponent<TreePassThrough> {
-    $pcTreeNode: UITreeNode | undefined = inject(TREENODE_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     static ICON_CLASS: string = 'p-tree-node-icon ';
 
-    @Input() rowNode: any;
+    rowNode = input<any>(undefined);
 
-    @Input() node: TreeNode<any> | undefined;
+    node = input<TreeNode<any> | undefined>(undefined);
 
-    @Input() parentNode: TreeNode<any> | undefined;
+    parentNode = input<TreeNode<any> | undefined>(undefined);
 
-    @Input({ transform: booleanAttribute }) root: boolean | undefined;
+    root = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    @Input({ transform: numberAttribute }) index: number | undefined;
+    index = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
 
-    @Input({ transform: booleanAttribute }) firstChild: boolean | undefined;
+    firstChild = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    @Input({ transform: booleanAttribute }) lastChild: boolean | undefined;
+    lastChild = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
-    @Input({ transform: numberAttribute }) level: number | undefined;
+    level = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
 
-    @Input({ transform: numberAttribute }) indentation: number | undefined;
+    indentation = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
 
-    @Input({ transform: numberAttribute }) itemSize: number | undefined;
+    itemSize = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
 
-    @Input() loadingMode: string;
+    loadingMode = input<string>(undefined as any);
 
     tree: Tree = inject(forwardRef(() => Tree));
 
-    timeout: any;
+    timeout = signal<any>(undefined);
 
     isPrevDropPointHovered = signal<boolean>(false);
 
@@ -249,7 +245,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     private _selected = computed(() => {
         // Reading selection() makes this computed reactive to selection changes
         this.tree.selection();
-        return this.tree.isSelected(<TreeNode>this.node);
+        return this.tree.isSelected(<TreeNode>this.node());
     });
 
     /**
@@ -257,18 +253,19 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
      */
     private _contextMenuSelected = computed(() => {
         const selection = this.tree.contextMenuSelection();
-        if (!selection || !this.node) {
+        const node = this.node();
+        if (!selection || !node) {
             return false;
         }
-        return selection === this.node || (selection.key && selection.key === this.node.key);
+        return selection === node || (selection.key && selection.key === node.key);
     });
 
     get selected() {
-        return this.tree.selectionMode === 'single' || this.tree.selectionMode === 'multiple' ? this._selected() : undefined;
+        return this.tree.selectionMode() === 'single' || this.tree.selectionMode() === 'multiple' ? this._selected() : undefined;
     }
 
     get checked() {
-        return this.tree.selectionMode === 'checkbox' ? this._selected() : undefined;
+        return this.tree.selectionMode() === 'checkbox' ? this._selected() : undefined;
     }
 
     get nodeClass() {
@@ -276,48 +273,50 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     get selectable() {
-        return this.node?.selectable === false ? false : this.tree?.selectionMode != null;
+        return this.node()?.selectable === false ? false : this.tree?.selectionMode() != null;
     }
 
     get subNodes(): TreeNode[] | undefined {
-        return this.node?.parent ? this.node.parent.children : this.tree.value;
+        const node = this.node();
+
+        return node?.parent ? node.parent.children : this.tree._value();
     }
 
     getPTOptions(key: string) {
         return this.ptm(key, {
             context: {
-                node: this.node,
-                index: this.index,
-                expanded: this.node?.expanded,
+                node: this.node(),
+                index: this.index(),
+                expanded: this.node()?.expanded,
                 selected: this.selected,
                 checked: this.checked,
-                partialChecked: this.node?.partialSelected,
+                partialChecked: this.node()?.partialSelected,
                 leaf: this.isLeaf()
             }
         });
     }
 
     onInit() {
-        (<TreeNode>this.node).parent = this.parentNode;
+        (<TreeNode>this.node()).parent = this.parentNode();
         const nativeElement = this.tree.el.nativeElement;
         const pDialogWrapper = nativeElement.closest('p-dialog');
-        if (this.parentNode && !pDialogWrapper) {
+        if (this.parentNode() && !pDialogWrapper) {
             this.setAllNodesTabIndexes();
-            this.tree.syncNodeOption(<TreeNode>this.node, <TreeNode<any>[]>this.tree.value, 'parent', this.tree.getNodeWithKey(<string>this.parentNode.key, <TreeNode<any>[]>this.tree.value));
+            this.tree.syncNodeOption(<TreeNode>this.node(), <TreeNode<any>[]>this.tree._value(), 'parent', this.tree.getNodeWithKey(<string>this.parentNode()!.key, <TreeNode<any>[]>this.tree._value()));
         }
     }
 
     getIcon() {
         let icon: string | undefined;
 
-        if ((<TreeNode>this.node).icon) icon = (<TreeNode>this.node).icon as string;
-        else icon = (<TreeNode>this.node).expanded && (<TreeNode>this.node).children && (<TreeNode>this.node).children?.length ? (<TreeNode>this.node).expandedIcon : (<TreeNode>this.node).collapsedIcon;
+        if ((<TreeNode>this.node()).icon) icon = (<TreeNode>this.node()).icon as string;
+        else icon = (<TreeNode>this.node()).expanded && (<TreeNode>this.node()).children && (<TreeNode>this.node()).children?.length ? (<TreeNode>this.node()).expandedIcon : (<TreeNode>this.node()).collapsedIcon;
 
         return UITreeNode.ICON_CLASS + ' ' + icon + ' p-tree-node-icon';
     }
 
     isLeaf() {
-        return this.tree.isNodeLeaf(<TreeNode>this.node);
+        return this.tree.isNodeLeaf(<TreeNode>this.node());
     }
 
     isSelected() {
@@ -333,53 +332,53 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     isDraggable() {
-        return this.tree.draggableNodes;
+        return this.tree.draggableNodes();
     }
 
     isDroppable() {
-        return this.tree.droppableNodes && this.tree.allowDrop(<TreeNode>this.tree.dragNode, <TreeNode>this.node, this.tree.dragNodeScope);
+        return this.tree.droppableNodes() && this.tree.allowDrop(<TreeNode>this.tree.dragNode(), <TreeNode>this.node(), this.tree.dragNodeScope());
     }
 
     isNodeDroppable() {
-        return (<TreeNode>this.node)?.droppable !== false && this.isDroppable();
+        return (<TreeNode>this.node())?.droppable !== false && this.isDroppable();
     }
 
     isNodeDraggable() {
-        return (<TreeNode>this.node)?.draggable !== false && this.isDraggable();
+        return (<TreeNode>this.node())?.draggable !== false && this.isDraggable();
     }
 
     toggle(event: Event) {
-        if ((<TreeNode>this.node).expanded) this.collapse(event);
+        if ((<TreeNode>this.node()).expanded) this.collapse(event);
         else this.expand(event);
 
         event.stopPropagation();
     }
 
     expand(event: Event) {
-        (<TreeNode>this.node).expanded = true;
-        if (this.tree.virtualScroll) {
+        (<TreeNode>this.node()).expanded = true;
+        if (this.tree.virtualScroll()) {
             this.tree.updateSerializedValue();
             this.focusVirtualNode();
         }
-        this.tree.onNodeExpand.emit({ originalEvent: event, node: <TreeNode>this.node });
+        this.tree.onNodeExpand.emit({ originalEvent: event, node: <TreeNode>this.node() });
     }
 
     collapse(event: Event) {
-        (<TreeNode>this.node).expanded = false;
-        if (this.tree.virtualScroll) {
+        (<TreeNode>this.node()).expanded = false;
+        if (this.tree.virtualScroll()) {
             this.tree.updateSerializedValue();
         }
-        this.tree.onNodeCollapse.emit({ originalEvent: event, node: <TreeNode>this.node });
+        this.tree.onNodeCollapse.emit({ originalEvent: event, node: <TreeNode>this.node() });
         this.focusVirtualNode();
     }
 
     onNodeClick(event: MouseEvent) {
-        this.tree.onNodeClick(event, <TreeNode>this.node);
+        this.tree.onNodeClick(event, <TreeNode>this.node());
     }
 
     onNodeKeydown(event: KeyboardEvent) {
         if (event.key === 'Enter') {
-            this.tree.onNodeClick(event, <TreeNode>this.node);
+            this.tree.onNodeClick(event, <TreeNode>this.node());
         }
     }
 
@@ -388,23 +387,26 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     onNodeRightClick(event: MouseEvent) {
-        this.tree.onNodeRightClick(event, <TreeNode>this.node);
+        this.tree.onNodeRightClick(event, <TreeNode>this.node());
     }
 
     onNodeDblClick(event: MouseEvent) {
-        this.tree.onNodeDblClick(event, <TreeNode>this.node);
+        this.tree.onNodeDblClick(event, <TreeNode>this.node());
     }
 
     insertNodeOnDrop() {
-        const { dragNode, dragNodeIndex, dragNodeSubNodes } = this.tree;
+        const dragNode = this.tree.dragNode();
+        const dragNodeIndex = this.tree.dragNodeIndex();
+        const dragNodeSubNodes = this.tree.dragNodeSubNodes();
+        const node = this.node();
 
-        if (!this.node || dragNodeIndex == null || !dragNode || !dragNodeSubNodes) {
+        if (!node || dragNodeIndex == null || !dragNode || !dragNodeSubNodes) {
             return;
         }
 
         const position = this.dropPosition();
         const subNodes = this.subNodes || [];
-        const index = this.index || 0;
+        const index = this.index() || 0;
         const dropIndex = dragNodeSubNodes === subNodes ? (dragNodeIndex > index ? index : index - 1) : index;
 
         dragNodeSubNodes.splice(dragNodeIndex, 1);
@@ -417,8 +419,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             subNodes.splice(dropIndex + 1, 0, dragNode);
         } else {
             // insert as child of a Node
-            this.node.children = this.node.children || [];
-            this.node.children.push(dragNode);
+            node.children = node.children || [];
+            node.children.push(dragNode);
         }
 
         this.tree.dragDropService?.stopDrag({
@@ -433,17 +435,17 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
         event.stopPropagation();
 
         if (this.isDroppable()) {
-            const { dragNode } = this.tree;
+            const dragNode = this.tree.dragNode();
             const position = this.dropPosition();
             const isValidDrop = position !== 0 || (position === 0 && this.isNodeDroppable());
 
             if (isValidDrop) {
-                if (this.tree.validateDrop) {
+                if (this.tree.validateDrop()) {
                     this.tree.onNodeDrop.emit({
                         originalEvent: event,
                         dragNode: dragNode,
-                        dropNode: this.node,
-                        index: this.index,
+                        dropNode: this.node(),
+                        index: this.index(),
                         accept: () => {
                             this.insertNodeOnDrop();
                         }
@@ -453,8 +455,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                     this.tree.onNodeDrop.emit({
                         originalEvent: event,
                         dragNode: dragNode,
-                        dropNode: this.node,
-                        index: this.index
+                        dropNode: this.node(),
+                        index: this.index()
                     });
                 }
             }
@@ -489,10 +491,10 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
 
             this.tree.dragDropService?.startDrag({
                 tree: this,
-                node: this.node,
+                node: this.node(),
                 subNodes: this.subNodes,
-                index: this.index,
-                scope: this.tree.draggableScope
+                index: this.index(),
+                scope: this.tree.draggableScope()
             });
         } else {
             event.preventDefault();
@@ -522,7 +524,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             event.dataTransfer.dropEffect = 'none';
         }
 
-        if (this.tree.droppableNodes) {
+        if (this.tree.droppableNodes()) {
             event.preventDefault();
             event.stopPropagation();
         }
@@ -538,14 +540,14 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
         event.currentTarget?.removeAttribute('data-p-dragging');
 
         this.tree.dragDropService?.stopDrag({
-            node: this.node,
+            node: this.node(),
             subNodes: this.subNodes,
-            index: this.index
+            index: this.index()
         });
     }
 
     onKeyDown(event: KeyboardEvent) {
-        if (!this.isSameNode(event) || (this.tree.contextMenu && this.tree.contextMenu.containerViewChild?.nativeElement.style.display === 'block')) {
+        if (!this.isSameNode(event) || (this.tree.contextMenu() && this.tree.contextMenu().containerViewChild?.nativeElement.style.display === 'block')) {
             return;
         }
 
@@ -624,7 +626,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     onArrowRight(event: KeyboardEvent) {
-        if (!this.node?.expanded && !this.tree.isNodeLeaf(<TreeNode>this.node)) {
+        if (!this.node()?.expanded && !this.tree.isNodeLeaf(<TreeNode>this.node())) {
             this.expand(event);
             (<HTMLDivElement>event.currentTarget).tabIndex = -1;
 
@@ -638,11 +640,11 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     onArrowLeft(event: KeyboardEvent) {
         const nodeElement = (<HTMLDivElement>event.target).getAttribute('data-pc-section') === 'nodetogglebutton' ? (<HTMLDivElement>event.target).closest('[role="treeitem"]') : <HTMLDivElement>event.target;
 
-        if (this.level === 0 && !this.node?.expanded) {
+        if (this.level() === 0 && !this.node()?.expanded) {
             return false;
         }
 
-        if (this.node?.expanded) {
+        if (this.node()?.expanded) {
             this.collapse(event);
             return;
         }
@@ -657,8 +659,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     onEnter(event: KeyboardEvent) {
-        this.tree.onNodeClick(event, <TreeNode>this.node);
-        this.setTabIndexForSelectionMode(event, this.tree.nodeTouched);
+        this.tree.onNodeClick(event, <TreeNode>this.node());
+        this.setTabIndexForSelectionMode(event, this.tree.nodeTouched());
         event.preventDefault();
     }
 
@@ -685,7 +687,7 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     setTabIndexForSelectionMode(event, nodeTouched) {
-        if (this.tree.selectionMode !== null) {
+        if (this.tree.selectionMode() !== null) {
             const elements = [...find(this.tree.el.nativeElement, '[role="treeitem"]')];
 
             event.currentTarget.tabIndex = nodeTouched === false ? -1 : 0;
@@ -737,10 +739,12 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
     }
 
     focusVirtualNode() {
-        this.timeout = setTimeout(() => {
-            let node = <any>findSingle(this.tree?.contentViewChild()?.nativeElement, `[data-id="${<TreeNode>this.node?.key ?? <TreeNode>this.node?.data}"]`);
-            focus(node);
-        }, 1);
+        this.timeout.set(
+            setTimeout(() => {
+                let node = <any>findSingle(this.tree?.contentViewChild()?.nativeElement, `[data-id="${<TreeNode>this.node()?.key ?? <TreeNode>this.node()?.data}"]`);
+                focus(node);
+            }, 1)
+        );
     }
 }
 /**
@@ -749,52 +753,51 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
  */
 @Component({
     selector: 'p-tree',
-    standalone: true,
     imports: [CommonModule, Scroller, SharedModule, SearchIcon, SpinnerIcon, InputText, FormsModule, IconField, InputIcon, UITreeNode, AutoFocusModule, Bind],
     template: `
-        @if (loading && loadingMode === 'mask') {
+        @if (loading() && loadingMode() === 'mask') {
             <div [class]="cx('mask')" [pBind]="ptm('mask')" animate.enter="p-overlay-mask-enter-active" animate.leave="p-overlay-mask-leave-active">
-                @if (loadingIcon) {
-                    <i [class]="cn(cx('loadingIcon'), 'pi-spin' + loadingIcon)" [pBind]="ptm('loadingIcon')"></i>
+                @if (loadingIcon()) {
+                    <i [class]="cn(cx('loadingIcon'), 'pi-spin' + loadingIcon())" [pBind]="ptm('loadingIcon')"></i>
                 }
-                @if (!loadingIcon) {
-                    @if (!loadingIconTemplate() && !_loadingIconTemplate) {
+                @if (!loadingIcon()) {
+                    @if (!loadingIconTemplate() && !_loadingIconTemplate()) {
                         <svg data-p-icon="spinner" spin [class]="cx('loadingIcon')" [pBind]="ptm('loadingIcon')" />
                     }
-                    @if (loadingIconTemplate() || _loadingIconTemplate) {
+                    @if (loadingIconTemplate() || _loadingIconTemplate()) {
                         <span [class]="cx('loadingIcon')" [pBind]="ptm('loadingIcon')">
-                            <ng-template *ngTemplateOutlet="loadingIconTemplate() || _loadingIconTemplate"></ng-template>
+                            <ng-template *ngTemplateOutlet="loadingIconTemplate() || _loadingIconTemplate()"></ng-template>
                         </span>
                     }
                 }
             </div>
         }
-        <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate"></ng-container>
-        @if (filterTemplate() || _filterTemplate) {
-            <ng-container *ngTemplateOutlet="filterTemplate() || _filterTemplate; context: { $implicit: filterOptions }"></ng-container>
+        <ng-container *ngTemplateOutlet="headerTemplate() || _headerTemplate()"></ng-container>
+        @if (filterTemplate() || _filterTemplate()) {
+            <ng-container *ngTemplateOutlet="filterTemplate() || _filterTemplate(); context: { $implicit: _filterOptions() }"></ng-container>
         } @else {
-            @if (filter) {
+            @if (filter()) {
                 <p-iconfield [class]="cx('pcFilterContainer')" [pt]="ptm('pcFilterContainer')" [unstyled]="unstyled()">
                     <input
                         #filter
-                        [pAutoFocus]="filterInputAutoFocus"
+                        [pAutoFocus]="filterInputAutoFocus()"
                         pInputText
                         type="search"
                         autocomplete="off"
                         [class]="cx('pcFilterInput')"
-                        [attr.placeholder]="filterPlaceholder"
+                        [attr.placeholder]="filterPlaceholder()"
                         (keydown.enter)="$event.preventDefault()"
                         (input)="_filter($event.target?.value)"
                         [pt]="ptm('pcFilterInput')"
                         [unstyled]="unstyled()"
                     />
                     <p-inputicon [pt]="ptm('pcFilterIconContainer')" [unstyled]="unstyled()">
-                        @if (!filterIconTemplate() && !_filterIconTemplate) {
+                        @if (!filterIconTemplate() && !_filterIconTemplate()) {
                             <svg data-p-icon="search" [class]="cx('filterIcon')" [pBind]="ptm('filterIcon')" />
                         }
-                        @if (filterIconTemplate() || _filterIconTemplate) {
+                        @if (filterIconTemplate() || _filterIconTemplate()) {
                             <span [class]="cx('filterIcon')" [pBind]="ptm('filterIcon')">
-                                <ng-template *ngTemplateOutlet="filterIconTemplate() || _filterIconTemplate"></ng-template>
+                                <ng-template *ngTemplateOutlet="filterIconTemplate() || _filterIconTemplate()"></ng-template>
                             </span>
                         }
                     </p-inputicon>
@@ -803,20 +806,20 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
         }
 
         @if (getRootNode()?.length) {
-            @if (virtualScroll) {
+            @if (virtualScroll()) {
                 <p-scroller
                     #scroller
-                    [items]="serializedValue"
+                    [items]="serializedValue()"
                     [tabindex]="-1"
                     [styleClass]="cx('wrapper')"
-                    [style]="{ height: scrollHeight !== 'flex' ? scrollHeight : undefined }"
-                    [scrollHeight]="scrollHeight !== 'flex' ? undefined : '100%'"
-                    [itemSize]="virtualScrollItemSize"
-                    [lazy]="lazy"
+                    [style]="{ height: scrollHeight() !== 'flex' ? scrollHeight() : undefined }"
+                    [scrollHeight]="scrollHeight() !== 'flex' ? undefined : '100%'"
+                    [itemSize]="virtualScrollItemSize()"
+                    [lazy]="lazy()"
                     (onScroll)="onScroll.emit($event)"
                     (onScrollIndexChange)="onScrollIndexChange.emit($event)"
                     (onLazyLoad)="onLazyLoad.emit($event)"
-                    [options]="virtualScrollOptions"
+                    [options]="virtualScrollOptions()"
                     [pt]="ptm('virtualScroller')"
                     hostName="tree"
                     [attr.data-p]="wrapperDataP"
@@ -829,11 +832,11 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                                 [ngClass]="scrollerOptions.contentStyleClass"
                                 [style]="scrollerOptions.contentStyle"
                                 role="tree"
-                                [attr.aria-label]="ariaLabel"
-                                [attr.aria-labelledby]="ariaLabelledBy"
+                                [attr.aria-label]="ariaLabel()"
+                                [attr.aria-labelledby]="ariaLabelledBy()"
                                 [pBind]="ptm('rootChildren')"
                             >
-                                @for (rowNode of items; track trackBy(index, rowNode); let firstChild = $first; let lastChild = $last; let index = $index) {
+                                @for (rowNode of items; track trackBy()(index, rowNode); let firstChild = $first; let lastChild = $last; let index = $index) {
                                     <p-treeNode
                                         #treeNode
                                         [level]="rowNode.level"
@@ -844,8 +847,8 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                                         [lastChild]="lastChild"
                                         [index]="getIndex(scrollerOptions, index)"
                                         [itemSize]="scrollerOptions.itemSize"
-                                        [indentation]="indentation"
-                                        [loadingMode]="loadingMode"
+                                        [indentation]="indentation()"
+                                        [loadingMode]="loadingMode()"
                                         [pt]="pt"
                                         [unstyled]="unstyled()"
                                     ></p-treeNode>
@@ -853,19 +856,19 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
                             </ul>
                         }
                     </ng-template>
-                    @if (loaderTemplate() || _loaderTemplate) {
+                    @if (loaderTemplate() || _loaderTemplate()) {
                         <ng-template #loader let-scrollerOptions="options">
-                            <ng-container *ngTemplateOutlet="loaderTemplate() || _loaderTemplate; context: { options: scrollerOptions }"></ng-container>
+                            <ng-container *ngTemplateOutlet="loaderTemplate() || _loaderTemplate(); context: { options: scrollerOptions }"></ng-container>
                         </ng-template>
                     }
                 </p-scroller>
             }
-            @if (!virtualScroll) {
-                <div #wrapper [class]="cx('wrapper')" [style.max-height]="scrollHeight" [pBind]="ptm('wrapper')" [attr.data-p]="wrapperDataP">
+            @if (!virtualScroll()) {
+                <div #wrapper [class]="cx('wrapper')" [style.max-height]="scrollHeight()" [pBind]="ptm('wrapper')" [attr.data-p]="wrapperDataP">
                     @if (getRootNode()) {
-                        <ul #content [class]="cx('rootChildren')" role="tree" [attr.aria-label]="ariaLabel" [attr.aria-labelledby]="ariaLabelledBy" [pBind]="ptm('rootChildren')">
-                            @for (node of getRootNode(); track trackBy.bind(this)(index, node); let firstChild = $first; let lastChild = $last; let index = $index) {
-                                <p-treeNode [node]="node" [firstChild]="firstChild" [lastChild]="lastChild" [index]="index" [level]="0" [loadingMode]="loadingMode" [pt]="pt" [unstyled]="unstyled()"></p-treeNode>
+                        <ul #content [class]="cx('rootChildren')" role="tree" [attr.aria-label]="ariaLabel()" [attr.aria-labelledby]="ariaLabelledBy()" [pBind]="ptm('rootChildren')">
+                            @for (node of getRootNode(); track trackBy().bind(this)(index, node); let firstChild = $first; let lastChild = $last; let index = $index) {
+                                <p-treeNode [node]="node" [firstChild]="firstChild" [lastChild]="lastChild" [index]="index" [level]="0" [loadingMode]="loadingMode()" [pt]="pt" [unstyled]="unstyled()"></p-treeNode>
                             }
                         </ul>
                     }
@@ -873,23 +876,27 @@ export class UITreeNode extends BaseComponent<TreePassThrough> {
             }
         }
 
-        @if (!loading && (getRootNode() == null || getRootNode().length === 0)) {
+        @if (!loading() && (getRootNode() == null || getRootNode().length === 0)) {
             <div [class]="cx('emptyMessage')" [pBind]="ptm('emptyMessage')">
-                @if (!emptyTemplate() && !_emptyTemplate) {
+                @if (!emptyTemplate() && !_emptyTemplate()) {
                     {{ emptyMessageLabel }}
                 } @else {
-                    <ng-container *ngTemplateOutlet="emptyTemplate() || _emptyTemplate"></ng-container>
+                    <ng-container *ngTemplateOutlet="emptyTemplate() || _emptyTemplate()"></ng-container>
                 }
             </div>
         }
-        <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate"></ng-container>
+        <ng-container *ngTemplateOutlet="footerTemplate() || _footerTemplate()"></ng-container>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [TreeStyle, { provide: TREE_INSTANCE, useExisting: Tree }, { provide: PARENT_INSTANCE, useExisting: Tree }],
+    providers: [TreeStyle, { provide: PARENT_INSTANCE, useExisting: Tree }],
     host: {
-        '[class]': "cn(cx('root'), styleClass)",
-        '[attr.data-p]': 'containerDataP'
+        '[class]': "cx('root')",
+        '[attr.data-p]': 'containerDataP',
+        '(drop)': 'handleDropEvent($event)',
+        '(dragover)': 'handleDragOverEvent($event)',
+        '(dragenter)': 'handleDragEnterEvent()',
+        '(dragleave)': 'handleDragLeaveEvent($event)'
     },
     hostDirectives: [Bind]
 })
@@ -900,47 +907,65 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    $pcTree: Tree | undefined = inject(TREE_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
+    constructor() {
+        super();
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
+
+        let valueChanged = false;
+        effect(() => {
+            const value = this.value();
+
+            if (!valueChanged) {
+                valueChanged = true;
+
+                if (value === undefined) {
+                    return;
+                }
+            }
+
+            untracked(() => {
+                this.updateSerializedValue();
+                if (this.hasFilterActive()) {
+                    this._filter(this.filterViewChild()?.nativeElement?.value);
+                }
+            });
+        });
     }
+
+    private destroyRef = inject(DestroyRef);
     /**
      * An array of treenodes.
      * @group Props
      */
-    @Input() value: TreeNode<any> | TreeNode<any>[] | any[] | any;
+    value = input<TreeNode<any> | TreeNode<any>[] | any[] | any>(undefined);
     /**
      * Defines the selection mode.
      * @group Props
      */
-    @Input() selectionMode: 'single' | 'multiple' | 'checkbox' | null | undefined;
+    selectionMode = input<'single' | 'multiple' | 'checkbox' | null | undefined>(undefined);
     /**
      * Loading mode display.
      * @group Props
      */
-    @Input() loadingMode: 'mask' | 'icon' = 'mask';
+    loadingMode = input<'mask' | 'icon'>('mask');
     /**
      * A single treenode instance or an array to refer to the selections.
      * @group Props
      */
     selection = model<TreeNode<any> | TreeNode<any>[] | null | undefined>(null);
     /**
-     * Style class of the component.
-     * @deprecated since v20.0.0, use `class` instead.
-     * @group Props
-     */
-    @Input() styleClass: string | undefined;
-    /**
      * Context menu instance.
      * @group Props
      */
-    @Input() contextMenu: any;
+    contextMenu = input<any>(undefined);
     /**
      * Defines the behavior of context menu selection, in "separate" mode context menu updates contextMenuSelection property whereas in joint mode selection property is used instead so that when row selection is enabled, both row selection and context menu selection use the same property.
      * @group Props
      */
-    @Input() contextMenuSelectionMode: 'separate' | 'joint' = 'joint';
+    contextMenuSelectionMode = input<'separate' | 'joint'>('joint');
     /**
      * Selected node with a context menu.
      * @group Props
@@ -950,157 +975,157 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
      * Scope of the draggable nodes to match a droppableScope.
      * @group Props
      */
-    @Input() draggableScope: any;
+    draggableScope = input<any>(undefined);
     /**
      * Scope of the droppable nodes to match a draggableScope.
      * @group Props
      */
-    @Input() droppableScope: any;
+    droppableScope = input<any>(undefined);
     /**
      * Whether the nodes are draggable.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) draggableNodes: boolean | undefined;
+    draggableNodes = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Whether the nodes are droppable.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) droppableNodes: boolean | undefined;
+    droppableNodes = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Defines how multiple items can be selected, when true metaKey needs to be pressed to select or unselect an item and when set to false selection of each item can be toggled individually. On touch enabled devices, metaKeySelection is turned off automatically.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) metaKeySelection: boolean = false;
+    metaKeySelection = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Whether checkbox selections propagate to ancestor nodes.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) propagateSelectionUp: boolean = true;
+    propagateSelectionUp = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether checkbox selections propagate to descendant nodes.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) propagateSelectionDown: boolean = true;
+    propagateSelectionDown = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Displays a loader to indicate data load is in progress.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) loading: boolean | undefined;
+    loading = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * The icon to show while indicating data load is in progress.
      * @group Props
      */
-    @Input() loadingIcon: string | undefined;
+    loadingIcon = input<string | undefined>(undefined);
     /**
      * Text to display when there is no data.
      * @group Props
      */
-    @Input() emptyMessage: string = '';
+    emptyMessage = input<string>('');
     /**
      * Used to define a string that labels the tree.
      * @group Props
      */
-    @Input() ariaLabel: string | undefined;
+    ariaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the toggler icon for accessibility.
      * @group Props
      */
-    @Input() togglerAriaLabel: string | undefined;
+    togglerAriaLabel = input<string | undefined>(undefined);
     /**
      * Establishes relationships between the component and label(s) where its value should be one or more element IDs.
      * @group Props
      */
-    @Input() ariaLabelledBy: string | undefined;
+    ariaLabelledBy = input<string | undefined>(undefined);
     /**
      * When enabled, drop can be accepted or rejected based on condition defined at onNodeDrop.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) validateDrop: boolean | undefined;
+    validateDrop = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * When specified, displays an input field to filter the items.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) filter: boolean | undefined;
+    filter = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Determines whether the filter input should be automatically focused when the component is rendered.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) filterInputAutoFocus: boolean = false;
+    filterInputAutoFocus = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * When filtering is enabled, filterBy decides which field or fields (comma separated) to search against.
      * @group Props
      */
-    @Input() filterBy: string = 'label';
+    filterBy = input<string>('label');
     /**
      * Mode for filtering valid values are "lenient" and "strict". Default is lenient.
      * @group Props
      */
-    @Input() filterMode: string = 'lenient';
+    filterMode = input<string>('lenient');
     /**
      * Mode for filtering valid values are "lenient" and "strict". Default is lenient.
      * @group Props
      */
-    @Input() filterOptions: any;
+    filterOptions = input<any>(undefined);
     /**
      * Placeholder text to show when filter input is empty.
      * @group Props
      */
-    @Input() filterPlaceholder: string | undefined;
+    filterPlaceholder = input<string | undefined>(undefined);
     /**
      * Values after the tree nodes are filtered.
      * @group Props
      */
-    @Input() filteredNodes: TreeNode<any>[] | undefined | null;
+    filteredNodes = input<TreeNode<any>[] | undefined | null>(undefined);
     /**
      * Locale to use in filtering. The default locale is the host environment's current locale.
      * @group Props
      */
-    @Input() filterLocale: string | undefined;
+    filterLocale = input<string | undefined>(undefined);
     /**
      * Height of the scrollable viewport.
      * @group Props
      */
-    @Input() scrollHeight: string | undefined;
+    scrollHeight = input<string | undefined>(undefined);
     /**
      * Defines if data is loaded and interacted with in lazy manner.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) lazy: boolean = false;
+    lazy = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Whether the data should be loaded on demand during scroll.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) virtualScroll: boolean | undefined;
+    virtualScroll = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Height of an item in the list for VirtualScrolling.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) virtualScrollItemSize: number | undefined;
+    virtualScrollItemSize = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
     /**
      * Whether to use the scroller feature. The properties of scroller component can be used like an object in it.
      * @group Props
      */
-    @Input() virtualScrollOptions: ScrollerOptions | undefined;
+    virtualScrollOptions = input<ScrollerOptions | undefined>(undefined);
     /**
      * Indentation factor for spacing of the nested node when virtual scrolling is enabled.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) indentation: number = 1.5;
+    indentation = input<number, unknown>(1.5, { transform: numberAttribute });
     /**
      * Custom templates of the component.
      * @group Props
      */
-    @Input() _templateMap: any;
+    _templateMap = input<any>(undefined);
     /**
      * Function to optimize the node list rendering, default algorithm checks for object identity.
      * @group Props
      */
-    @Input() trackBy: Function = (index: number, item: any) => item;
+    trackBy = input<Function>((index: number, item: any) => item);
     /**
      * Highlights the node on select.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) highlightOnSelect: boolean = false;
+    highlightOnSelect = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Callback to invoke when a node is selected.
      * @param {TreeNodeSelectEvent} event - Node select event.
@@ -1231,162 +1256,126 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
 
     private readonly templates = contentChildren(PrimeTemplate);
 
-    _headerTemplate: TemplateRef<void> | undefined;
+    _headerTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('header'));
 
-    _emptyTemplate: TemplateRef<void> | undefined;
+    _emptyTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('empty'));
 
-    _footerTemplate: TemplateRef<void> | undefined;
+    _footerTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('footer'));
 
-    _loaderTemplate: TemplateRef<TreeLoaderTemplateContext> | undefined;
+    _loaderTemplate = computed<TemplateRef<TreeLoaderTemplateContext> | undefined>(() => this.findTemplate('loader'));
 
-    _togglerIconTemplate: TemplateRef<TreeTogglerIconTemplateContext> | undefined;
+    _togglerIconTemplate = computed<TemplateRef<TreeTogglerIconTemplateContext> | undefined>(() => this.findTemplate('togglericon'));
 
-    _checkboxIconTemplate: TemplateRef<TreeCheckboxIconTemplateContext> | undefined;
+    _checkboxIconTemplate = computed<TemplateRef<TreeCheckboxIconTemplateContext> | undefined>(() => this.findTemplate('checkboxicon'));
 
-    _loadingIconTemplate: TemplateRef<void> | undefined;
+    _loadingIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('loadingicon'));
 
-    _filterIconTemplate: TemplateRef<void> | undefined;
+    _filterIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('filtericon'));
 
-    _filterTemplate: TemplateRef<TreeFilterTemplateContext> | undefined;
+    _filterTemplate = computed<TemplateRef<TreeFilterTemplateContext> | undefined>(() => this.findTemplate('filter'));
 
-    onAfterContentInit() {
-        if (this.templates().length) {
-            this._templateMap = {};
-        }
-
-        this.templates().forEach((item) => {
-            switch (item.getType()) {
-                case 'header':
-                    this._headerTemplate = item.template;
-                    break;
-
-                case 'empty':
-                    this._emptyTemplate = item.template;
-                    break;
-
-                case 'footer':
-                    this._footerTemplate = item.template;
-                    break;
-
-                case 'loader':
-                    this._loaderTemplate = item.template;
-                    break;
-
-                case 'togglericon':
-                    this._togglerIconTemplate = item.template;
-                    break;
-
-                case 'checkboxicon':
-                    this._checkboxIconTemplate = item.template;
-                    break;
-
-                case 'loadingicon':
-                    this._loadingIconTemplate = item.template;
-                    break;
-
-                case 'filtericon':
-                    this._filterIconTemplate = item.template;
-                    break;
-
-                case 'filter':
-                    this._filterTemplate = item.template;
-                    break;
-
-                default:
-                    this._templateMap[<any>item.name] = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            .filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
-    serializedValue: Nullable<TreeNode<any>[]>;
+    _value = linkedSignal<TreeNode<any> | TreeNode<any>[] | any[] | any>(() => this.value());
 
-    public nodeTouched: boolean | undefined | null;
+    _filteredNodes = linkedSignal<TreeNode<any>[] | undefined | null>(() => this.filteredNodes());
 
-    public dragNodeTree: Tree | undefined | null;
+    _filterOptions = linkedSignal<any>(() => this.filterOptions());
 
-    public dragNode: TreeNode<any> | undefined | null;
+    $templateMap = computed<any>(() => {
+        const templates = this.templates();
 
-    public dragNodeSubNodes: TreeNode<any>[] | undefined | null;
+        if (!templates.length) {
+            return this._templateMap();
+        }
 
-    public dragNodeIndex: number | undefined | null;
+        const templateMap: any = {};
 
-    public dragNodeScope: any;
+        templates.forEach((item) => {
+            if (!['checkboxicon', 'empty', 'filter', 'filtericon', 'footer', 'header', 'loader', 'loadingicon', 'togglericon'].includes(item.getType())) {
+                templateMap[<any>item.name] = item.template;
+            }
+        });
 
-    public dragHover: boolean | undefined | null;
+        return templateMap;
+    });
 
-    public dragStartSubscription: Subscription | undefined | null;
+    serializedValue = signal<Nullable<TreeNode<any>[]>>(undefined);
 
-    public dragStopSubscription: Subscription | undefined | null;
+    public nodeTouched = signal<boolean | undefined | null>(undefined);
+
+    public dragNodeTree = signal<Tree | undefined | null>(undefined);
+
+    public dragNode = signal<TreeNode<any> | undefined | null>(undefined);
+
+    public dragNodeSubNodes = signal<TreeNode<any>[] | undefined | null>(undefined);
+
+    public dragNodeIndex = signal<number | undefined | null>(undefined);
+
+    public dragNodeScope = signal<any>(undefined);
+
+    public dragHover = signal<boolean | undefined | null>(undefined);
 
     _componentStyle = inject(TreeStyle);
 
-    @HostListener('drop', ['$event'])
     handleDropEvent(event: DragEvent) {
         this.onDrop(event);
     }
 
-    @HostListener('dragover', ['$event'])
     handleDragOverEvent(event: DragEvent) {
         this.onDragOver(event);
     }
 
-    @HostListener('dragenter')
     handleDragEnterEvent() {
         this.onDragEnter();
     }
 
-    @HostListener('dragleave', ['$event'])
     handleDragLeaveEvent(event: DragEvent) {
         this.onDragLeave(event);
     }
 
     onInit() {
-        if (this.filterBy) {
-            this.filterOptions = {
+        if (this.filterBy()) {
+            this._filterOptions.set({
                 filter: (value) => this._filter(value),
                 reset: () => this.resetFilter()
-            };
-        }
-        if (this.droppableNodes) {
-            this.dragStartSubscription = this.dragDropService?.dragStart$.subscribe((event) => {
-                this.dragNodeTree = event.tree;
-                this.dragNode = event.node;
-                this.dragNodeSubNodes = event.subNodes;
-                this.dragNodeIndex = event.index;
-                this.dragNodeScope = event.scope;
-            });
-
-            this.dragStopSubscription = this.dragDropService?.dragStop$.subscribe((event) => {
-                this.dragNodeTree = null;
-                this.dragNode = null;
-                this.dragNodeSubNodes = null;
-                this.dragNodeIndex = null;
-                this.dragNodeScope = null;
-                this.dragHover = false;
             });
         }
-    }
+        if (this.droppableNodes()) {
+            this.dragDropService?.dragStart$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+                this.dragNodeTree.set(event.tree);
+                this.dragNode.set(event.node);
+                this.dragNodeSubNodes.set(event.subNodes);
+                this.dragNodeIndex.set(event.index);
+                this.dragNodeScope.set(event.scope);
+            });
 
-    onChanges(simpleChange: SimpleChanges) {
-        if (simpleChange.value) {
-            this.updateSerializedValue();
-            if (this.hasFilterActive()) {
-                this._filter(this.filterViewChild()?.nativeElement?.value);
-            }
+            this.dragDropService?.dragStop$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+                this.dragNodeTree.set(null);
+                this.dragNode.set(null);
+                this.dragNodeSubNodes.set(null);
+                this.dragNodeIndex.set(null);
+                this.dragNodeScope.set(null);
+                this.dragHover.set(false);
+            });
         }
     }
 
     get emptyMessageLabel(): string {
-        return this.emptyMessage || this.config.getTranslation(TranslationKeys.EMPTY_MESSAGE);
+        return this.emptyMessage() || this.config.getTranslation(TranslationKeys.EMPTY_MESSAGE);
     }
 
     updateSerializedValue() {
-        this.serializedValue = [];
-        this.serializeNodes(null, this.getRootNode(), 0, true);
+        const serializedValue: TreeNode<any>[] = [];
+        this.serializeNodes(null, this.getRootNode(), 0, true, serializedValue);
+        this.serializedValue.set(serializedValue);
     }
 
-    serializeNodes(parent: TreeNode<any> | null, nodes: TreeNode<any>[] | any, level: number, visible: boolean) {
+    serializeNodes(parent: TreeNode<any> | null, nodes: TreeNode<any>[] | any, level: number, visible: boolean, serializedValue: TreeNode<any>[] = this.serializedValue() ?? []) {
         if (nodes && nodes.length) {
             for (let node of nodes) {
                 node.parent = parent;
@@ -1396,10 +1385,10 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
                     level: level,
                     visible: visible && (parent ? parent.expanded : true)
                 };
-                (this.serializedValue as TreeNode<any>[]).push(<TreeNode>rowNode);
+                serializedValue.push(<TreeNode>rowNode);
 
                 if (rowNode.visible && node.expanded) {
-                    this.serializeNodes(node, node.children, level + 1, rowNode.visible);
+                    this.serializeNodes(node, node.children, level + 1, rowNode.visible, serializedValue);
                 }
             }
         }
@@ -1412,7 +1401,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
             return;
         }
 
-        if (this.selectionMode) {
+        if (this.selectionMode()) {
             if (node.selectable === false) {
                 node.style = '--p-focus-ring-color: none;';
                 return;
@@ -1425,10 +1414,10 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
             if (this.hasFilteredNodes()) {
                 if (this.isCheckboxSelectionMode()) {
                     // checkbox propagation must walk the full tree, not only the children left visible by the filter
-                    this.linkParentNodes(<TreeNode<any>[]>this.value, undefined);
-                    node = this.getNodeWithKey(<string>node.key, <TreeNode<any>[]>this.value) as TreeNode;
+                    this.linkParentNodes(<TreeNode<any>[]>this._value(), undefined);
+                    node = this.getNodeWithKey(<string>node.key, <TreeNode<any>[]>this._value()) as TreeNode;
                 } else {
-                    node = this.getNodeWithKey(<string>node.key, <TreeNode<any>[]>this.filteredNodes) as TreeNode;
+                    node = this.getNodeWithKey(<string>node.key, <TreeNode<any>[]>this._filteredNodes()) as TreeNode;
                 }
                 if (!node) {
                     return;
@@ -1441,26 +1430,26 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
 
             if (this.isCheckboxSelectionMode()) {
                 if (selected) {
-                    if (this.propagateSelectionDown) this.propagateDown(node, false);
+                    if (this.propagateSelectionDown()) this.propagateDown(node, false);
                     else this.selection.set((currentSelection as TreeNode[]).filter((_val: TreeNode, i: number) => i != index));
 
-                    if (this.propagateSelectionUp && node.parent) {
+                    if (this.propagateSelectionUp() && node.parent) {
                         this.propagateUp(node.parent, false);
                     }
 
                     this.onNodeUnselect.emit({ originalEvent: event, node: node });
                 } else {
-                    if (this.propagateSelectionDown) this.propagateDown(node, true);
+                    if (this.propagateSelectionDown()) this.propagateDown(node, true);
                     else this.selection.set([...((currentSelection as TreeNode[]) || []), node]);
 
-                    if (this.propagateSelectionUp && node.parent) {
+                    if (this.propagateSelectionUp() && node.parent) {
                         this.propagateUp(node.parent, true);
                     }
 
                     this.onNodeSelect.emit({ originalEvent: event, node: node });
                 }
             } else {
-                let metaSelection = this.nodeTouched ? false : this.metaKeySelection;
+                let metaSelection = this.nodeTouched() ? false : this.metaKeySelection();
 
                 if (metaSelection) {
                     let metaKey = (<KeyboardEvent>event).metaKey || (<KeyboardEvent>event).ctrlKey;
@@ -1509,15 +1498,15 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
             }
         }
 
-        this.nodeTouched = false;
+        this.nodeTouched.set(false);
     }
 
     onNodeTouchEnd() {
-        this.nodeTouched = true;
+        this.nodeTouched.set(true);
     }
 
     onNodeRightClick(event: MouseEvent, node: TreeNode<any>) {
-        if (this.contextMenu) {
+        if (this.contextMenu()) {
             let eventTarget = <Element>event.target;
             const section = eventTarget.getAttribute('data-pc-section');
 
@@ -1529,19 +1518,19 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
             let isNodeSelected = index >= 0;
 
             const onContextMenuCallback = () => {
-                this.contextMenu.show(event);
-                this.contextMenu.hideCallback = () => {
+                this.contextMenu().show(event);
+                this.contextMenu().hideCallback = () => {
                     this.contextMenuSelection.set(null);
                 };
 
                 this.onNodeContextMenuSelect.emit({ originalEvent: event, node: node });
             };
 
-            if (this.contextMenuSelectionMode === 'separate') {
+            if (this.contextMenuSelectionMode() === 'separate') {
                 // In 'separate' mode: Update contextMenuSelection with clicked node, don't modify selection
                 this.contextMenuSelection.set(node);
                 onContextMenuCallback();
-            } else if (this.contextMenuSelectionMode === 'joint') {
+            } else if (this.contextMenuSelectionMode() === 'joint') {
                 // In 'joint' mode: Update only selection, don't touch contextMenuSelection
                 if (!isNodeSelected) {
                     if (this.isSingleSelectionMode()) {
@@ -1564,7 +1553,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     findIndexInSelection(node: TreeNode) {
         let index: number = -1;
         const currentSelection = this.selection();
-        if (this.selectionMode && currentSelection) {
+        if (this.selectionMode() && currentSelection) {
             if (this.isSingleSelectionMode()) {
                 const sel = currentSelection as TreeNode;
                 let areNodesEqual = (sel.key && sel.key === node.key) || sel == node;
@@ -1586,7 +1575,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     }
 
     syncNodeOption(node: TreeNode, parentNodes: TreeNode<any>[], option: any, value?: any) {
-        // to synchronize the node option between the filtered nodes and the original nodes(this.value)
+        // to synchronize the node option between the filtered nodes and the original nodes(this._value())
         const _node = this.hasFilteredNodes() ? this.getNodeWithKey(<string>node.key, parentNodes) : null;
         if (_node) {
             (<any>_node)[option] = value || (<any>node)[option];
@@ -1594,11 +1583,11 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     }
 
     hasFilteredNodes() {
-        return this.filter && this.filteredNodes && this.filteredNodes.length;
+        return this.filter() && this._filteredNodes() && this._filteredNodes()!.length;
     }
 
     hasFilterActive() {
-        return this.filter && this.filterViewChild()?.nativeElement?.value.length > 0;
+        return this.filter() && this.filterViewChild()?.nativeElement?.value.length > 0;
     }
 
     getNodeWithKey(key: string, nodes: TreeNode<any>[]): TreeNode<any> | undefined {
@@ -1653,7 +1642,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
                 else node.partialSelected = false;
             }
 
-            this.syncNodeOption(node, <TreeNode<any>[]>this.filteredNodes, 'partialSelected');
+            this.syncNodeOption(node, <TreeNode<any>[]>this._filteredNodes(), 'partialSelected');
         }
 
         let parent = node.parent;
@@ -1674,7 +1663,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
 
         node.partialSelected = false;
 
-        this.syncNodeOption(node, <TreeNode<any>[]>this.filteredNodes, 'partialSelected');
+        this.syncNodeOption(node, <TreeNode<any>[]>this._filteredNodes(), 'partialSelected');
 
         if (node.children && node.children.length) {
             for (let child of node.children) {
@@ -1688,15 +1677,15 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     }
 
     isSingleSelectionMode() {
-        return this.selectionMode && this.selectionMode == 'single';
+        return this.selectionMode() && this.selectionMode() == 'single';
     }
 
     isMultipleSelectionMode() {
-        return this.selectionMode && this.selectionMode == 'multiple';
+        return this.selectionMode() && this.selectionMode() == 'multiple';
     }
 
     isCheckboxSelectionMode() {
-        return this.selectionMode && this.selectionMode == 'checkbox';
+        return this.selectionMode() && this.selectionMode() == 'checkbox';
     }
 
     isNodeLeaf(node: TreeNode): boolean {
@@ -1704,35 +1693,35 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     }
 
     getRootNode() {
-        return this.filteredNodes ? this.filteredNodes : this.value;
+        return this._filteredNodes() ? this._filteredNodes() : this._value();
     }
 
     getTemplateForNode(node: TreeNode): TemplateRef<any> | null {
-        if (this._templateMap) return node.type ? this._templateMap[node.type] : this._templateMap['default'];
+        if (this.$templateMap()) return node.type ? this.$templateMap()[node.type] : this.$templateMap()['default'];
         else return null;
     }
 
     onDragOver(event: DragEvent) {
-        if (this.droppableNodes && this.allowDrop(<TreeNode>this.dragNode, null, this.dragNodeScope)) {
+        if (this.droppableNodes() && this.allowDrop(<TreeNode>this.dragNode(), null, this.dragNodeScope())) {
             (<any>event).dataTransfer.dropEffect = 'copy';
             event.preventDefault();
         }
     }
 
     onDrop(event: DragEvent) {
-        if (this.droppableNodes) {
+        if (this.droppableNodes()) {
             event.preventDefault();
-            let dragNode = this.dragNode as TreeNode;
+            let dragNode = this.dragNode() as TreeNode;
 
-            if (this.isSameTreeScope(this.dragNodeScope)) {
+            if (this.isSameTreeScope(this.dragNodeScope())) {
                 return;
             }
 
-            if (this.allowDrop(dragNode, null, this.dragNodeScope)) {
-                let dragNodeIndex = <number>this.dragNodeIndex;
-                this.value = this.value || [];
+            if (this.allowDrop(dragNode, null, this.dragNodeScope())) {
+                let dragNodeIndex = <number>this.dragNodeIndex();
+                this._value.set(this._value() || []);
 
-                if (this.validateDrop) {
+                if (this.validateDrop()) {
                     this.onNodeDrop.emit({
                         originalEvent: event,
                         dragNode: dragNode,
@@ -1757,24 +1746,24 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     }
 
     processTreeDrop(dragNode: TreeNode, dragNodeIndex: number) {
-        (<TreeNode<any>[]>this.dragNodeSubNodes).splice(dragNodeIndex, 1);
-        (this.value as TreeNode<any>[]).push(dragNode);
+        (<TreeNode<any>[]>this.dragNodeSubNodes()).splice(dragNodeIndex, 1);
+        (this._value() as TreeNode<any>[]).push(dragNode);
         this.dragDropService?.stopDrag({
             node: dragNode
         });
     }
 
     onDragEnter() {
-        if (this.droppableNodes && this.allowDrop(<TreeNode>this.dragNode, null, this.dragNodeScope)) {
-            this.dragHover = true;
+        if (this.droppableNodes() && this.allowDrop(<TreeNode>this.dragNode(), null, this.dragNodeScope())) {
+            this.dragHover.set(true);
         }
     }
 
     onDragLeave(event: DragEvent) {
-        if (this.droppableNodes) {
+        if (this.droppableNodes()) {
             let rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
             if (event.x > parseInt(rect.left as any) + rect.width || event.x < parseInt(rect.left as any) || event.y > parseInt(rect.top as any) + rect.height || event.y < parseInt(rect.top as any)) {
-                this.dragHover = false;
+                this.dragHover.set(false);
             }
         }
     }
@@ -1827,11 +1816,11 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     }
 
     isSameTreeScope(dragScope: any): boolean {
-        return this.hasCommonScope(dragScope, this.draggableScope);
+        return this.hasCommonScope(dragScope, this.draggableScope());
     }
 
     isValidDragScope(dragScope: any): boolean {
-        let dropScope = this.droppableScope;
+        let dropScope = this.droppableScope();
 
         if (dropScope) {
             return this.hasCommonScope(dragScope, dropScope);
@@ -1843,28 +1832,30 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
     public _filter(value: string) {
         let filterValue = value;
         if (filterValue === '') {
-            this.filteredNodes = null;
+            this._filteredNodes.set(null);
         } else {
-            this.filteredNodes = [];
-            const searchFields: string[] = this.filterBy.split(',');
-            const filterText = removeAccents(filterValue).toLocaleLowerCase(this.filterLocale);
-            const isStrictMode = this.filterMode === 'strict';
-            for (let node of <TreeNode<any>[]>this.value) {
+            const filteredNodes: TreeNode<any>[] = [];
+            const searchFields: string[] = this.filterBy().split(',');
+            const filterText = removeAccents(filterValue).toLocaleLowerCase(this.filterLocale());
+            const isStrictMode = this.filterMode() === 'strict';
+            for (let node of <TreeNode<any>[]>this._value()) {
                 let copyNode = { ...node };
                 let paramsWithoutNode = { searchFields, filterText, isStrictMode };
                 if (
                     (isStrictMode && (this.findFilteredNodes(copyNode, paramsWithoutNode) || this.isFilterMatched(copyNode, paramsWithoutNode))) ||
                     (!isStrictMode && (this.isFilterMatched(copyNode, paramsWithoutNode) || this.findFilteredNodes(copyNode, paramsWithoutNode)))
                 ) {
-                    this.filteredNodes.push(copyNode);
+                    filteredNodes.push(copyNode);
                 }
             }
+
+            this._filteredNodes.set(filteredNodes);
         }
 
         this.updateSerializedValue();
         this.onFilter.emit({
             filter: filterValue,
-            filteredValue: this.filteredNodes
+            filteredValue: this._filteredNodes()
         });
     }
 
@@ -1873,7 +1864,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
      * @group Method
      */
     public resetFilter() {
-        this.filteredNodes = null;
+        this._filteredNodes.set(null);
 
         const filterViewChild = this.filterViewChild();
         if (filterViewChild && filterViewChild.nativeElement) {
@@ -1886,7 +1877,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
      * @group Method
      */
     public scrollToVirtualIndex(index: number) {
-        this.virtualScroll && this.scroller()?.scrollToIndex(index);
+        this.virtualScroll() && this.scroller()?.scrollToIndex(index);
     }
     /**
      * Scrolls to virtual index.
@@ -1895,7 +1886,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
      */
     public scrollTo(options: any) {
         const wrapperViewChild = this.wrapperViewChild();
-        if (this.virtualScroll) {
+        if (this.virtualScroll()) {
             this.scroller()?.scrollTo(options);
         } else if (wrapperViewChild && wrapperViewChild.nativeElement) {
             if (wrapperViewChild.nativeElement.scrollTo) {
@@ -1933,7 +1924,7 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
         let { searchFields, filterText, isStrictMode } = params;
         let matched = false;
         for (let field of searchFields) {
-            let fieldValue = removeAccents(String(resolveFieldData(node, field))).toLocaleLowerCase(this.filterLocale);
+            let fieldValue = removeAccents(String(resolveFieldData(node, field))).toLocaleLowerCase(this.filterLocale());
             if (fieldValue.indexOf(filterText) > -1) {
                 matched = true;
             }
@@ -1955,26 +1946,16 @@ export class Tree extends BaseComponent<TreePassThrough> implements BlockableUI 
         return this.el.nativeElement.children[0];
     }
 
-    onDestroy() {
-        if (this.dragStartSubscription) {
-            this.dragStartSubscription.unsubscribe();
-        }
-
-        if (this.dragStopSubscription) {
-            this.dragStopSubscription.unsubscribe();
-        }
-    }
-
     get containerDataP() {
         return this.cn({
-            loading: this.loading,
-            scrollable: this.scrollHeight === 'flex'
+            loading: this.loading(),
+            scrollable: this.scrollHeight() === 'flex'
         });
     }
 
     get wrapperDataP() {
         return this.cn({
-            scrollable: this.scrollHeight === 'flex'
+            scrollable: this.scrollHeight() === 'flex'
         });
     }
 }

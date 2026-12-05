@@ -14,6 +14,7 @@ import {
     NgModule,
     numberAttribute,
     signal,
+    SimpleChanges,
     TemplateRef,
     untracked,
     ViewEncapsulation,
@@ -1410,26 +1411,23 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
             }
         });
 
-        // A replaced `options` array resets the model, as `ngOnChanges` did. The first run is skipped: `onInit()` does
-        // that reset itself, before the automatic selection.
-        let firstOptions = true;
-
         effect(() => {
             this.options();
 
-            if (firstOptions) {
-                firstOptions = false;
-
-                return;
-            }
-
-            untracked(() => this.updateModel(null));
+            untracked(() => {
+                if (this.optionsResetPending()) {
+                    this.optionsResetPending.set(false);
+                    this.updateModel(null);
+                }
+            });
         });
 
         afterEveryRender(() => {
             this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
         });
     }
+
+    private optionsResetPending = signal<boolean>(false);
     query = signal<any>(undefined);
     queryMatches = signal<boolean>(false);
     mobileActive = signal<boolean>(false);
@@ -1503,9 +1501,22 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
         }
     }
 
+    // A new `options` array resets the model. The change hook only notes it, because it is the one place that runs
+    // before a form directive on the same element connects a control: a value written by such a control afterwards
+    // cancels the reset (see `writeControlValue()`), otherwise the effect in the constructor applies it.
+    onChanges(changes: SimpleChanges): void {
+        if (changes.options) {
+            this.optionsResetPending.set(true);
+        }
+    }
+
     onInit() {
-        // the reset `ngOnChanges` applied for the first `options` value, still ahead of the automatic selection
-        this.updateModel(null);
+        // the first `options` value is reset here, ahead of the automatic selection; nothing listens to the model yet
+        if (this.optionsResetPending()) {
+            this.optionsResetPending.set(false);
+            this.updateModel(null);
+        }
+
         this.autoUpdateModel();
         this.bindMatchMediaListener();
     }
@@ -1553,6 +1564,8 @@ export class CascadeSelect extends BaseEditableHolder<CascadeSelectPassThrough> 
      * Writes the value to the control.
      */
     writeControlValue(value: any, setModelValue: (value: any) => void): void {
+        // a control connected in the same update as new options brings its own value: keep it
+        this.optionsResetPending.set(false);
         this._value.set(value);
         setModelValue(value);
         this.cd.markForCheck();

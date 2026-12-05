@@ -2281,6 +2281,34 @@ describe('CascadeSelect signal inputs', () => {
         expect(reactiveFixture.componentInstance.control.value).toBeNull();
     });
 
+    it('should keep the value of a form control that is replaced together with the options', async () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [CascadeSelectModule, ReactiveFormsModule],
+            template: `<p-cascadeselect [formControl]="control" [options]="options" optionLabel="cname" optionGroupLabel="name" [optionGroupChildren]="['states', 'cities']" />`
+        })
+        class ReplacedControlHost {
+            control = new FormControl<any>(null);
+            options: any[] = mockCountries;
+        }
+
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        const replacedFixture = TestBed.createComponent(ReplacedControlHost);
+        replacedFixture.detectChanges();
+        await replacedFixture.whenStable();
+
+        const nextControl = new FormControl<any>(city);
+        replacedFixture.componentInstance.control = nextControl;
+        replacedFixture.componentInstance.options = [...mockCountries];
+        replacedFixture.changeDetectorRef.markForCheck();
+        await replacedFixture.whenStable();
+
+        const instance = replacedFixture.debugElement.query(By.directive(CascadeSelect)).componentInstance as CascadeSelect;
+        expect(nextControl.value).toBe(city);
+        expect(nextControl.dirty).toBe(false);
+        expect(instance.modelValue()).toBe(city);
+    });
+
     it('should not reset the model when another option input changes', async () => {
         await create((h) => (h.value = city));
         const processedOptions = cascadeSelect.processedOptions();

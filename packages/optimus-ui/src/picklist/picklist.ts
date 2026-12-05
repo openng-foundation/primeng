@@ -6,8 +6,7 @@ import {
     Component,
     ElementRef,
     inject,
-    InjectionToken,
-    Input,
+    input,
     model,
     NgModule,
     numberAttribute,
@@ -17,7 +16,12 @@ import {
     viewChild,
     contentChild,
     contentChildren,
-    output
+    output,
+    afterEveryRender,
+    computed,
+    effect,
+    signal,
+    untracked
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { find, findIndexInList, isEmpty, setAttribute, uuid } from '@openng/optimus-ui-utils';
@@ -47,15 +51,12 @@ import {
 } from '@openng/optimus-ui/types/picklist';
 import { PickListStyle } from './style/pickliststyle';
 
-const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
-
 /**
  * PickList is used to reorder items between different lists.
  * @group Components
  */
 @Component({
     selector: 'p-pickList, p-picklist, p-pick-list',
-    standalone: true,
     imports: [
         CommonModule,
         ButtonModule,
@@ -75,8 +76,8 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
         BindModule
     ],
     template: `
-        <div [ngStyle]="style" [class]="cn(cx('root'), styleClass)" cdkDropListGroup [pBind]="ptm('root')">
-            <div [class]="cx('sourceControls')" *ngIf="showSourceControls" [pBind]="ptm('sourceControls')" [attr.data-pc-group-section]="'controls'">
+        <div [ngStyle]="style()" [class]="cn(cx('root'), styleClass())" cdkDropListGroup [pBind]="ptm('root')">
+            <div [class]="cx('sourceControls')" *ngIf="showSourceControls()" [pBind]="ptm('sourceControls')" [attr.data-pc-group-section]="'controls'">
                 <button
                     type="button"
                     [attr.aria-label]="moveUpAriaLabel"
@@ -84,13 +85,13 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="sourceMoveDisabled()"
-                    (click)="moveUp(sourcelist, source(), selectedItemsSource, onSourceReorder, SOURCE_LIST)"
+                    (click)="moveUp(sourcelist, source(), selectedItemsSource(), onSourceReorder, SOURCE_LIST)"
                     [buttonProps]="getButtonProps('moveup')"
                     [pt]="ptm('pcSourceMoveUpButton')"
                     [unstyled]="unstyled()"
                 >
-                    <svg data-p-icon="angle-up" *ngIf="!moveUpIconTemplate() && !_moveUpIconTemplate" [pt]="ptm('pcSourceMoveUpButton')['icon']" pButtonIcon />
-                    <ng-template *ngTemplateOutlet="moveUpIconTemplate() || _moveUpIconTemplate"></ng-template>
+                    <svg data-p-icon="angle-up" *ngIf="!moveUpIconTemplate() && !_moveUpIconTemplate()" [pt]="ptm('pcSourceMoveUpButton')['icon']" pButtonIcon />
+                    <ng-template *ngTemplateOutlet="moveUpIconTemplate() || _moveUpIconTemplate()"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -99,13 +100,13 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="sourceMoveDisabled()"
-                    (click)="moveTop(sourcelist, source(), selectedItemsSource, onSourceReorder, SOURCE_LIST)"
+                    (click)="moveTop(sourcelist, source(), selectedItemsSource(), onSourceReorder, SOURCE_LIST)"
                     [buttonProps]="getButtonProps('movetop')"
                     [pt]="ptm('pcSourceMoveTopButton')"
                     [unstyled]="unstyled()"
                 >
-                    <svg data-p-icon="angle-double-up" *ngIf="!moveTopIconTemplate() && !_moveTopIconTemplate" pButtonIcon [pt]="ptm('pcSourceMoveTopButton')['icon']" />
-                    <ng-template *ngTemplateOutlet="moveTopIconTemplate() || _moveTopIconTemplate"></ng-template>
+                    <svg data-p-icon="angle-double-up" *ngIf="!moveTopIconTemplate() && !_moveTopIconTemplate()" pButtonIcon [pt]="ptm('pcSourceMoveTopButton')['icon']" />
+                    <ng-template *ngTemplateOutlet="moveTopIconTemplate() || _moveTopIconTemplate()"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -114,14 +115,14 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="sourceMoveDisabled()"
-                    (click)="moveDown(sourcelist, source(), selectedItemsSource, onSourceReorder, SOURCE_LIST)"
+                    (click)="moveDown(sourcelist, source(), selectedItemsSource(), onSourceReorder, SOURCE_LIST)"
                     [buttonProps]="getButtonProps('movedown')"
                     [pt]="ptm('pcSourceMoveDownButton')"
                     [unstyled]="unstyled()"
                     hostName="picklist"
                 >
-                    <svg data-p-icon="angle-down" *ngIf="!moveDownIconTemplate() && !_moveDownIconTemplate" pButtonIcon [pt]="ptm('pcSourceMoveDownButton')['icon']" />
-                    <ng-template *ngTemplateOutlet="moveDownIconTemplate() || _moveDownIconTemplate"></ng-template>
+                    <svg data-p-icon="angle-down" *ngIf="!moveDownIconTemplate() && !_moveDownIconTemplate()" pButtonIcon [pt]="ptm('pcSourceMoveDownButton')['icon']" />
+                    <ng-template *ngTemplateOutlet="moveDownIconTemplate() || _moveDownIconTemplate()"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -130,44 +131,44 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="sourceMoveDisabled()"
-                    (click)="moveBottom(sourcelist, source(), selectedItemsSource, onSourceReorder, SOURCE_LIST)"
+                    (click)="moveBottom(sourcelist, source(), selectedItemsSource(), onSourceReorder, SOURCE_LIST)"
                     [buttonProps]="getButtonProps('movebottom')"
                     [pt]="ptm('pcSourceMoveBottomButton')"
                     [unstyled]="unstyled()"
                     hostName="picklist"
                 >
-                    <svg data-p-icon="angle-double-down" *ngIf="!moveBottomIconTemplate() || _moveBottomIconTemplate" pButtonIcon [pt]="ptm('pcSourceMoveBottomButton')['icon']" />
-                    <ng-template *ngTemplateOutlet="moveBottomIconTemplate() || _moveBottomIconTemplate"></ng-template>
+                    <svg data-p-icon="angle-double-down" *ngIf="!moveBottomIconTemplate() || _moveBottomIconTemplate()" pButtonIcon [pt]="ptm('pcSourceMoveBottomButton')['icon']" />
+                    <ng-template *ngTemplateOutlet="moveBottomIconTemplate() || _moveBottomIconTemplate()"></ng-template>
                 </button>
             </div>
             <div [class]="cx('sourceListContainer')" [attr.data-pc-group-section]="'listcontainer'" [pBind]="ptm('sourceListContainer')">
                 <p-listbox
                     #sourcelist
-                    [ariaLabel]="sourceAriaLabel"
+                    [ariaLabel]="sourceAriaLabel()"
                     [multiple]="true"
                     [options]="sourceOptions"
                     [(ngModel)]="selectedItemsSource"
                     [ngModelOptions]="{ standalone: true }"
-                    [optionLabel]="dataKey ?? 'name'"
+                    [optionLabel]="dataKey() ?? 'name'"
                     [id]="idSource + '_list'"
-                    [listStyle]="sourceStyle"
-                    [striped]="stripedRows"
-                    [tabindex]="tabindex"
+                    [listStyle]="sourceStyle()"
+                    [striped]="stripedRows()"
+                    [tabindex]="tabindex()"
                     (onFocus)="onListFocus($event, SOURCE_LIST)"
                     (onBlur)="onListBlur($event, SOURCE_LIST)"
                     (onChange)="onChangeSelection($event, SOURCE_LIST)"
                     (onDblClick)="onSourceItemDblClick()"
-                    [disabled]="disabled"
-                    [optionDisabled]="sourceOptionDisabled"
-                    [metaKeySelection]="metaKeySelection"
-                    [scrollHeight]="scrollHeight"
-                    [autoOptionFocus]="autoOptionFocus"
-                    [filter]="filterBy && showSourceFilter"
-                    [filterBy]="filterBy"
-                    [filterLocale]="filterLocale"
-                    [filterMatchMode]="filterMatchMode"
-                    [filterPlaceHolder]="sourceFilterPlaceholder"
-                    [dragdrop]="dragdrop"
+                    [disabled]="disabled()"
+                    [optionDisabled]="sourceOptionDisabled()"
+                    [metaKeySelection]="metaKeySelection()"
+                    [scrollHeight]="scrollHeight()"
+                    [autoOptionFocus]="autoOptionFocus()"
+                    [filter]="filterBy() && showSourceFilter()"
+                    [filterBy]="filterBy()"
+                    [filterLocale]="filterLocale()"
+                    [filterMatchMode]="filterMatchMode()"
+                    [filterPlaceHolder]="sourceFilterPlaceholder()"
+                    [dragdrop]="dragdrop()"
                     [dropListData]="source()"
                     (onDrop)="onDrop($event, SOURCE_LIST)"
                     (onFilter)="onFilter($event.originalEvent, SOURCE_LIST)"
@@ -176,33 +177,33 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     [attr.data-pc-group-section]="'list'"
                     [unstyled]="unstyled()"
                 >
-                    <ng-container *ngIf="sourceHeaderTemplate() || _sourceHeaderTemplate || sourceHeader">
+                    <ng-container *ngIf="sourceHeaderTemplate() || _sourceHeaderTemplate() || sourceHeader()">
                         <ng-template #header>
-                            <div *ngIf="!sourceHeaderTemplate() && !_sourceHeaderTemplate">{{ sourceHeader }}</div>
-                            <ng-template *ngTemplateOutlet="sourceHeaderTemplate() || _sourceHeaderTemplate"></ng-template>
+                            <div *ngIf="!sourceHeaderTemplate() && !_sourceHeaderTemplate()">{{ sourceHeader() }}</div>
+                            <ng-template *ngTemplateOutlet="sourceHeaderTemplate() || _sourceHeaderTemplate()"></ng-template>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="sourceFilterTemplate() || _sourceFilterTemplate">
+                    <ng-container *ngIf="sourceFilterTemplate() || _sourceFilterTemplate()">
                         <ng-template #filter>
-                            <ng-template *ngTemplateOutlet="sourceFilterTemplate() || _sourceFilterTemplate; context: { options: sourceFilterOptions }"></ng-template>
+                            <ng-template *ngTemplateOutlet="sourceFilterTemplate() || _sourceFilterTemplate(); context: { options: sourceFilterOptions() }"></ng-template>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="sourceFilterIconTemplate() || _sourceFilterIconTemplate">
-                        <ng-container *ngTemplateOutlet="sourceFilterIconTemplate() || _sourceFilterIconTemplate"></ng-container>
+                    <ng-container *ngIf="sourceFilterIconTemplate() || _sourceFilterIconTemplate()">
+                        <ng-container *ngTemplateOutlet="sourceFilterIconTemplate() || _sourceFilterIconTemplate()"></ng-container>
                     </ng-container>
-                    <ng-container *ngIf="itemTemplate() || _itemTemplate">
+                    <ng-container *ngIf="itemTemplate() || _itemTemplate()">
                         <ng-template #item let-item let-index="index" let-selected="selected" let-disabled="disabled">
-                            <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate; context: { $implicit: item, index: index, selected: selected, disabled: disabled }"></ng-container>
+                            <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: item, index: index, selected: selected, disabled: disabled }"></ng-container>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="emptyMessageSourceTemplate() || _emptyMessageSourceTemplate">
+                    <ng-container *ngIf="emptyMessageSourceTemplate() || _emptyMessageSourceTemplate()">
                         <ng-template #empty>
-                            <ng-container *ngTemplateOutlet="emptyMessageSourceTemplate() || _emptyMessageSourceTemplate"></ng-container>
+                            <ng-container *ngTemplateOutlet="emptyMessageSourceTemplate() || _emptyMessageSourceTemplate()"></ng-container>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="emptyFilterMessageSourceTemplate() || _emptyFilterMessageSourceTemplate">
+                    <ng-container *ngIf="emptyFilterMessageSourceTemplate() || _emptyFilterMessageSourceTemplate()">
                         <ng-template #emptyfilter>
-                            <ng-container *ngTemplateOutlet="emptyFilterMessageSourceTemplate() || _emptyFilterMessageSourceTemplate"></ng-container>
+                            <ng-container *ngTemplateOutlet="emptyFilterMessageSourceTemplate() || _emptyFilterMessageSourceTemplate()"></ng-container>
                         </ng-template>
                     </ng-container>
                 </p-listbox>
@@ -221,11 +222,11 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <ng-container *ngIf="!moveToTargetIconTemplate() && !_moveToTargetIconTemplate">
-                        <svg data-p-icon="angle-right" *ngIf="!viewChanged" pButtonIcon [pt]="ptm('pcMoveToTargetButton')['icon']" />
-                        <svg data-p-icon="angle-down" *ngIf="viewChanged" pButtonIcon [pt]="ptm('pcMoveToTargetButton')['icon']" />
+                    <ng-container *ngIf="!moveToTargetIconTemplate() && !_moveToTargetIconTemplate()">
+                        <svg data-p-icon="angle-right" *ngIf="!viewChanged()" pButtonIcon [pt]="ptm('pcMoveToTargetButton')['icon']" />
+                        <svg data-p-icon="angle-down" *ngIf="viewChanged()" pButtonIcon [pt]="ptm('pcMoveToTargetButton')['icon']" />
                     </ng-container>
-                    <ng-template *ngTemplateOutlet="moveToTargetIconTemplate() || _moveToTargetIconTemplate; context: { $implicit: viewChanged }"></ng-template>
+                    <ng-template *ngTemplateOutlet="moveToTargetIconTemplate() || _moveToTargetIconTemplate(); context: { $implicit: viewChanged() }"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -239,11 +240,11 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     [pt]="ptm('pcMoveAllToTargetButton')"
                     [unstyled]="unstyled()"
                 >
-                    <ng-container *ngIf="!moveAllToTargetIconTemplate() && !_moveAllToTargetIconTemplate">
-                        <svg data-p-icon="angle-double-right" *ngIf="!viewChanged" pButtonIcon [pt]="ptm('pcMoveAllToTargetButton')['icon']" />
-                        <svg data-p-icon="angle-double-down" *ngIf="viewChanged" pButtonIcon [pt]="ptm('pcMoveAllToTargetButton')['icon']" />
+                    <ng-container *ngIf="!moveAllToTargetIconTemplate() && !_moveAllToTargetIconTemplate()">
+                        <svg data-p-icon="angle-double-right" *ngIf="!viewChanged()" pButtonIcon [pt]="ptm('pcMoveAllToTargetButton')['icon']" />
+                        <svg data-p-icon="angle-double-down" *ngIf="viewChanged()" pButtonIcon [pt]="ptm('pcMoveAllToTargetButton')['icon']" />
                     </ng-container>
-                    <ng-template *ngTemplateOutlet="moveAllToTargetIconTemplate() || _moveAllToTargetIconTemplate; context: { $implicit: viewChanged }"></ng-template>
+                    <ng-template *ngTemplateOutlet="moveAllToTargetIconTemplate() || _moveAllToTargetIconTemplate(); context: { $implicit: viewChanged() }"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -258,11 +259,11 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <ng-container *ngIf="!moveToSourceIconTemplate() && !_moveToSourceIconTemplate">
-                        <svg data-p-icon="angle-left" *ngIf="!viewChanged" pButtonIcon [pt]="ptm('pcMoveToSourceButton')['icon']" />
-                        <svg data-p-icon="angle-up" *ngIf="viewChanged" pButtonIcon [pt]="ptm('pcMoveToSourceButton')['icon']" />
+                    <ng-container *ngIf="!moveToSourceIconTemplate() && !_moveToSourceIconTemplate()">
+                        <svg data-p-icon="angle-left" *ngIf="!viewChanged()" pButtonIcon [pt]="ptm('pcMoveToSourceButton')['icon']" />
+                        <svg data-p-icon="angle-up" *ngIf="viewChanged()" pButtonIcon [pt]="ptm('pcMoveToSourceButton')['icon']" />
                     </ng-container>
-                    <ng-template *ngTemplateOutlet="moveToSourceIconTemplate() || _moveToSourceIconTemplate; context: { $implicit: viewChanged }"></ng-template>
+                    <ng-template *ngTemplateOutlet="moveToSourceIconTemplate() || _moveToSourceIconTemplate(); context: { $implicit: viewChanged() }"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -277,41 +278,41 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <ng-container *ngIf="!moveAllToSourceIconTemplate() && !_moveAllToSourceIconTemplate">
-                        <svg data-p-icon="angle-double-left" *ngIf="!viewChanged" pButtonIcon [pt]="ptm('pcMoveAllToSourceButton')['icon']" />
-                        <svg data-p-icon="angle-double-up" *ngIf="viewChanged" pButtonIcon [pt]="ptm('pcMoveAllToSourceButton')['icon']" />
+                    <ng-container *ngIf="!moveAllToSourceIconTemplate() && !_moveAllToSourceIconTemplate()">
+                        <svg data-p-icon="angle-double-left" *ngIf="!viewChanged()" pButtonIcon [pt]="ptm('pcMoveAllToSourceButton')['icon']" />
+                        <svg data-p-icon="angle-double-up" *ngIf="viewChanged()" pButtonIcon [pt]="ptm('pcMoveAllToSourceButton')['icon']" />
                     </ng-container>
-                    <ng-template *ngTemplateOutlet="moveAllToSourceIconTemplate() || _moveAllToSourceIconTemplate; context: { $implicit: viewChanged }"></ng-template>
+                    <ng-template *ngTemplateOutlet="moveAllToSourceIconTemplate() || _moveAllToSourceIconTemplate(); context: { $implicit: viewChanged() }"></ng-template>
                 </button>
             </div>
             <div [class]="cx('targetListContainer')" [attr.data-pc-group-section]="'listcontainer'" [pBind]="ptm('targetListContainer')">
                 <p-listbox
                     #targetlist
-                    [ariaLabel]="targetAriaLabel"
+                    [ariaLabel]="targetAriaLabel()"
                     [multiple]="true"
                     [options]="targetOptions"
                     [(ngModel)]="selectedItemsTarget"
                     [ngModelOptions]="{ standalone: true }"
-                    [optionLabel]="dataKey ?? 'name'"
+                    [optionLabel]="dataKey() ?? 'name'"
                     [id]="idTarget + '_list'"
-                    [listStyle]="targetStyle"
-                    [striped]="stripedRows"
-                    [tabindex]="tabindex"
+                    [listStyle]="targetStyle()"
+                    [striped]="stripedRows()"
+                    [tabindex]="tabindex()"
                     (onFocus)="onListFocus($event, TARGET_LIST)"
                     (onBlur)="onListBlur($event, TARGET_LIST)"
                     (onChange)="onChangeSelection($event, TARGET_LIST)"
                     (onDblClick)="onTargetItemDblClick()"
-                    [disabled]="disabled"
-                    [optionDisabled]="targetOptionDisabled"
-                    [metaKeySelection]="metaKeySelection"
-                    [scrollHeight]="scrollHeight"
-                    [autoOptionFocus]="autoOptionFocus"
-                    [filter]="filterBy && showTargetFilter"
-                    [filterBy]="filterBy"
-                    [filterLocale]="filterLocale"
-                    [filterMatchMode]="filterMatchMode"
-                    [filterPlaceHolder]="targetFilterPlaceholder"
-                    [dragdrop]="dragdrop"
+                    [disabled]="disabled()"
+                    [optionDisabled]="targetOptionDisabled()"
+                    [metaKeySelection]="metaKeySelection()"
+                    [scrollHeight]="scrollHeight()"
+                    [autoOptionFocus]="autoOptionFocus()"
+                    [filter]="filterBy() && showTargetFilter()"
+                    [filterBy]="filterBy()"
+                    [filterLocale]="filterLocale()"
+                    [filterMatchMode]="filterMatchMode()"
+                    [filterPlaceHolder]="targetFilterPlaceholder()"
+                    [dragdrop]="dragdrop()"
                     [dropListData]="target()"
                     (onDrop)="onDrop($event, TARGET_LIST)"
                     (onFilter)="onFilter($event.originalEvent, TARGET_LIST)"
@@ -320,38 +321,38 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <ng-container *ngIf="targetHeaderTemplate() || _targetHeaderTemplate || targetHeader">
+                    <ng-container *ngIf="targetHeaderTemplate() || _targetHeaderTemplate() || targetHeader()">
                         <ng-template #header>
-                            <div *ngIf="!targetHeaderTemplate() && !_targetHeaderTemplate">{{ targetHeader }}</div>
-                            <ng-template *ngTemplateOutlet="targetHeaderTemplate() || _targetHeaderTemplate"></ng-template>
+                            <div *ngIf="!targetHeaderTemplate() && !_targetHeaderTemplate()">{{ targetHeader() }}</div>
+                            <ng-template *ngTemplateOutlet="targetHeaderTemplate() || _targetHeaderTemplate()"></ng-template>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="targetFilterTemplate() || _targetFilterTemplate">
+                    <ng-container *ngIf="targetFilterTemplate() || _targetFilterTemplate()">
                         <ng-template #filter>
-                            <ng-template *ngTemplateOutlet="targetFilterTemplate() || _targetFilterTemplate; context: { options: targetFilterOptions }"></ng-template>
+                            <ng-template *ngTemplateOutlet="targetFilterTemplate() || _targetFilterTemplate(); context: { options: targetFilterOptions() }"></ng-template>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="targetFilterIconTemplate() || _targetFilterIconTemplate">
-                        <ng-container *ngTemplateOutlet="targetFilterIconTemplate() || _targetFilterIconTemplate"></ng-container>
+                    <ng-container *ngIf="targetFilterIconTemplate() || _targetFilterIconTemplate()">
+                        <ng-container *ngTemplateOutlet="targetFilterIconTemplate() || _targetFilterIconTemplate()"></ng-container>
                     </ng-container>
-                    <ng-container *ngIf="itemTemplate() || _itemTemplate">
+                    <ng-container *ngIf="itemTemplate() || _itemTemplate()">
                         <ng-template #item let-item let-index="index" let-selected="selected" let-disabled="disabled">
-                            <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate; context: { $implicit: item, index: index, selected: selected, disabled: disabled }"></ng-container>
+                            <ng-container *ngTemplateOutlet="itemTemplate() || _itemTemplate(); context: { $implicit: item, index: index, selected: selected, disabled: disabled }"></ng-container>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="emptyMessageTargetTemplate() || _emptyMessageTargetTemplate">
+                    <ng-container *ngIf="emptyMessageTargetTemplate() || _emptyMessageTargetTemplate()">
                         <ng-template #empty>
-                            <ng-container *ngTemplateOutlet="emptyMessageTargetTemplate() || _emptyMessageTargetTemplate"></ng-container>
+                            <ng-container *ngTemplateOutlet="emptyMessageTargetTemplate() || _emptyMessageTargetTemplate()"></ng-container>
                         </ng-template>
                     </ng-container>
-                    <ng-container *ngIf="emptyFilterMessageTargetTemplate() || _emptyFilterMessageTargetTemplate">
+                    <ng-container *ngIf="emptyFilterMessageTargetTemplate() || _emptyFilterMessageTargetTemplate()">
                         <ng-template #emptyfilter>
-                            <ng-container *ngTemplateOutlet="emptyFilterMessageTargetTemplate() || _emptyFilterMessageTargetTemplate"></ng-container>
+                            <ng-container *ngTemplateOutlet="emptyFilterMessageTargetTemplate() || _emptyFilterMessageTargetTemplate()"></ng-container>
                         </ng-template>
                     </ng-container>
                 </p-listbox>
             </div>
-            <div [class]="cx('targetControls')" *ngIf="showTargetControls" [attr.data-pc-group-section]="'controls'" [pBind]="ptm('targetControls')">
+            <div [class]="cx('targetControls')" *ngIf="showTargetControls()" [attr.data-pc-group-section]="'controls'" [pBind]="ptm('targetControls')">
                 <button
                     type="button"
                     [attr.aria-label]="moveUpAriaLabel"
@@ -359,14 +360,14 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="targetMoveDisabled()"
-                    (click)="moveUp(targetlist, target(), selectedItemsTarget, onTargetReorder, TARGET_LIST)"
+                    (click)="moveUp(targetlist, target(), selectedItemsTarget(), onTargetReorder, TARGET_LIST)"
                     [buttonProps]="getButtonProps('moveup')"
                     [pt]="ptm('pcTargetMoveUpButton')"
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <svg data-p-icon="angle-up" *ngIf="!moveUpIconTemplate() && !_moveUpIconTemplate" pButtonIcon [pt]="ptm('pcTargetMoveUpButton')['icon']" />
-                    <ng-template *ngTemplateOutlet="moveUpIconTemplate() || _moveUpIconTemplate"></ng-template>
+                    <svg data-p-icon="angle-up" *ngIf="!moveUpIconTemplate() && !_moveUpIconTemplate()" pButtonIcon [pt]="ptm('pcTargetMoveUpButton')['icon']" />
+                    <ng-template *ngTemplateOutlet="moveUpIconTemplate() || _moveUpIconTemplate()"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -375,13 +376,13 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="targetMoveDisabled()"
-                    (click)="moveTop(targetlist, target(), selectedItemsTarget, onTargetReorder, TARGET_LIST)"
+                    (click)="moveTop(targetlist, target(), selectedItemsTarget(), onTargetReorder, TARGET_LIST)"
                     [buttonProps]="getButtonProps('movetop')"
                     [pt]="ptm('pcTargetMoveTopButton')"
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <svg data-p-icon="angle-double-up" *ngIf="!moveTopIconTemplate() && !_moveTopIconTemplate" pButtonIcon [pt]="ptm('pcTargetMoveTopButton')['icon']" />
+                    <svg data-p-icon="angle-double-up" *ngIf="!moveTopIconTemplate() && !_moveTopIconTemplate()" pButtonIcon [pt]="ptm('pcTargetMoveTopButton')['icon']" />
                     <ng-template *ngTemplateOutlet="moveTopIconTemplate() || moveTopIconTemplate()"></ng-template>
                 </button>
                 <button
@@ -391,14 +392,14 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="targetMoveDisabled()"
-                    (click)="moveDown(targetlist, target(), selectedItemsTarget, onTargetReorder, TARGET_LIST)"
+                    (click)="moveDown(targetlist, target(), selectedItemsTarget(), onTargetReorder, TARGET_LIST)"
                     [buttonProps]="getButtonProps('movedown')"
                     [pt]="ptm('pcTargetMoveDownButton')"
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <svg data-p-icon="angle-down" *ngIf="!moveDownIconTemplate() && !_moveDownIconTemplate" pButtonIcon [pt]="ptm('pcTargetMoveDownButton')['icon']" />
-                    <ng-template *ngTemplateOutlet="moveDownIconTemplate() || _moveDownIconTemplate"></ng-template>
+                    <svg data-p-icon="angle-down" *ngIf="!moveDownIconTemplate() && !_moveDownIconTemplate()" pButtonIcon [pt]="ptm('pcTargetMoveDownButton')['icon']" />
+                    <ng-template *ngTemplateOutlet="moveDownIconTemplate() || _moveDownIconTemplate()"></ng-template>
                 </button>
                 <button
                     type="button"
@@ -407,34 +408,54 @@ const PICKLIST_INSTANCE = new InjectionToken<PickList>('PICKLIST_INSTANCE');
                     pRipple
                     severity="secondary"
                     [disabled]="targetMoveDisabled()"
-                    (click)="moveBottom(targetlist, target(), selectedItemsTarget, onTargetReorder, TARGET_LIST)"
+                    (click)="moveBottom(targetlist, target(), selectedItemsTarget(), onTargetReorder, TARGET_LIST)"
                     [buttonProps]="getButtonProps('movebottom')"
                     [pt]="ptm('pcTargetMoveBottomButton')"
                     hostName="picklist"
                     [unstyled]="unstyled()"
                 >
-                    <svg data-p-icon="angle-double-down" *ngIf="!moveBottomIconTemplate() && !_moveBottomIconTemplate" pButtonIcon [pt]="ptm('pcTargetMoveBottomButton')['icon']" />
-                    <ng-template *ngTemplateOutlet="moveBottomIconTemplate() || _moveBottomIconTemplate"></ng-template>
+                    <svg data-p-icon="angle-double-down" *ngIf="!moveBottomIconTemplate() && !_moveBottomIconTemplate()" pButtonIcon [pt]="ptm('pcTargetMoveBottomButton')['icon']" />
+                    <ng-template *ngTemplateOutlet="moveBottomIconTemplate() || _moveBottomIconTemplate()"></ng-template>
                 </button>
             </div>
         </div>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [PickListStyle, { provide: PARENT_INSTANCE, useExisting: PickList }, { provide: PICKLIST_INSTANCE, useExisting: PickList }],
+    providers: [PickListStyle, { provide: PARENT_INSTANCE, useExisting: PickList }],
     hostDirectives: [Bind]
 })
 export class PickList extends BaseComponent {
     componentName = 'PickList';
 
-    @Input() hostName: any = '';
+    hostName = input<any>('');
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    $pcPickList: PickList | undefined = inject(PICKLIST_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
+    constructor() {
+        super();
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+        });
+
+        let previousBreakpoint = '960px';
+        effect(() => {
+            const breakpoint = this.breakpoint();
+
+            if (breakpoint === previousBreakpoint) {
+                return;
+            }
+
+            previousBreakpoint = breakpoint;
+
+            untracked(() => {
+                if (isPlatformBrowser(this.platformId)) {
+                    this.destroyMedia();
+                    this.initMedia();
+                }
+            });
+        });
     }
     /**
      * An array of objects for the source list.
@@ -450,277 +471,266 @@ export class PickList extends BaseComponent {
      * Name of the field that uniquely identifies the options.
      * @group Props
      */
-    @Input() dataKey: string | undefined;
+    dataKey = input<string | undefined>(undefined);
     /**
      * Text for the source list caption
      * @group Props
      */
-    @Input() sourceHeader: string | undefined;
+    sourceHeader = input<string | undefined>(undefined);
     /**
      * Index of the element in tabbing order.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) tabindex: number | undefined = 0;
+    tabindex = input<number | undefined, unknown>(0, { transform: numberAttribute });
     /**
      * Defines a string that labels the move to right button for accessibility.
      * @group Props
      */
-    @Input() rightButtonAriaLabel: string | undefined;
+    rightButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the move to left button for accessibility.
      * @group Props
      */
-    @Input() leftButtonAriaLabel: string | undefined;
+    leftButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the move to all right button for accessibility.
      * @group Props
      */
-    @Input() allRightButtonAriaLabel: string | undefined;
+    allRightButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the move to all left button for accessibility.
      * @group Props
      */
-    @Input() allLeftButtonAriaLabel: string | undefined;
+    allLeftButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the move to up button for accessibility.
      * @group Props
      */
-    @Input() upButtonAriaLabel: string | undefined;
+    upButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the move to down button for accessibility.
      * @group Props
      */
-    @Input() downButtonAriaLabel: string | undefined;
+    downButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the move to top button for accessibility.
      * @group Props
      */
-    @Input() topButtonAriaLabel: string | undefined;
+    topButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the move to bottom button for accessibility.
      * @group Props
      */
-    @Input() bottomButtonAriaLabel: string | undefined;
+    bottomButtonAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the source list.
      * @group Props
      */
-    @Input() sourceAriaLabel: string | undefined;
+    sourceAriaLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the target list.
      * @group Props
      */
-    @Input() targetAriaLabel: string | undefined;
+    targetAriaLabel = input<string | undefined>(undefined);
     /**
      * Text for the target list caption
      * @group Props
      */
-    @Input() targetHeader: string | undefined;
+    targetHeader = input<string | undefined>(undefined);
     /**
      * When enabled orderlist adjusts its controls based on screen size.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) responsive: boolean | undefined;
+    responsive = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * When specified displays an input field to filter the items on keyup and decides which field to search (Accepts multiple fields with a comma).
      * @group Props
      */
-    @Input() filterBy: string | undefined;
+    filterBy = input<string | undefined>(undefined);
     /**
      * Locale to use in filtering. The default locale is the host environment's current locale.
      * @group Props
      */
-    @Input() filterLocale: string | undefined;
+    filterLocale = input<string | undefined>(undefined);
     /**
      * Function to optimize the dom operations by delegating to ngForTrackBy, default algorithm checks for object identity. Use sourceTrackBy or targetTrackBy in case different algorithms are needed per list.
      * @group Props
      */
-    @Input() trackBy: Function = (index: number, item: any) => item;
+    trackBy = input<Function>((index: number, item: any) => item);
     /**
      * Function to optimize the dom operations by delegating to ngForTrackBy in source list, default algorithm checks for object identity.
      * @group Props
      */
-    @Input() sourceTrackBy: Function | undefined;
+    sourceTrackBy = input<Function | undefined>(undefined);
     /**
      * Function to optimize the dom operations by delegating to ngForTrackBy in target list, default algorithm checks for object identity.
      * @group Props
      */
-    @Input() targetTrackBy: Function | undefined;
+    targetTrackBy = input<Function | undefined>(undefined);
     /**
      * Whether to show filter input for source list when filterBy is enabled.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showSourceFilter: boolean = true;
+    showSourceFilter = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether to show filter input for target list when filterBy is enabled.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showTargetFilter: boolean = true;
+    showTargetFilter = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Defines how multiple items can be selected, when true metaKey needs to be pressed to select or unselect an item and when set to false selection of each item can be toggled individually. On touch enabled devices, metaKeySelection is turned off automatically.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) metaKeySelection: boolean = false;
+    metaKeySelection = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Whether to enable dragdrop based reordering.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) dragdrop: boolean = false;
+    dragdrop = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Inline style of the component.
      * @group Props
      */
-    @Input() style: { [klass: string]: any } | null | undefined;
+    style = input<{ [klass: string]: any } | null | undefined>(undefined);
     /**
      * Style class of the component.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    styleClass = input<string | undefined>(undefined);
     /**
      * Inline style of the source list element.
      * @group Props
      */
-    @Input() sourceStyle: any;
+    sourceStyle = input<any>(undefined);
     /**
      * Inline style of the target list element.
      * @group Props
      */
-    @Input() targetStyle: any;
+    targetStyle = input<any>(undefined);
     /**
      * Whether to show buttons of source list.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showSourceControls: boolean = true;
+    showSourceControls = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Whether to show buttons of target list.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) showTargetControls: boolean = true;
+    showTargetControls = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Placeholder text on source filter input.
      * @group Props
      */
-    @Input() sourceFilterPlaceholder: string | undefined;
+    sourceFilterPlaceholder = input<string | undefined>(undefined);
     /**
      * Placeholder text on target filter input.
      * @group Props
      */
-    @Input() targetFilterPlaceholder: string | undefined;
+    targetFilterPlaceholder = input<string | undefined>(undefined);
     /**
      * When present, it specifies that the component should be disabled.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) disabled: boolean;
+    disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Name of the disabled field of a target option or function to determine disabled state.
      * @group Props
      */
-    @Input() sourceOptionDisabled: string | ((item: any) => boolean) | undefined;
+    sourceOptionDisabled = input<string | ((item: any) => boolean) | undefined>(undefined);
 
     /**
      * Name of the disabled field of a target option or function to determine disabled state.
      * @group Props
      */
-    @Input() targetOptionDisabled: string | ((item: any) => boolean) | undefined;
+    targetOptionDisabled = input<string | ((item: any) => boolean) | undefined>(undefined);
 
     /**
      * Defines a string that labels the filter input of source list.
      * @group Props
      */
-    @Input() ariaSourceFilterLabel: string | undefined;
+    ariaSourceFilterLabel = input<string | undefined>(undefined);
     /**
      * Defines a string that labels the filter input of target list.
      * @group Props
      */
-    @Input() ariaTargetFilterLabel: string | undefined;
+    ariaTargetFilterLabel = input<string | undefined>(undefined);
     /**
      * Defines how the items are filtered.
      * @group Props
      */
-    @Input() filterMatchMode: 'contains' | 'startsWith' | 'endsWith' | 'equals' | 'notEquals' | 'in' | 'lt' | 'lte' | 'gt' | 'gte' | string = 'contains';
+    filterMatchMode = input<'contains' | 'startsWith' | 'endsWith' | 'equals' | 'notEquals' | 'in' | 'lt' | 'lte' | 'gt' | 'gte' | string>('contains');
     /**
      * Whether to displays rows with alternating colors.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) stripedRows: boolean | undefined;
+    stripedRows = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
     /**
      * Keeps selection on the transfer list.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) keepSelection: boolean = false;
+    keepSelection = input<boolean, unknown>(false, { transform: booleanAttribute });
     /**
      * Height of the viewport, a scrollbar is defined if height of list exceeds this value.
      * @group Props
      */
-    @Input() scrollHeight: string = '14rem';
+    scrollHeight = input<string>('14rem');
     /**
      * Whether to focus on the first visible or selected element.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) autoOptionFocus: boolean = true;
+    autoOptionFocus = input<boolean, unknown>(true, { transform: booleanAttribute });
     /**
      * Used to pass all properties of the ButtonProps to the Button component.
      * @group Props
      */
-    @Input() buttonProps: ButtonProps = { severity: 'secondary' };
+    buttonProps = input<ButtonProps>({ severity: 'secondary' });
     /**
      * Used to pass all properties of the ButtonProps to the move up button inside the component.
      * @group Props
      */
-    @Input() moveUpButtonProps: ButtonProps;
+    moveUpButtonProps = input<ButtonProps>(undefined as any);
     /**
      * 	Used to pass all properties of the ButtonProps to the move top button inside the component.
      * @group Props
      */
-    @Input() moveTopButtonProps: ButtonProps;
+    moveTopButtonProps = input<ButtonProps>(undefined as any);
     /**
      * 	Used to pass all properties of the ButtonProps to the move down button inside the component.
      * @group Props
      */
-    @Input() moveDownButtonProps: ButtonProps;
+    moveDownButtonProps = input<ButtonProps>(undefined as any);
     /**
      * 	Used to pass all properties of the ButtonProps to the move bottom button inside the component.
      * @group Props
      */
-    @Input() moveBottomButtonProps: ButtonProps;
+    moveBottomButtonProps = input<ButtonProps>(undefined as any);
     /**
      * 	Used to pass all properties of the ButtonProps to the move to target button inside the component.
      * @group Props
      */
-    @Input() moveToTargetProps: ButtonProps;
+    moveToTargetProps = input<ButtonProps>(undefined as any);
     /**
      * 	Used to pass all properties of the ButtonProps to the move all to target button inside the component.
      * @group Props
      */
-    @Input() moveAllToTargetProps: ButtonProps;
+    moveAllToTargetProps = input<ButtonProps>(undefined as any);
     /**
      *  Used to pass all properties of the ButtonProps to the move to source button inside the component.
      * @group Props
      */
-    @Input() moveToSourceProps: ButtonProps;
+    moveToSourceProps = input<ButtonProps>(undefined as any);
     /**
      *  Used to pass all properties of the ButtonProps to the move all to source button inside the component.
      * @group Props
      */
-    @Input() moveAllToSourceProps: ButtonProps;
+    moveAllToSourceProps = input<ButtonProps>(undefined as any);
 
     /**
      * Indicates the width of the screen at which the component should change its behavior.
      * @group Props
      */
-    @Input() get breakpoint(): string {
-        return this._breakpoint;
-    }
-    set breakpoint(value: string) {
-        if (value !== this._breakpoint) {
-            this._breakpoint = value;
-            if (isPlatformBrowser(this.platformId)) {
-                this.destroyMedia();
-                this.initMedia();
-            }
-        }
-    }
+    breakpoint = input<string>('960px');
     /**
      * Callback to invoke when items are moved from target to source.
      * @param {PickListMoveToSourceEvent} event - Custom move to source event.
@@ -803,23 +813,23 @@ export class PickList extends BaseComponent {
     getButtonProps(direction: string) {
         switch (direction) {
             case 'moveup':
-                return { ...this.buttonProps, ...this.moveUpButtonProps };
+                return { ...this.buttonProps(), ...this.moveUpButtonProps() };
             case 'movetop':
-                return { ...this.buttonProps, ...this.moveTopButtonProps };
+                return { ...this.buttonProps(), ...this.moveTopButtonProps() };
             case 'movedown':
-                return { ...this.buttonProps, ...this.moveDownButtonProps };
+                return { ...this.buttonProps(), ...this.moveDownButtonProps() };
             case 'movebottom':
-                return { ...this.buttonProps, ...this.moveBottomButtonProps };
+                return { ...this.buttonProps(), ...this.moveBottomButtonProps() };
             case 'movetotarget':
-                return { ...this.buttonProps, ...this.moveToTargetProps };
+                return { ...this.buttonProps(), ...this.moveToTargetProps() };
             case 'movealltotarget':
-                return { ...this.buttonProps, ...this.moveAllToTargetProps };
+                return { ...this.buttonProps(), ...this.moveAllToTargetProps() };
             case 'movetosource':
-                return { ...this.buttonProps, ...this.moveToSourceProps };
+                return { ...this.buttonProps(), ...this.moveToSourceProps() };
             case 'movealltosource':
-                return { ...this.buttonProps, ...this.moveAllToSourceProps };
+                return { ...this.buttonProps(), ...this.moveAllToSourceProps() };
             default:
-                return this.buttonProps;
+                return this.buttonProps();
         }
     }
 
@@ -832,35 +842,35 @@ export class PickList extends BaseComponent {
     }
 
     get moveUpAriaLabel() {
-        return this.upButtonAriaLabel ? this.upButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveUp : undefined;
+        return this.upButtonAriaLabel() ? this.upButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveUp : undefined;
     }
 
     get moveTopAriaLabel() {
-        return this.topButtonAriaLabel ? this.topButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveTop : undefined;
+        return this.topButtonAriaLabel() ? this.topButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveTop : undefined;
     }
 
     get moveDownAriaLabel() {
-        return this.downButtonAriaLabel ? this.downButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveDown : undefined;
+        return this.downButtonAriaLabel() ? this.downButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveDown : undefined;
     }
 
     get moveBottomAriaLabel() {
-        return this.bottomButtonAriaLabel ? this.bottomButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveDown : undefined;
+        return this.bottomButtonAriaLabel() ? this.bottomButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveDown : undefined;
     }
 
     get moveToTargetAriaLabel() {
-        return this.rightButtonAriaLabel ? this.rightButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveToTarget : undefined;
+        return this.rightButtonAriaLabel() ? this.rightButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveToTarget : undefined;
     }
 
     get moveAllToTargetAriaLabel() {
-        return this.allRightButtonAriaLabel ? this.allRightButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveAllToTarget : undefined;
+        return this.allRightButtonAriaLabel() ? this.allRightButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveAllToTarget : undefined;
     }
 
     get moveToSourceAriaLabel() {
-        return this.leftButtonAriaLabel ? this.leftButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveToSource : undefined;
+        return this.leftButtonAriaLabel() ? this.leftButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveToSource : undefined;
     }
 
     get moveAllToSourceAriaLabel() {
-        return this.allLeftButtonAriaLabel ? this.allLeftButtonAriaLabel : this.config.translation.aria ? this.config.translation.aria.moveAllToSource : undefined;
+        return this.allLeftButtonAriaLabel() ? this.allLeftButtonAriaLabel() : this.config.translation.aria ? this.config.translation.aria.moveAllToSource : undefined;
     }
 
     get idSource() {
@@ -871,70 +881,68 @@ export class PickList extends BaseComponent {
         return this.id + '_target';
     }
 
-    _breakpoint: string = '960px';
+    public visibleOptionsSource = signal<any[] | undefined | null>(undefined);
 
-    public visibleOptionsSource: any[] | undefined | null;
+    public visibleOptionsTarget = signal<any[] | undefined | null>(undefined);
 
-    public visibleOptionsTarget: any[] | undefined | null;
+    selectedItemsSource = signal<any[]>([]);
 
-    selectedItemsSource: any[] = [];
+    selectedItemsTarget = signal<any[]>([]);
 
-    selectedItemsTarget: any[] = [];
+    reorderedListElement = signal<any>(undefined);
 
-    reorderedListElement: any;
+    movedUp = signal<Nullable<boolean>>(undefined);
 
-    movedUp: Nullable<boolean>;
+    movedDown = signal<Nullable<boolean>>(undefined);
 
-    movedDown: Nullable<boolean>;
+    itemTouched = signal<Nullable<boolean>>(undefined);
 
-    itemTouched: Nullable<boolean>;
-
-    styleElement: any;
+    styleElement = signal<any>(undefined);
 
     id: string = uuid('pn_id_');
 
-    filterValueSource: Nullable<string>;
+    filterValueSource = signal<Nullable<string>>(undefined);
 
-    filterValueTarget: Nullable<string>;
+    filterValueTarget = signal<Nullable<string>>(undefined);
 
-    fromListType: Nullable<number>;
+    fromListType = signal<Nullable<number>>(undefined);
 
-    sourceFilterOptions: Nullable<PickListFilterOptions>;
+    sourceFilterOptions = computed<Nullable<PickListFilterOptions>>(() =>
+        this.filterBy()
+            ? {
+                  filter: (value) => this.filterSource(value),
+                  reset: () => this.resetSourceFilter()
+              }
+            : undefined
+    );
 
-    targetFilterOptions: Nullable<PickListFilterOptions>;
+    targetFilterOptions = computed<Nullable<PickListFilterOptions>>(() =>
+        this.filterBy()
+            ? {
+                  filter: (value) => this.filterTarget(value),
+                  reset: () => this.resetTargetFilter()
+              }
+            : undefined
+    );
 
     readonly SOURCE_LIST: number = -1;
 
     readonly TARGET_LIST: number = 1;
 
-    window: Window;
+    media = signal<MediaQueryList | null | undefined>(undefined);
 
-    media: MediaQueryList | null | undefined;
-
-    viewChanged: boolean | undefined;
+    viewChanged = signal<boolean | undefined>(undefined);
 
     _componentStyle = inject(PickListStyle);
 
-    mediaChangeListener: VoidListener;
+    mediaChangeListener = signal<VoidListener>(null);
 
     filterService = inject(FilterService);
 
     onInit() {
-        if (this.responsive) {
+        if (this.responsive()) {
             this.createStyle();
             this.initMedia();
-        }
-
-        if (this.filterBy) {
-            this.sourceFilterOptions = {
-                filter: (value) => this.filterSource(value),
-                reset: () => this.resetSourceFilter()
-            };
-
-            this.targetFilterOptions = {
-                filter: (value) => this.filterTarget(value),
-                reset: () => this.resetTargetFilter()
-            };
         }
     }
 
@@ -1068,132 +1076,75 @@ export class PickList extends BaseComponent {
 
     readonly templates = contentChildren(PrimeTemplate);
 
-    _itemTemplate: TemplateRef<PickListItemTemplateContext> | undefined;
+    _itemTemplate = computed<TemplateRef<PickListItemTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                .filter(
+                    (item) =>
+                        ![
+                            'emptyfiltermessagesource',
+                            'emptyfiltermessagetarget',
+                            'emptymessagesource',
+                            'emptymessagetarget',
+                            'movealltosourceicon',
+                            'movealltotargeticon',
+                            'movebottomicon',
+                            'movedownicon',
+                            'movetopicon',
+                            'movetosourceicon',
+                            'movetotargeticon',
+                            'moveupicon',
+                            'sourceFilter',
+                            'sourceHeader',
+                            'sourcefiltericon',
+                            'targetFilter',
+                            'targetHeader',
+                            'targetfiltericon'
+                        ].includes(item.getType())
+                )
+                .at(-1)?.template
+    );
 
-    _sourceHeaderTemplate: TemplateRef<void> | undefined;
+    _sourceHeaderTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('sourceHeader'));
 
-    _targetHeaderTemplate: TemplateRef<void> | undefined;
+    _targetHeaderTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('targetHeader'));
 
-    _sourceFilterTemplate: TemplateRef<PickListFilterTemplateContext> | undefined;
+    _sourceFilterTemplate = computed<TemplateRef<PickListFilterTemplateContext> | undefined>(() => this.findTemplate('sourceFilter'));
 
-    _targetFilterTemplate: TemplateRef<PickListFilterTemplateContext> | undefined;
+    _targetFilterTemplate = computed<TemplateRef<PickListFilterTemplateContext> | undefined>(() => this.findTemplate('targetFilter'));
 
-    _emptyMessageSourceTemplate: TemplateRef<void> | undefined;
+    _emptyMessageSourceTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('emptymessagesource'));
 
-    _emptyFilterMessageSourceTemplate: TemplateRef<void> | undefined;
+    _emptyFilterMessageSourceTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('emptyfiltermessagesource'));
 
-    _emptyMessageTargetTemplate: TemplateRef<void> | undefined;
+    _emptyMessageTargetTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('emptymessagetarget'));
 
-    _emptyFilterMessageTargetTemplate: TemplateRef<void> | undefined;
+    _emptyFilterMessageTargetTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('emptyfiltermessagetarget'));
 
-    _moveUpIconTemplate: TemplateRef<void> | undefined;
+    _moveUpIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('moveupicon'));
 
-    _moveTopIconTemplate: TemplateRef<void> | undefined;
+    _moveTopIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('movetopicon'));
 
-    _moveDownIconTemplate: TemplateRef<void> | undefined;
+    _moveDownIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('movedownicon'));
 
-    _moveBottomIconTemplate: TemplateRef<void> | undefined;
+    _moveBottomIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('movebottomicon'));
 
-    _moveToTargetIconTemplate: TemplateRef<PickListTransferIconTemplateContext> | undefined;
+    _moveToTargetIconTemplate = computed<TemplateRef<PickListTransferIconTemplateContext> | undefined>(() => this.findTemplate('movetotargeticon'));
 
-    _moveAllToTargetIconTemplate: TemplateRef<PickListTransferIconTemplateContext> | undefined;
+    _moveAllToTargetIconTemplate = computed<TemplateRef<PickListTransferIconTemplateContext> | undefined>(() => this.findTemplate('movealltotargeticon'));
 
-    _moveToSourceIconTemplate: TemplateRef<PickListTransferIconTemplateContext> | undefined;
+    _moveToSourceIconTemplate = computed<TemplateRef<PickListTransferIconTemplateContext> | undefined>(() => this.findTemplate('movetosourceicon'));
 
-    _moveAllToSourceIconTemplate: TemplateRef<PickListTransferIconTemplateContext> | undefined;
+    _moveAllToSourceIconTemplate = computed<TemplateRef<PickListTransferIconTemplateContext> | undefined>(() => this.findTemplate('movealltosourceicon'));
 
-    _targetFilterIconTemplate: TemplateRef<void> | undefined;
+    _targetFilterIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('targetfiltericon'));
 
-    _sourceFilterIconTemplate: TemplateRef<void> | undefined;
+    _sourceFilterIconTemplate = computed<TemplateRef<void> | undefined>(() => this.findTemplate('sourcefiltericon'));
 
-    onAfterContentInit() {
-        this.templates().forEach((item) => {
-            switch (item.getType()) {
-                case 'item':
-                    this._itemTemplate = item.template;
-                    break;
-
-                case 'option':
-                    this._itemTemplate = item.template;
-                    break;
-
-                case 'sourceHeader':
-                    this._sourceHeaderTemplate = item.template;
-                    break;
-
-                case 'targetHeader':
-                    this._targetHeaderTemplate = item.template;
-                    break;
-
-                case 'sourceFilter':
-                    this._sourceFilterTemplate = item.template;
-                    break;
-
-                case 'targetFilter':
-                    this._targetFilterTemplate = item.template;
-                    break;
-
-                case 'emptymessagesource':
-                    this._emptyMessageSourceTemplate = item.template;
-                    break;
-
-                case 'emptyfiltermessagesource':
-                    this._emptyFilterMessageSourceTemplate = item.template;
-                    break;
-
-                case 'emptymessagetarget':
-                    this._emptyMessageTargetTemplate = item.template;
-                    break;
-
-                case 'emptyfiltermessagetarget':
-                    this._emptyFilterMessageTargetTemplate = item.template;
-                    break;
-
-                case 'moveupicon':
-                    this._moveUpIconTemplate = item.template;
-                    break;
-
-                case 'movetopicon':
-                    this._moveTopIconTemplate = item.template;
-                    break;
-
-                case 'movedownicon':
-                    this._moveDownIconTemplate = item.template;
-                    break;
-
-                case 'movebottomicon':
-                    this._moveBottomIconTemplate = item.template;
-                    break;
-
-                case 'movetotargeticon':
-                    this._moveToTargetIconTemplate = item.template;
-                    break;
-
-                case 'movealltotargeticon':
-                    this._moveAllToTargetIconTemplate = item.template;
-                    break;
-
-                case 'movetosourceicon':
-                    this._moveToSourceIconTemplate = item.template;
-                    break;
-
-                case 'movealltosourceicon':
-                    this._moveAllToSourceIconTemplate = item.template;
-                    break;
-
-                case 'targetfiltericon':
-                    this._targetFilterIconTemplate = item.template;
-                    break;
-
-                case 'sourcefiltericon':
-                    this._sourceFilterIconTemplate = item.template;
-                    break;
-
-                default:
-                    this._itemTemplate = item.template;
-                    break;
-            }
-        });
+    private findTemplate(type: string): TemplateRef<any> | undefined {
+        return this.templates()
+            .filter((item) => item.getType() === type)
+            .at(-1)?.template;
     }
 
     onChangeSelection(e: ListboxChangeEvent, listType: number) {
@@ -1204,7 +1155,7 @@ export class PickList extends BaseComponent {
     }
 
     onSourceItemDblClick() {
-        if (this.disabled) {
+        if (this.disabled()) {
             return;
         }
 
@@ -1213,7 +1164,7 @@ export class PickList extends BaseComponent {
     }
 
     onTargetItemDblClick() {
-        if (this.disabled) {
+        if (this.disabled()) {
             return;
         }
 
@@ -1228,37 +1179,37 @@ export class PickList extends BaseComponent {
     }
 
     filterSource(value: any = '') {
-        this.filterValueSource = value.trim().toLocaleLowerCase(this.filterLocale);
+        this.filterValueSource.set(value.trim().toLocaleLowerCase(this.filterLocale()));
         this.filter(<any[]>this.source(), this.SOURCE_LIST);
-        this.onSourceFilter.emit({ query: this.filterValueSource, value: this.visibleOptionsSource });
+        this.onSourceFilter.emit({ query: this.filterValueSource(), value: this.visibleOptionsSource() });
     }
 
     filterTarget(value: any = '') {
-        this.filterValueTarget = value.trim().toLocaleLowerCase(this.filterLocale);
+        this.filterValueTarget.set(value.trim().toLocaleLowerCase(this.filterLocale()));
         this.filter(<any[]>this.target(), this.TARGET_LIST);
-        this.onTargetFilter.emit({ query: this.filterValueTarget, value: this.visibleOptionsTarget });
+        this.onTargetFilter.emit({ query: this.filterValueTarget(), value: this.visibleOptionsTarget() });
     }
 
     filter(data: any[], listType: number) {
-        let searchFields = (<string>this.filterBy).split(',');
+        let searchFields = (<string>this.filterBy()).split(',');
 
         if (listType === this.SOURCE_LIST) {
-            this.visibleOptionsSource = this.filterService.filter(data, searchFields, this.filterValueSource, this.filterMatchMode, this.filterLocale);
-            this.onSourceFilter.emit({ query: this.filterValueSource, value: this.visibleOptionsSource });
+            this.visibleOptionsSource.set(this.filterService.filter(data, searchFields, this.filterValueSource(), this.filterMatchMode(), this.filterLocale()));
+            this.onSourceFilter.emit({ query: this.filterValueSource(), value: this.visibleOptionsSource() });
         } else if (listType === this.TARGET_LIST) {
-            this.visibleOptionsTarget = this.filterService.filter(data, searchFields, this.filterValueTarget, this.filterMatchMode, this.filterLocale);
-            this.onTargetFilter.emit({ query: this.filterValueTarget, value: this.visibleOptionsTarget });
+            this.visibleOptionsTarget.set(this.filterService.filter(data, searchFields, this.filterValueTarget(), this.filterMatchMode(), this.filterLocale()));
+            this.onTargetFilter.emit({ query: this.filterValueTarget(), value: this.visibleOptionsTarget() });
         }
     }
 
     isItemVisible(item: any, listType: number): boolean | undefined {
-        if (listType == this.SOURCE_LIST) return this.isVisibleInList(<any[]>this.visibleOptionsSource, item, <string>this.filterValueSource);
-        else return this.isVisibleInList(<any[]>this.visibleOptionsTarget, item, <string>this.filterValueTarget);
+        if (listType == this.SOURCE_LIST) return this.isVisibleInList(<any[]>this.visibleOptionsSource(), item, <string>this.filterValueSource());
+        else return this.isVisibleInList(<any[]>this.visibleOptionsTarget(), item, <string>this.filterValueTarget());
     }
 
     isEmpty(listType: number) {
-        if (listType == this.SOURCE_LIST) return this.filterValueSource ? !this.visibleOptionsSource || this.visibleOptionsSource.length === 0 : !this.source() || this.source().length === 0;
-        else return this.filterValueTarget ? !this.visibleOptionsTarget || this.visibleOptionsTarget.length === 0 : !this.target() || this.target().length === 0;
+        if (listType == this.SOURCE_LIST) return this.filterValueSource() ? !this.visibleOptionsSource()?.length : !this.source() || this.source().length === 0;
+        else return this.filterValueTarget() ? !this.visibleOptionsTarget()?.length : !this.target() || this.target().length === 0;
     }
 
     isVisibleInList(data: any[], item: any, filterValue: string): boolean | undefined {
@@ -1274,11 +1225,11 @@ export class PickList extends BaseComponent {
     }
 
     onItemTouchEnd() {
-        if (this.disabled) {
+        if (this.disabled()) {
             return;
         }
 
-        this.itemTouched = true;
+        this.itemTouched.set(true);
     }
 
     private sortByIndexInList(items: any[], list: any) {
@@ -1307,10 +1258,10 @@ export class PickList extends BaseComponent {
                 }
             }
 
-            if (this.dragdrop && ((this.filterValueSource && listType === this.SOURCE_LIST) || (this.filterValueTarget && listType === this.TARGET_LIST))) this.filter(list, listType);
+            if (this.dragdrop() && ((this.filterValueSource() && listType === this.SOURCE_LIST) || (this.filterValueTarget() && listType === this.TARGET_LIST))) this.filter(list, listType);
 
-            this.movedUp = true;
-            this.reorderedListElement = listElement;
+            this.movedUp.set(true);
+            this.reorderedListElement.set(listElement);
             callback.emit({ items: selectedItems });
             this.triggerChangeDetection();
         }
@@ -1331,7 +1282,7 @@ export class PickList extends BaseComponent {
                 }
             }
 
-            if (this.dragdrop && ((this.filterValueSource && listType === this.SOURCE_LIST) || (this.filterValueTarget && listType === this.TARGET_LIST))) this.filter(list, listType);
+            if (this.dragdrop() && ((this.filterValueSource() && listType === this.SOURCE_LIST) || (this.filterValueTarget() && listType === this.TARGET_LIST))) this.filter(list, listType);
 
             listElement.scrollTop = 0;
             callback.emit({ items: selectedItems });
@@ -1356,10 +1307,10 @@ export class PickList extends BaseComponent {
                 }
             }
 
-            if (this.dragdrop && ((this.filterValueSource && listType === this.SOURCE_LIST) || (this.filterValueTarget && listType === this.TARGET_LIST))) this.filter(list, listType);
+            if (this.dragdrop() && ((this.filterValueSource() && listType === this.SOURCE_LIST) || (this.filterValueTarget() && listType === this.TARGET_LIST))) this.filter(list, listType);
 
-            this.movedDown = true;
-            this.reorderedListElement = listElement;
+            this.movedDown.set(true);
+            this.reorderedListElement.set(listElement);
             callback.emit({ items: selectedItems });
             this.triggerChangeDetection();
         }
@@ -1380,7 +1331,7 @@ export class PickList extends BaseComponent {
                 }
             }
 
-            if (this.dragdrop && ((this.filterValueSource && listType === this.SOURCE_LIST) || (this.filterValueTarget && listType === this.TARGET_LIST))) this.filter(list, listType);
+            if (this.dragdrop() && ((this.filterValueSource() && listType === this.SOURCE_LIST) || (this.filterValueTarget() && listType === this.TARGET_LIST))) this.filter(list, listType);
 
             listElement.scrollTop = listElement.scrollHeight;
             callback.emit({ items: selectedItems });
@@ -1389,15 +1340,15 @@ export class PickList extends BaseComponent {
     }
 
     moveRight() {
-        if (this.selectedItemsSource && this.selectedItemsSource.length) {
-            let itemsToMove = [...this.selectedItemsSource];
+        if (this.selectedItemsSource() && this.selectedItemsSource().length) {
+            let itemsToMove = [...this.selectedItemsSource()];
             for (let i = 0; i < itemsToMove.length; i++) {
                 let selectedItem = itemsToMove[i];
                 if (findIndexInList(selectedItem, this.target() || []) == -1) {
                     this.target()?.push(this.source()?.splice(findIndexInList(selectedItem, this.source()), 1)[0]);
 
-                    if (this.visibleOptionsSource?.includes(selectedItem)) {
-                        this.visibleOptionsSource.splice(findIndexInList(selectedItem, this.visibleOptionsSource), 1);
+                    if (this.visibleOptionsSource()?.includes(selectedItem)) {
+                        this.visibleOptionsSource()!.splice(findIndexInList(selectedItem, this.visibleOptionsSource()!), 1);
                     }
                 }
             }
@@ -1406,14 +1357,14 @@ export class PickList extends BaseComponent {
                 items: itemsToMove
             });
 
-            if (this.keepSelection) {
-                this.selectedItemsTarget = [...this.selectedItemsTarget, ...itemsToMove];
+            if (this.keepSelection()) {
+                this.selectedItemsTarget.set([...this.selectedItemsTarget(), ...itemsToMove]);
             }
 
             itemsToMove = [];
-            this.selectedItemsSource = [];
+            this.selectedItemsSource.set([]);
 
-            if (this.filterValueTarget) {
+            if (this.filterValueTarget()) {
                 this.filter(<any[]>this.target(), this.TARGET_LIST);
             }
             this.triggerChangeDetection();
@@ -1436,43 +1387,43 @@ export class PickList extends BaseComponent {
             this.onMoveAllToTarget.emit({
                 items: movedItems
             });
-            if (this.keepSelection) {
-                this.selectedItemsTarget = [...this.selectedItemsTarget, ...this.selectedItemsSource];
+            if (this.keepSelection()) {
+                this.selectedItemsTarget.set([...this.selectedItemsTarget(), ...this.selectedItemsSource()]);
             }
-            this.selectedItemsSource = [];
+            this.selectedItemsSource.set([]);
 
-            if (this.filterValueTarget) {
+            if (this.filterValueTarget()) {
                 this.filter(<any[]>this.target(), this.TARGET_LIST);
             }
 
-            this.visibleOptionsSource = [];
+            this.visibleOptionsSource.set([]);
             this.triggerChangeDetection();
         }
     }
 
     moveLeft() {
-        if (this.selectedItemsTarget && this.selectedItemsTarget.length) {
-            let itemsToMove = [...this.selectedItemsTarget];
+        if (this.selectedItemsTarget() && this.selectedItemsTarget().length) {
+            let itemsToMove = [...this.selectedItemsTarget()];
             for (let i = 0; i < itemsToMove.length; i++) {
                 let selectedItem = itemsToMove[i];
                 if (findIndexInList(selectedItem, this.source() || []) == -1) {
                     this.source()?.push(this.target()?.splice(findIndexInList(selectedItem, this.target()), 1)[0]);
 
-                    if (this.visibleOptionsTarget?.includes(selectedItem)) {
-                        this.visibleOptionsTarget.splice(findIndexInList(selectedItem, this.visibleOptionsTarget), 1)[0];
+                    if (this.visibleOptionsTarget()?.includes(selectedItem)) {
+                        this.visibleOptionsTarget()!.splice(findIndexInList(selectedItem, this.visibleOptionsTarget()!), 1)[0];
                     }
                 }
             }
             this.onMoveToSource.emit({
                 items: itemsToMove
             });
-            if (this.keepSelection) {
-                this.selectedItemsSource = [...this.selectedItemsSource, itemsToMove];
+            if (this.keepSelection()) {
+                this.selectedItemsSource.set([...this.selectedItemsSource(), itemsToMove]);
             }
             itemsToMove = [];
-            this.selectedItemsTarget = [];
+            this.selectedItemsTarget.set([]);
 
-            if (this.filterValueSource) {
+            if (this.filterValueSource()) {
                 this.filter(<any[]>this.source(), this.SOURCE_LIST);
             }
             this.triggerChangeDetection();
@@ -1494,16 +1445,16 @@ export class PickList extends BaseComponent {
             this.onMoveAllToSource.emit({
                 items: movedItems
             });
-            if (this.keepSelection) {
-                this.selectedItemsSource = [...this.selectedItemsSource, ...this.selectedItemsTarget];
+            if (this.keepSelection()) {
+                this.selectedItemsSource.set([...this.selectedItemsSource(), ...this.selectedItemsTarget()]);
             }
-            this.selectedItemsTarget = [];
+            this.selectedItemsTarget.set([]);
 
-            if (this.filterValueSource) {
+            if (this.filterValueSource()) {
                 this.filter(<any[]>this.source(), this.SOURCE_LIST);
             }
 
-            this.visibleOptionsTarget = [];
+            this.visibleOptionsTarget.set([]);
             this.triggerChangeDetection();
         }
     }
@@ -1527,9 +1478,9 @@ export class PickList extends BaseComponent {
                 let itemsToMove: any[] = [];
 
                 // Check if dragged item is in selected items
-                if (this.selectedItemsTarget && this.selectedItemsTarget.length > 0 && findIndexInList(event.item.data, this.selectedItemsTarget) !== -1) {
+                if (this.selectedItemsTarget() && this.selectedItemsTarget().length > 0 && findIndexInList(event.item.data, this.selectedItemsTarget()) !== -1) {
                     // Move all selected items
-                    itemsToMove = [...this.selectedItemsTarget];
+                    itemsToMove = [...this.selectedItemsTarget()];
                 } else {
                     // Move only the dragged item
                     itemsToMove = [event.item.data];
@@ -1552,18 +1503,18 @@ export class PickList extends BaseComponent {
                 }
 
                 // Clear target selection
-                this.selectedItemsTarget = [];
+                this.selectedItemsTarget.set([]);
 
-                if (this.keepSelection) {
-                    this.selectedItemsSource = [...this.selectedItemsSource, ...itemsToMove];
+                if (this.keepSelection()) {
+                    this.selectedItemsSource.set([...this.selectedItemsSource(), ...itemsToMove]);
                 }
 
-                if (this.visibleOptionsTarget) {
+                if (this.visibleOptionsTarget()) {
                     // Update visible options
                     for (let item of itemsToMove) {
-                        const visibleIndex = findIndexInList(item, this.visibleOptionsTarget);
+                        const visibleIndex = findIndexInList(item, this.visibleOptionsTarget()!);
                         if (visibleIndex !== -1) {
-                            this.visibleOptionsTarget.splice(visibleIndex, 1);
+                            this.visibleOptionsTarget()!.splice(visibleIndex, 1);
                         }
                     }
                 }
@@ -1576,7 +1527,7 @@ export class PickList extends BaseComponent {
                 this.onSourceReorder.emit({ items: [event.item.data] });
             }
 
-            if (this.filterValueSource) {
+            if (this.filterValueSource()) {
                 this.filter(<any[]>this.source(), this.SOURCE_LIST);
             }
         } else {
@@ -1585,9 +1536,9 @@ export class PickList extends BaseComponent {
                 let itemsToMove: any[] = [];
 
                 // Check if dragged item is in selected items
-                if (this.selectedItemsSource && this.selectedItemsSource.length > 0 && findIndexInList(event.item.data, this.selectedItemsSource) !== -1) {
+                if (this.selectedItemsSource() && this.selectedItemsSource().length > 0 && findIndexInList(event.item.data, this.selectedItemsSource()) !== -1) {
                     // Move all selected items
-                    itemsToMove = [...this.selectedItemsSource];
+                    itemsToMove = [...this.selectedItemsSource()];
                 } else {
                     // Move only the dragged item
                     itemsToMove = [event.item.data];
@@ -1610,18 +1561,18 @@ export class PickList extends BaseComponent {
                 }
 
                 // Clear source selection
-                this.selectedItemsSource = [];
+                this.selectedItemsSource.set([]);
 
-                if (this.keepSelection) {
-                    this.selectedItemsTarget = [...this.selectedItemsTarget, ...itemsToMove];
+                if (this.keepSelection()) {
+                    this.selectedItemsTarget.set([...this.selectedItemsTarget(), ...itemsToMove]);
                 }
 
-                if (this.visibleOptionsSource) {
+                if (this.visibleOptionsSource()) {
                     // Update visible options
                     for (let item of itemsToMove) {
-                        const visibleIndex = findIndexInList(item, this.visibleOptionsSource);
+                        const visibleIndex = findIndexInList(item, this.visibleOptionsSource()!);
                         if (visibleIndex !== -1) {
-                            this.visibleOptionsSource.splice(visibleIndex, 1);
+                            this.visibleOptionsSource()!.splice(visibleIndex, 1);
                         }
                     }
                 }
@@ -1634,7 +1585,7 @@ export class PickList extends BaseComponent {
                 this.onTargetReorder.emit({ items: [event.item.data] });
             }
 
-            if (this.filterValueTarget) {
+            if (this.filterValueTarget()) {
                 this.filter(<any[]>this.target(), this.TARGET_LIST);
             }
         }
@@ -1672,17 +1623,17 @@ export class PickList extends BaseComponent {
 
     getVisibleList(listType: number) {
         if (listType === this.SOURCE_LIST) {
-            return this.visibleOptionsSource && this.visibleOptionsSource.length > 0 ? this.visibleOptionsSource : this.source() && this.source().length > 0 ? this.source() : null;
+            return this.visibleOptionsSource()?.length ? this.visibleOptionsSource() : this.source() && this.source().length > 0 ? this.source() : null;
         }
 
-        return this.visibleOptionsTarget && this.visibleOptionsTarget.length > 0 ? this.visibleOptionsTarget : this.target() && this.target().length > 0 ? this.target() : null;
+        return this.visibleOptionsTarget()?.length ? this.visibleOptionsTarget() : this.target() && this.target().length > 0 ? this.target() : null;
     }
 
     setSelectionList(listType: number, selectedItems: any[]) {
         if (listType === this.SOURCE_LIST) {
-            this.selectedItemsSource = selectedItems;
+            this.selectedItemsSource.set(selectedItems);
         } else {
-            this.selectedItemsTarget = selectedItems;
+            this.selectedItemsTarget.set(selectedItems);
         }
     }
 
@@ -1690,11 +1641,11 @@ export class PickList extends BaseComponent {
         let previousIndex, currentIndex;
 
         if (droppedList === this.SOURCE_LIST) {
-            previousIndex = isTransfer ? (this.filterValueTarget ? findIndexInList(data, this.target() || []) : fromIndex) : this.filterValueSource ? findIndexInList(data, this.source() || []) : fromIndex;
-            currentIndex = this.filterValueSource ? this.findFilteredCurrentIndex(this.visibleOptionsSource || [], toIndex, this.source() || []) : toIndex;
+            previousIndex = isTransfer ? (this.filterValueTarget() ? findIndexInList(data, this.target() || []) : fromIndex) : this.filterValueSource() ? findIndexInList(data, this.source() || []) : fromIndex;
+            currentIndex = this.filterValueSource() ? this.findFilteredCurrentIndex(this.visibleOptionsSource() || [], toIndex, this.source() || []) : toIndex;
         } else {
-            previousIndex = isTransfer ? (this.filterValueSource ? findIndexInList(data, this.source() || []) : fromIndex) : this.filterValueTarget ? findIndexInList(data, this.target() || []) : fromIndex;
-            currentIndex = this.filterValueTarget ? this.findFilteredCurrentIndex(this.visibleOptionsTarget || [], toIndex, this.target() || []) : toIndex;
+            previousIndex = isTransfer ? (this.filterValueSource() ? findIndexInList(data, this.source() || []) : fromIndex) : this.filterValueTarget() ? findIndexInList(data, this.target() || []) : fromIndex;
+            currentIndex = this.filterValueTarget() ? this.findFilteredCurrentIndex(this.visibleOptionsTarget() || [], toIndex, this.target() || []) : toIndex;
         }
 
         return { previousIndex, currentIndex };
@@ -1711,14 +1662,14 @@ export class PickList extends BaseComponent {
     }
 
     resetSourceFilter() {
-        this.visibleOptionsSource = null;
-        this.filterValueSource = null;
+        this.visibleOptionsSource.set(null);
+        this.filterValueSource.set(null);
         this.listViewSourceChild().resetFilter();
     }
 
     resetTargetFilter() {
-        this.visibleOptionsTarget = null;
-        this.filterValueTarget = null;
+        this.visibleOptionsTarget.set(null);
+        this.filterValueTarget.set(null);
         this.listViewTargetChild().resetFilter();
     }
 
@@ -1729,8 +1680,8 @@ export class PickList extends BaseComponent {
 
     initMedia() {
         if (isPlatformBrowser(this.platformId)) {
-            this.media = this.document.defaultView?.matchMedia(`(max-width: ${this.breakpoint})`) || null;
-            this.viewChanged = this.media?.matches || false;
+            this.media.set(this.document.defaultView?.matchMedia(`(max-width: ${this.breakpoint()})`) || null);
+            this.viewChanged.set(this.media()?.matches || false);
             this.bindMediaChangeListener();
         }
     }
@@ -1740,33 +1691,35 @@ export class PickList extends BaseComponent {
     }
 
     bindMediaChangeListener() {
-        if (this.media && !this.mediaChangeListener) {
-            this.mediaChangeListener = this.renderer.listen(this.media, 'change', (event) => {
-                this.viewChanged = event.matches;
+        if (this.media() && !this.mediaChangeListener()) {
+            this.mediaChangeListener.set(
+                this.renderer.listen(this.media(), 'change', (event) => {
+                    this.viewChanged.set(event.matches);
 
-                this.cd.markForCheck();
-            });
+                    this.cd.markForCheck();
+                })
+            );
         }
     }
 
     unbindMediaChangeListener() {
-        if (this.mediaChangeListener) {
-            this.mediaChangeListener();
-            this.mediaChangeListener = null;
+        if (this.mediaChangeListener()) {
+            this.mediaChangeListener()?.();
+            this.mediaChangeListener.set(null);
         }
     }
 
     createStyle() {
         if (isPlatformBrowser(this.platformId)) {
-            if (!this.styleElement) {
+            if (!this.styleElement()) {
                 this.renderer.setAttribute(this.el.nativeElement.children[0], this.id, '');
-                this.styleElement = this.renderer.createElement('style');
-                this.renderer.setAttribute(this.styleElement, 'type', 'text/css');
-                setAttribute(this.styleElement, 'nonce', this.config?.csp()?.nonce);
-                this.renderer.appendChild(this.document.head, this.styleElement);
+                this.styleElement.set(this.renderer.createElement('style'));
+                this.renderer.setAttribute(this.styleElement(), 'type', 'text/css');
+                setAttribute(this.styleElement(), 'nonce', this.config?.csp()?.nonce);
+                this.renderer.appendChild(this.document.head, this.styleElement());
 
                 let innerHTML = `
-                @media screen and (max-width: ${this.breakpoint}) {
+                @media screen and (max-width: ${this.breakpoint()}) {
                     .p-picklist[${this.id}] {
                         flex-direction: column;
                     }
@@ -1776,44 +1729,44 @@ export class PickList extends BaseComponent {
                     }
                 }`;
 
-                this.renderer.setProperty(this.styleElement, 'innerHTML', innerHTML);
-                setAttribute(this.styleElement, 'nonce', this.config?.csp()?.nonce);
+                this.renderer.setProperty(this.styleElement(), 'innerHTML', innerHTML);
+                setAttribute(this.styleElement(), 'nonce', this.config?.csp()?.nonce);
             }
         }
     }
 
     sourceMoveDisabled() {
-        if (this.disabled || !this.selectedItemsSource.length) {
+        if (this.disabled() || !this.selectedItemsSource().length) {
             return true;
         }
     }
 
     targetMoveDisabled() {
-        if (this.disabled || !this.selectedItemsTarget.length) {
+        if (this.disabled() || !this.selectedItemsTarget().length) {
             return true;
         }
     }
 
     moveRightDisabled() {
-        return this.disabled || isEmpty(this.selectedItemsSource);
+        return this.disabled() || isEmpty(this.selectedItemsSource());
     }
 
     moveLeftDisabled() {
-        return this.disabled || isEmpty(this.selectedItemsTarget);
+        return this.disabled() || isEmpty(this.selectedItemsTarget());
     }
 
     moveAllRightDisabled() {
-        return this.disabled || isEmpty(this.source());
+        return this.disabled() || isEmpty(this.source());
     }
 
     moveAllLeftDisabled() {
-        return this.disabled || isEmpty(this.target());
+        return this.disabled() || isEmpty(this.target());
     }
 
     destroyStyle() {
-        if (this.styleElement) {
-            this.renderer.removeChild(this.document.head, this.styleElement);
-            this.styleElement = null;
+        if (this.styleElement()) {
+            this.renderer.removeChild(this.document.head, this.styleElement());
+            this.styleElement.set(null);
             ``;
         }
     }

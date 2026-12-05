@@ -1,6 +1,6 @@
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -40,6 +40,7 @@ import { Listbox } from '@openng/optimus-ui/listbox';
             [sourceStyle]="sourceStyle"
             [targetStyle]="targetStyle"
             [dataKey]="dataKey"
+            [keepSelection]="keepSelection"
             (onMoveToTarget)="onMoveToTarget($event)"
             (onMoveToSource)="onMoveToSource($event)"
             (onMoveAllToTarget)="onMoveAllToTarget($event)"
@@ -62,6 +63,7 @@ import { Listbox } from '@openng/optimus-ui/listbox';
     `
 })
 class TestPickListComponent {
+    keepSelection: boolean = false;
     source: any[] = [
         { id: 1, name: 'Item 1', category: 'A' },
         { id: 2, name: 'Item 2', category: 'B' },
@@ -175,7 +177,7 @@ describe('PickList', () => {
         it('should have CDK drag drop enabled when dragdrop is true', () => {
             // Check that dragdrop is enabled on component
             expect(component.dragdrop).toBe(true);
-            expect(picklistComponent.dragdrop).toBe(true);
+            expect(picklistComponent.dragdrop()).toBe(true);
         });
 
         it('should have cdkDrag directive on items when dragdrop is enabled', () => {
@@ -466,7 +468,7 @@ describe('PickList', () => {
             fixture.detectChanges();
 
             expect(component.dragdrop).toBe(false);
-            expect(picklistComponent.dragdrop).toBe(false);
+            expect(picklistComponent.dragdrop()).toBe(false);
         });
 
         it('should handle multiple items drag drop simulation', async () => {
@@ -562,7 +564,7 @@ describe('PickList', () => {
             fixture.detectChanges();
 
             expect(component.disabled).toBe(true);
-            expect(picklistComponent.disabled).toBe(true);
+            expect(picklistComponent.disabled()).toBe(true);
         });
     });
 
@@ -605,7 +607,7 @@ describe('PickList', () => {
             component.dataKey = 'id';
             fixture.detectChanges();
 
-            expect(picklistComponent.dataKey).toBe('id');
+            expect(picklistComponent.dataKey()).toBe('id');
         });
 
         it('should pass dataKey to both listbox components', () => {
@@ -616,8 +618,8 @@ describe('PickList', () => {
             expect(listboxes.length).toBe(2);
 
             // Check that both listboxes use the dataKey as optionLabel
-            expect(listboxes[0].componentInstance.optionLabel).toBe('id');
-            expect(listboxes[1].componentInstance.optionLabel).toBe('id');
+            expect(listboxes[0].componentInstance.optionLabel()).toBe('id');
+            expect(listboxes[1].componentInstance.optionLabel()).toBe('id');
         });
     });
 
@@ -626,14 +628,14 @@ describe('PickList', () => {
             component.dataKey = 'id';
             fixture.detectChanges();
 
-            expect(picklistComponent.dataKey).toBe('id');
+            expect(picklistComponent.dataKey()).toBe('id');
 
             const listboxes = fixture.debugElement.queryAll(By.css('p-listbox'));
             expect(listboxes.length).toBe(2);
 
             // When dataKey is provided, it's used as optionLabel in listboxes
-            expect(listboxes[0].componentInstance.optionLabel).toBe('id');
-            expect(listboxes[1].componentInstance.optionLabel).toBe('id');
+            expect(listboxes[0].componentInstance.optionLabel()).toBe('id');
+            expect(listboxes[1].componentInstance.optionLabel()).toBe('id');
         });
 
         it('should use default name field when dataKey is not provided', () => {
@@ -644,8 +646,8 @@ describe('PickList', () => {
             expect(listboxes.length).toBe(2);
 
             // Should fallback to 'name'
-            expect(listboxes[0].componentInstance.optionLabel).toBe('name');
-            expect(listboxes[1].componentInstance.optionLabel).toBe('name');
+            expect(listboxes[0].componentInstance.optionLabel()).toBe('name');
+            expect(listboxes[1].componentInstance.optionLabel()).toBe('name');
         });
     });
 
@@ -656,7 +658,7 @@ describe('PickList', () => {
 
             // Select first item in source
             const itemToMove = picklistComponent.source()[0];
-            picklistComponent.selectedItemsSource = [itemToMove];
+            picklistComponent.selectedItemsSource.set([itemToMove]);
 
             // Move item using arrow button (moveRight)
             picklistComponent.moveRight();
@@ -707,7 +709,7 @@ describe('PickList', () => {
 
             // Select first item in target
             const itemToMove = picklistComponent.target()[0];
-            picklistComponent.selectedItemsTarget = [itemToMove];
+            picklistComponent.selectedItemsTarget.set([itemToMove]);
 
             // Move item using arrow button (moveLeft)
             picklistComponent.moveLeft();
@@ -847,7 +849,7 @@ describe('PickList', () => {
         it('should transfer all selected items when dragging one of them (source to target)', async () => {
             // Select multiple items in source
             const selectedItems = [picklistComponent.source()[0], picklistComponent.source()[1], picklistComponent.source()[2]];
-            picklistComponent.selectedItemsSource = selectedItems;
+            picklistComponent.selectedItemsSource.set(selectedItems);
 
             const draggedItem = selectedItems[1]; // Drag the second selected item
 
@@ -885,13 +887,13 @@ describe('PickList', () => {
             expect(picklistComponent.target()?.length).toBe(5); // 2 + 3 = 5
 
             // Selection should be cleared in source
-            expect(picklistComponent.selectedItemsSource.length).toBe(0);
+            expect(picklistComponent.selectedItemsSource().length).toBe(0);
         });
 
         it('should transfer all selected items when dragging one of them (target to source)', async () => {
             // First move some items to target to have more items
             const itemsToMoveFirst = [picklistComponent.source()[0], picklistComponent.source()[1]];
-            picklistComponent.selectedItemsSource = itemsToMoveFirst;
+            picklistComponent.selectedItemsSource.set(itemsToMoveFirst);
             picklistComponent.moveRight();
             await new Promise((resolve) => setTimeout(resolve, 100));
             await fixture.whenStable();
@@ -899,7 +901,7 @@ describe('PickList', () => {
 
             // Now select multiple items in target
             const selectedItems = [picklistComponent.target()[0], picklistComponent.target()[1], picklistComponent.target()[2]];
-            picklistComponent.selectedItemsTarget = selectedItems;
+            picklistComponent.selectedItemsTarget.set(selectedItems);
 
             const draggedItem = selectedItems[1]; // Drag the second selected item
 
@@ -937,13 +939,13 @@ describe('PickList', () => {
             expect(picklistComponent.source()?.length).toBe(5); // 2 + 3 = 5
 
             // Selection should be cleared in target
-            expect(picklistComponent.selectedItemsTarget.length).toBe(0);
+            expect(picklistComponent.selectedItemsTarget().length).toBe(0);
         });
 
         it('should only move dragged item if it is not part of selection', async () => {
             // Select some items in source
             const selectedItems = [picklistComponent.source()[0], picklistComponent.source()[1]];
-            picklistComponent.selectedItemsSource = selectedItems;
+            picklistComponent.selectedItemsSource.set(selectedItems);
 
             const unselectedItem = picklistComponent.source()[3]; // Not in selection
 
@@ -992,7 +994,7 @@ describe('PickList', () => {
                 picklistComponent.source()[2], // Item 3
                 picklistComponent.source()[1] // Item 2
             ];
-            picklistComponent.selectedItemsSource = selectedItems;
+            picklistComponent.selectedItemsSource.set(selectedItems);
 
             const draggedItem = selectedItems[0];
 
@@ -1028,7 +1030,7 @@ describe('PickList', () => {
 
         it('should handle empty selection when dragging', async () => {
             // Clear any selection
-            picklistComponent.selectedItemsSource = [];
+            picklistComponent.selectedItemsSource.set([]);
 
             const itemToDrag = picklistComponent.source()[0];
 
@@ -1065,11 +1067,13 @@ describe('PickList', () => {
 
         it('should work with keepSelection option when dragging multiple items', async () => {
             // Enable keepSelection
-            picklistComponent.keepSelection = true;
+            component.keepSelection = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
             // Select multiple items
             const selectedItems = [picklistComponent.source()[0], picklistComponent.source()[1]];
-            picklistComponent.selectedItemsSource = selectedItems;
+            picklistComponent.selectedItemsSource.set(selectedItems);
 
             const draggedItem = selectedItems[0];
 
@@ -1103,9 +1107,9 @@ describe('PickList', () => {
             });
 
             // With keepSelection, items should be selected in target
-            expect(picklistComponent.selectedItemsTarget.length).toBe(2);
+            expect(picklistComponent.selectedItemsTarget().length).toBe(2);
             selectedItems.forEach((item) => {
-                expect(picklistComponent.selectedItemsTarget).toContain(item);
+                expect(picklistComponent.selectedItemsTarget()).toContain(item);
             });
         });
     });
@@ -1277,7 +1281,6 @@ describe('PickList', () => {
         describe('Case 4: Inline test', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [PickList],
                 template: `<p-picklist [source]="source" [target]="target" [pt]="{ host: 'INLINE_HOST_CLASS' }" />`
             })
@@ -1299,7 +1302,6 @@ describe('PickList', () => {
 
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [PickList],
                 template: `<p-picklist [source]="source" [target]="target" [pt]="{ host: { class: 'INLINE_OBJECT_CLASS' } }" />`
             })
@@ -1323,7 +1325,6 @@ describe('PickList', () => {
         describe('Case 5: Test from OptimusConfig', () => {
             @Component({
                 changeDetection: ChangeDetectionStrategy.Eager,
-                standalone: true,
                 imports: [PickList],
                 template: `
                     <p-picklist [source]="source1" [target]="target1" />
@@ -1443,7 +1444,7 @@ describe('PickList', () => {
 
         describe('Case 7: Test with different configurations', () => {
             it('should apply PT when showSourceControls is true', () => {
-                ptPicklist.showSourceControls = true;
+                ptFixture.componentRef.setInput('showSourceControls', true);
                 ptFixture.componentRef.setInput('pt', { sourceControls: 'SOURCE_VISIBLE_CLASS' });
                 ptFixture.detectChanges();
 
@@ -1454,7 +1455,7 @@ describe('PickList', () => {
             });
 
             it('should apply PT when showTargetControls is true', () => {
-                ptPicklist.showTargetControls = true;
+                ptFixture.componentRef.setInput('showTargetControls', true);
                 ptFixture.componentRef.setInput('pt', { targetControls: 'TARGET_VISIBLE_CLASS' });
                 ptFixture.detectChanges();
 
@@ -1467,7 +1468,7 @@ describe('PickList', () => {
 
         describe('Case 8: Multiple button PT variations', () => {
             it('should apply PT to all source control buttons', async () => {
-                ptPicklist.showSourceControls = true;
+                ptFixture.componentRef.setInput('showSourceControls', true);
                 ptFixture.componentRef.setInput('pt', {
                     pcSourceMoveUpButton: { root: { class: 'MOVE_UP_CLASS' } },
                     pcSourceMoveTopButton: { root: { class: 'MOVE_TOP_CLASS' } },
@@ -1498,7 +1499,7 @@ describe('PickList', () => {
             });
 
             it('should apply PT to target control buttons', async () => {
-                ptPicklist.showTargetControls = true;
+                ptFixture.componentRef.setInput('showTargetControls', true);
                 ptFixture.componentRef.setInput('pt', {
                     pcTargetMoveUpButton: { root: { class: 'TARGET_UP_CLASS' } },
                     pcTargetMoveTopButton: { root: { class: 'TARGET_TOP_CLASS' } },
@@ -1516,12 +1517,12 @@ describe('PickList', () => {
 
         describe('Case 9: Instance-based PT tests with callbacks', () => {
             it('should access instance.disabled property in PT callback', async () => {
-                ptPicklist.disabled = true;
+                ptFixture.componentRef.setInput('disabled', true);
                 ptFixture.componentRef.setInput('pt', {
                     sourceControls: ({ instance }) => {
                         return {
                             class: {
-                                DISABLED_STATE: instance?.disabled
+                                DISABLED_STATE: instance?.disabled()
                             }
                         };
                     }
@@ -1537,12 +1538,12 @@ describe('PickList', () => {
             });
 
             it('should access instance.showSourceControls property in PT callback', async () => {
-                ptPicklist.showSourceControls = true;
+                ptFixture.componentRef.setInput('showSourceControls', true);
                 ptFixture.componentRef.setInput('pt', {
                     host: ({ instance }) => {
                         return {
                             class: {
-                                SOURCE_CONTROLS_VISIBLE: instance?.showSourceControls
+                                SOURCE_CONTROLS_VISIBLE: instance?.showSourceControls()
                             }
                         };
                     }
@@ -1557,12 +1558,12 @@ describe('PickList', () => {
             });
 
             it('should access instance.showTargetControls property in PT callback', async () => {
-                ptPicklist.showTargetControls = true;
+                ptFixture.componentRef.setInput('showTargetControls', true);
                 ptFixture.componentRef.setInput('pt', {
                     host: ({ instance }) => {
                         return {
                             class: {
-                                TARGET_CONTROLS_VISIBLE: instance?.showTargetControls
+                                TARGET_CONTROLS_VISIBLE: instance?.showTargetControls()
                             }
                         };
                     }
@@ -1616,12 +1617,12 @@ describe('PickList', () => {
             });
 
             it('should apply conditional styling based on instance.disabled in transferControls', async () => {
-                ptPicklist.disabled = false;
+                ptFixture.componentRef.setInput('disabled', false);
                 ptFixture.componentRef.setInput('pt', {
                     transferControls: ({ instance }) => {
                         return {
                             style: {
-                                'background-color': instance?.disabled ? 'gray' : 'blue'
+                                'background-color': instance?.disabled() ? 'gray' : 'blue'
                             }
                         };
                     }
@@ -1637,12 +1638,12 @@ describe('PickList', () => {
             });
 
             it('should access instance.viewChanged property in PT callback', async () => {
-                ptPicklist.viewChanged = false;
+                ptPicklist.viewChanged.set(false);
                 ptFixture.componentRef.setInput('pt', {
                     transferControls: ({ instance }) => {
                         return {
                             class: {
-                                VIEW_CHANGED: instance?.viewChanged
+                                VIEW_CHANGED: instance?.viewChanged()
                             }
                         };
                     }
@@ -1657,34 +1658,14 @@ describe('PickList', () => {
                 }
             });
 
-            it('should access instance.$pcPickList in nested picklist PT callback', async () => {
-                ptFixture.componentRef.setInput('pt', {
-                    host: ({ instance }) => {
-                        return {
-                            class: 'NESTED_TEST',
-                            'data-has-parent': instance?.$pcPickList ? 'true' : 'false'
-                        };
-                    }
-                });
-                ptFixture.detectChanges();
-                await new Promise((resolve) => setTimeout(resolve, 100));
-                await ptFixture.whenStable();
-
-                // In standalone picklist, $pcPickList should be undefined
-                expect(ptPicklist.$pcPickList).toBeUndefined();
-                // host is the component's root element
-                const hostEl = ptFixture.debugElement.nativeElement;
-                expect(hostEl.getAttribute('data-has-parent')).toBe('false');
-            });
-
             it('should use instance properties for complex conditional PT', async () => {
-                ptPicklist.disabled = false;
-                ptPicklist.showSourceControls = true;
+                ptFixture.componentRef.setInput('disabled', false);
+                ptFixture.componentRef.setInput('showSourceControls', true);
                 ptFixture.componentRef.setInput('pt', {
                     sourceControls: ({ instance }) => {
                         return {
                             class: {
-                                ENABLED_AND_VISIBLE: !instance?.disabled && instance?.showSourceControls
+                                ENABLED_AND_VISIBLE: !instance?.disabled() && instance?.showSourceControls()
                             },
                             'data-test-state': 'active'
                         };
@@ -1763,7 +1744,7 @@ describe('PickList', () => {
             });
 
             it('should pass PT to listbox filter input when filterBy is enabled', async () => {
-                ptPicklist.filterBy = 'label';
+                ptFixture.componentRef.setInput('filterBy', 'label');
                 ptFixture.componentRef.setInput('pt', {
                     pcListbox: {
                         pcFilter: {
@@ -1785,13 +1766,13 @@ describe('PickList', () => {
                         return {
                             root: {
                                 class: {
-                                    LISTBOX_DISABLED: instance?.disabled
+                                    LISTBOX_DISABLED: instance?.disabled()
                                 }
                             }
                         };
                     }
                 });
-                ptPicklist.disabled = true;
+                ptFixture.componentRef.setInput('disabled', true);
                 ptFixture.detectChanges();
                 await new Promise((resolve) => setTimeout(resolve, 100));
                 await ptFixture.whenStable();
@@ -1866,7 +1847,7 @@ describe('PickList', () => {
         it('should emit onMoveToTarget when moveRight is called', () => {
             vi.spyOn(picklistComponent.onMoveToTarget, 'emit');
             const itemToMove = picklistComponent.source()[0];
-            picklistComponent.selectedItemsSource = [itemToMove];
+            picklistComponent.selectedItemsSource.set([itemToMove]);
 
             picklistComponent.moveRight();
 
@@ -1876,7 +1857,7 @@ describe('PickList', () => {
         it('should emit onMoveToSource when moveLeft is called', () => {
             vi.spyOn(picklistComponent.onMoveToSource, 'emit');
             const itemToMove = picklistComponent.target()[0];
-            picklistComponent.selectedItemsTarget = [itemToMove];
+            picklistComponent.selectedItemsTarget.set([itemToMove]);
 
             picklistComponent.moveLeft();
 
@@ -1978,7 +1959,6 @@ describe('PickList', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [PickList, SharedModule],
     template: `
         <p-picklist [source]="src" [target]="tgt" filterBy="name">
@@ -2051,7 +2031,6 @@ describe('PickList Signal Query API', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [PickList, SharedModule],
     template: ` <p-picklist [source]="src" [target]="tgt" filterBy="name"></p-picklist> `
 })
@@ -2098,7 +2077,7 @@ describe('PickList filter reset', () => {
         expect(input.value).toBe('');
         expect(sourceListbox._filterValue()).toBeNull();
         expect(sourceListbox.visibleOptions().length).toBe(2);
-        expect(pickList.filterValueSource).toBeNull();
+        expect(pickList.filterValueSource()).toBeNull();
     });
 
     it('should clear the target listbox filter input and state on resetTargetFilter', async () => {
@@ -2115,7 +2094,7 @@ describe('PickList filter reset', () => {
         expect(input.value).toBe('');
         expect(targetListbox._filterValue()).toBeNull();
         expect(targetListbox.visibleOptions().length).toBe(2);
-        expect(pickList.filterValueTarget).toBeNull();
+        expect(pickList.filterValueTarget()).toBeNull();
     });
 
     it('should clear both filters on resetFilter', async () => {
@@ -2132,5 +2111,238 @@ describe('PickList filter reset', () => {
         expect(targetInput.value).toBe('');
         expect(sourceListbox.visibleOptions().length).toBe(2);
         expect(targetListbox.visibleOptions().length).toBe(2);
+    });
+});
+
+@Component({
+    imports: [PickList, SharedModule],
+    template: `
+        <p-picklist
+            [(source)]="source"
+            [(target)]="target"
+            dataKey="name"
+            [styleClass]="styleClass()"
+            [style]="style()"
+            [disabled]="disabled()"
+            [responsive]="responsive"
+            [breakpoint]="breakpoint()"
+            [filterBy]="filterBy()"
+            [keepSelection]="keepSelection()"
+            [showSourceControls]="showSourceControls()"
+            [stripedRows]="stripedRows()"
+        >
+            @if (withTemplate()) {
+                <ng-template pTemplate="item" let-item
+                    ><span data-testid="signal-item">{{ item.name }}!</span></ng-template
+                >
+            }
+        </p-picklist>
+    `
+})
+class PickListSignalInputsHostComponent {
+    source = signal<any[]>([{ name: 'Alpha' }, { name: 'Beta' }, { name: 'Gamma' }]);
+    target = signal<any[]>([{ name: 'Omega' }]);
+    styleClass = signal<string | undefined>(undefined);
+    style = signal<{ [klass: string]: any } | null | undefined>(undefined);
+    disabled = signal(false);
+    responsive = false;
+    breakpoint = signal('960px');
+    filterBy = signal<string | undefined>(undefined);
+    keepSelection = signal(false);
+    showSourceControls = signal(true);
+    stripedRows = signal(false);
+    withTemplate = signal(false);
+}
+
+describe('PickList signal inputs', () => {
+    let fixture: ComponentFixture<PickListSignalInputsHostComponent>;
+    let host: PickListSignalInputsHostComponent;
+    let pickList: PickList;
+    let el: HTMLElement;
+
+    const listLabels = (index: number) => Array.from(el.querySelectorAll('p-listbox')[index].querySelectorAll('li.p-listbox-option')).map((li) => li.textContent?.trim());
+    const transferButtons = () => Array.from(el.querySelectorAll('.p-picklist-transfer-controls button')) as HTMLButtonElement[];
+
+    const create = async (setup?: (host: PickListSignalInputsHostComponent) => void) => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [PickListSignalInputsHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(PickListSignalInputsHostComponent);
+        host = fixture.componentInstance;
+        setup?.(host);
+        await fixture.whenStable();
+        const debugEl = fixture.debugElement.query(By.directive(PickList));
+        pickList = debugEl.componentInstance;
+        el = debugEl.nativeElement;
+    };
+
+    afterEach(() => {
+        fixture?.destroy();
+    });
+
+    it('should apply styleClass and style to the root element', async () => {
+        await create();
+        expect(pickList).toBeInstanceOf(PickList);
+        const root = el.querySelector('.p-picklist') as HTMLElement;
+
+        host.styleClass.set('my-picklist');
+        host.style.set({ width: '432px' });
+        await fixture.whenStable();
+
+        expect(root.classList.contains('p-picklist')).toBe(true);
+        expect(root.classList.contains('my-picklist')).toBe(true);
+        expect(root.style.width).toBe('432px');
+    });
+
+    it('should pass disabled, stripedRows and the ids on to both lists', async () => {
+        await create();
+        const listboxes = Array.from(el.querySelectorAll('p-listbox')) as HTMLElement[];
+        expect(listboxes.length).toBe(2);
+        expect(listboxes[0].getAttribute('id')).toBe(pickList.id + '_source_list');
+        expect(listboxes[1].getAttribute('id')).toBe(pickList.id + '_target_list');
+        expect(listboxes.some((listbox) => listbox.classList.contains('p-disabled'))).toBe(false);
+
+        host.disabled.set(true);
+        host.stripedRows.set(true);
+        await fixture.whenStable();
+
+        expect(listboxes.every((listbox) => listbox.classList.contains('p-disabled'))).toBe(true);
+        expect(listboxes.every((listbox) => listbox.classList.contains('p-listbox-striped'))).toBe(true);
+        expect(transferButtons().every((button) => button.disabled)).toBe(true);
+    });
+
+    it('should hide the source controls through the input', async () => {
+        await create();
+        expect(el.querySelector('.p-picklist-source-controls')).toBeTruthy();
+
+        host.showSourceControls.set(false);
+        await fixture.whenStable();
+
+        expect(el.querySelector('.p-picklist-source-controls')).toBeNull();
+    });
+
+    it('should enable the transfer button for a selection and move the item on click', async () => {
+        await create();
+        const [moveRight] = transferButtons();
+        expect(moveRight.disabled).toBe(true);
+
+        pickList.onChangeSelection({ originalEvent: new Event('click'), value: [host.source()[1]] }, pickList.SOURCE_LIST);
+        await fixture.whenStable();
+
+        expect(pickList.selectedItemsSource().map((item) => item.name)).toEqual(['Beta']);
+        expect(el.querySelectorAll('p-listbox')[0].querySelector('li.p-listbox-option-selected')?.textContent?.trim()).toBe('Beta');
+        expect(moveRight.disabled).toBe(false);
+
+        moveRight.click();
+        await fixture.whenStable();
+
+        expect(listLabels(0)).toEqual(['Alpha', 'Gamma']);
+        expect(listLabels(1)).toEqual(['Omega', 'Beta']);
+        expect(pickList.selectedItemsSource()).toEqual([]);
+        expect(pickList.selectedItemsTarget()).toEqual([]);
+        expect(moveRight.disabled).toBe(true);
+    });
+
+    it('should keep the moved items selected in the target list when keepSelection is on', async () => {
+        await create((h) => h.keepSelection.set(true));
+        const moved = host.source()[0];
+
+        pickList.onChangeSelection({ originalEvent: new Event('click'), value: [moved] }, pickList.SOURCE_LIST);
+        pickList.moveRight();
+        await fixture.whenStable();
+
+        expect(pickList.selectedItemsTarget()).toEqual([moved]);
+        expect(el.querySelectorAll('p-listbox')[1].querySelector('li.p-listbox-option-selected')?.textContent?.trim()).toBe('Alpha');
+    });
+
+    it('should expose the filter options only while filterBy is set and track the filter state', async () => {
+        await create();
+        expect(pickList.sourceFilterOptions()).toBeUndefined();
+        expect(pickList.targetFilterOptions()).toBeUndefined();
+
+        host.filterBy.set('name');
+        await fixture.whenStable();
+
+        const options = pickList.sourceFilterOptions();
+        expect(pickList.sourceFilterOptions()).toBe(options);
+        expect(typeof pickList.targetFilterOptions()?.filter).toBe('function');
+
+        options?.filter?.('  MM ');
+        expect(pickList.filterValueSource()).toBe('mm');
+        expect(pickList.visibleOptionsSource()?.map((item) => item.name)).toEqual(['Gamma']);
+        expect(pickList.getVisibleList(pickList.SOURCE_LIST)?.map((item) => item.name)).toEqual(['Gamma']);
+        expect(pickList.isEmpty(pickList.SOURCE_LIST)).toBe(false);
+
+        options?.reset?.();
+        expect(pickList.filterValueSource()).toBeNull();
+        expect(pickList.visibleOptionsSource()).toBeNull();
+    });
+
+    it('should not watch the viewport while responsive is off and breakpoint keeps its default', async () => {
+        await create();
+
+        expect(pickList.media()).toBeUndefined();
+        expect(pickList.mediaChangeListener()).toBeNull();
+    });
+
+    it('should watch the breakpoint and swap the transfer icons when the viewport crosses it', async () => {
+        await create((h) => (h.responsive = true));
+        const media = pickList.media()!;
+        expect(media.media).toContain('960px');
+        const icon = (matches: boolean) => (matches ? '[data-p-icon="angle-down"]' : '[data-p-icon="angle-right"]');
+        const initial = media.matches;
+        expect(pickList.viewChanged()).toBe(initial);
+        expect(transferButtons()[0].querySelector(icon(initial))).toBeTruthy();
+        expect(transferButtons()[0].querySelector(icon(!initial))).toBeNull();
+
+        media.dispatchEvent(new MediaQueryListEvent('change', { matches: !initial }));
+        await fixture.whenStable();
+
+        expect(pickList.viewChanged()).toBe(!initial);
+        expect(transferButtons()[0].querySelector(icon(initial))).toBeNull();
+        expect(transferButtons()[0].querySelector(icon(!initial))).toBeTruthy();
+    });
+
+    it('should rebind the viewport listener when breakpoint changes', async () => {
+        await create((h) => (h.responsive = true));
+        const oldMedia = pickList.media()!;
+
+        host.breakpoint.set('10px');
+        await fixture.whenStable();
+
+        const newMedia = pickList.media()!;
+        expect(newMedia).not.toBe(oldMedia);
+        expect(newMedia.media).toContain('10px');
+        expect(pickList.viewChanged()).toBe(false);
+
+        oldMedia.dispatchEvent(new MediaQueryListEvent('change', { matches: true }));
+        expect(pickList.viewChanged()).toBe(false);
+
+        newMedia.dispatchEvent(new MediaQueryListEvent('change', { matches: true }));
+        expect(pickList.viewChanged()).toBe(true);
+
+        fixture.destroy();
+        newMedia.dispatchEvent(new MediaQueryListEvent('change', { matches: false }));
+        expect(pickList.viewChanged()).toBe(true);
+        expect(pickList.mediaChangeListener()).toBeNull();
+    });
+
+    it('should start watching the viewport for a non-default breakpoint even when responsive is off', async () => {
+        await create((h) => h.breakpoint.set('20px'));
+
+        expect(pickList.media()?.media).toContain('20px');
+        expect(pickList.mediaChangeListener()).toBeTruthy();
+    });
+
+    it('should render an item template added after the first render', async () => {
+        await create();
+        expect(el.querySelector('[data-testid="signal-item"]')).toBeNull();
+
+        host.withTemplate.set(true);
+        await fixture.whenStable();
+
+        expect(Array.from(el.querySelectorAll('[data-testid="signal-item"]')).map((node) => node.textContent)).toEqual(['Alpha!', 'Beta!', 'Gamma!', 'Omega!']);
     });
 });

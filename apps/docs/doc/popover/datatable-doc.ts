@@ -110,7 +110,7 @@ export class DataTableDoc implements OnInit {
             this.selectedProduct.set(product);
             this.op.show(event);
 
-            if (this.op.container) {
+            if (this.op.container()) {
                 this.op.align();
             }
         }

@@ -25,7 +25,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
             [placeholder]="placeholder"
             [inputId]="inputId"
             [inputStyleClass]="inputStyleClass"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [inputStyle]="inputStyle"
             [tabindex]="tabindex"
             [ariaLabel]="ariaLabel"
@@ -38,8 +38,6 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
             [mediumRegex]="mediumRegex"
             [strongRegex]="strongRegex"
             [autocomplete]="autocomplete"
-            [showTransitionOptions]="showTransitionOptions"
-            [hideTransitionOptions]="hideTransitionOptions"
             (onFocus)="onInputFocus($event)"
             (onBlur)="onInputBlur($event)"
             (onClear)="onClearEvent($event)"
@@ -72,8 +70,6 @@ class TestBasicPasswordComponent {
     strongRegex: string = '^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.{8,})';
     autocomplete: string = 'current-password';
     maxLength: number = 50;
-    showTransitionOptions: string = '.12s cubic-bezier(0, 0, 0.2, 1)';
-    hideTransitionOptions: string = '.1s linear';
 
     onInputFocus(event: Event) {}
     onInputBlur(event: Event) {}
@@ -296,39 +292,39 @@ describe('Password', () => {
         });
 
         it('should have default values', () => {
-            expect(component.feedback).toBe(true);
-            expect(component.toggleMask).toBeUndefined();
-            expect(component.showClear).toBe(false);
-            expect(component.autofocus).toBeUndefined();
-            expect(component.mediumRegex).toContain('(?=.*[a-z])(?=.*[A-Z])');
-            expect(component.strongRegex).toContain('(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])');
-            expect(component.overlayVisible).toBe(false);
-            expect(component.unmasked).toBe(false);
+            expect(component.feedback()).toBe(true);
+            expect(component.toggleMask()).toBeUndefined();
+            expect(component.showClear()).toBe(false);
+            expect(component.autofocus()).toBeUndefined();
+            expect(component.mediumRegex()).toContain('(?=.*[a-z])(?=.*[A-Z])');
+            expect(component.strongRegex()).toContain('(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])');
+            expect(component.overlayVisible()).toBe(false);
+            expect(component.unmasked()).toBe(false);
         });
 
         it('should initialize properties correctly', () => {
-            component.promptLabel = 'Custom prompt';
-            component.weakLabel = 'Custom weak';
-            component.mediumLabel = 'Custom medium';
-            component.strongLabel = 'Custom strong';
-            component.inputId = 'pwd-input';
-            component.placeholder = 'Password placeholder';
+            fixture.componentRef.setInput('promptLabel', 'Custom prompt');
+            fixture.componentRef.setInput('weakLabel', 'Custom weak');
+            fixture.componentRef.setInput('mediumLabel', 'Custom medium');
+            fixture.componentRef.setInput('strongLabel', 'Custom strong');
+            fixture.componentRef.setInput('inputId', 'pwd-input');
+            fixture.componentRef.setInput('placeholder', 'Password placeholder');
 
             fixture.detectChanges();
 
-            expect(component.promptLabel).toBe('Custom prompt');
-            expect(component.weakLabel).toBe('Custom weak');
-            expect(component.mediumLabel).toBe('Custom medium');
-            expect(component.strongLabel).toBe('Custom strong');
-            expect(component.inputId).toBe('pwd-input');
-            expect(component.placeholder).toBe('Password placeholder');
+            expect(component.promptLabel()).toBe('Custom prompt');
+            expect(component.weakLabel()).toBe('Custom weak');
+            expect(component.mediumLabel()).toBe('Custom medium');
+            expect(component.strongLabel()).toBe('Custom strong');
+            expect(component.inputId()).toBe('pwd-input');
+            expect(component.placeholder()).toBe('Password placeholder');
         });
 
         it('should initialize regex patterns', () => {
             component.ngOnInit();
 
-            expect(component.mediumCheckRegExp).toBeInstanceOf(RegExp);
-            expect(component.strongCheckRegExp).toBeInstanceOf(RegExp);
+            expect(component.mediumCheckRegExp()).toBeInstanceOf(RegExp);
+            expect(component.strongCheckRegExp()).toBeInstanceOf(RegExp);
         });
     });
 
@@ -358,8 +354,8 @@ describe('Password', () => {
         });
 
         it('should handle custom regex patterns', () => {
-            component.mediumRegex = '^(?=.{4,})';
-            component.strongRegex = '^(?=.{8,})';
+            fixture.componentRef.setInput('mediumRegex', '^(?=.{4,})');
+            fixture.componentRef.setInput('strongRegex', '^(?=.{8,})');
             component.ngOnInit();
 
             expect(component.testStrength('abc')).toBe(1);
@@ -376,44 +372,44 @@ describe('Password', () => {
         it('should update UI for empty value', () => {
             component.updateUI('');
 
-            expect(component.meter).toBeNull();
-            expect(component.infoText).toBe(component.promptText());
+            expect(component.meter()).toBeNull();
+            expect(component.infoText()).toBe(component.promptText());
         });
 
         it('should update UI for weak password', () => {
             component.updateUI('abc');
 
-            expect(component.meter?.strength).toBe('weak');
-            expect(component.meter?.width).toBe('33.33%');
-            expect(component.infoText).toBe(component.weakText());
+            expect(component.meter()?.strength).toBe('weak');
+            expect(component.meter()?.width).toBe('33.33%');
+            expect(component.infoText()).toBe(component.weakText());
         });
 
         it('should update UI for medium password', () => {
             component.updateUI('abcDEF');
 
-            expect(component.meter?.strength).toBe('medium');
-            expect(component.meter?.width).toBe('66.66%');
-            expect(component.infoText).toBe(component.mediumText());
+            expect(component.meter()?.strength).toBe('medium');
+            expect(component.meter()?.width).toBe('66.66%');
+            expect(component.infoText()).toBe(component.mediumText());
         });
 
         it('should update UI for strong password', () => {
             component.updateUI('abcDEF123');
 
-            expect(component.meter?.strength).toBe('strong');
-            expect(component.meter?.width).toBe('100%');
-            expect(component.infoText).toBe(component.strongText());
+            expect(component.meter()?.strength).toBe('strong');
+            expect(component.meter()?.width).toBe('100%');
+            expect(component.infoText()).toBe(component.strongText());
         });
     });
 
     describe('Public Methods', () => {
         it('should toggle mask visibility', () => {
-            expect(component.unmasked).toBe(false);
+            expect(component.unmasked()).toBe(false);
 
             component.onMaskToggle();
-            expect(component.unmasked).toBe(true);
+            expect(component.unmasked()).toBe(true);
 
             component.onMaskToggle();
-            expect(component.unmasked).toBe(false);
+            expect(component.unmasked()).toBe(false);
         });
 
         it('should clear password value', () => {
@@ -421,10 +417,10 @@ describe('Password', () => {
             vi.spyOn(component, 'writeValue').mockImplementation(() => {});
             vi.spyOn(component.onClear, 'emit').mockImplementation(() => {});
 
-            component.value = 'password123';
+            component.value.set('password123');
             component.clear();
 
-            expect(component.value).toBeNull();
+            expect(component.value()).toBeNull();
             expect(component.onModelChange).toHaveBeenCalledWith(null);
             expect(component.writeValue).toHaveBeenCalledWith(null);
             expect(component.onClear.emit).toHaveBeenCalled();
@@ -436,16 +432,16 @@ describe('Password', () => {
         });
 
         it('should get translation texts', () => {
-            component.promptLabel = 'Custom prompt';
+            fixture.componentRef.setInput('promptLabel', 'Custom prompt');
             expect(component.promptText()).toBe('Custom prompt');
 
-            component.weakLabel = 'Custom weak';
+            fixture.componentRef.setInput('weakLabel', 'Custom weak');
             expect(component.weakText()).toBe('Custom weak');
 
-            component.mediumLabel = 'Custom medium';
+            fixture.componentRef.setInput('mediumLabel', 'Custom medium');
             expect(component.mediumText()).toBe('Custom medium');
 
-            component.strongLabel = 'Custom strong';
+            fixture.componentRef.setInput('strongLabel', 'Custom strong');
             expect(component.strongText()).toBe('Custom strong');
         });
     });
@@ -523,7 +519,7 @@ describe('Password', () => {
                 testFixture.detectChanges();
                 await testFixture.whenStable();
 
-                expect(passwordComponent.overlayVisible).toBe(true);
+                expect(passwordComponent.overlayVisible()).toBe(true);
             } else {
                 expect(true).toBe(true); // Placeholder expectation when input not found
             }
@@ -534,7 +530,7 @@ describe('Password', () => {
             testFixture.detectChanges();
 
             const passwordComponent = testFixture.debugElement.query(By.css('p-password')).componentInstance;
-            passwordComponent.overlayVisible = true;
+            passwordComponent.overlayVisible.set(true);
 
             const inputEl = testFixture.debugElement.query(By.css('input'));
             if (inputEl?.nativeElement) {
@@ -545,7 +541,7 @@ describe('Password', () => {
             testFixture.detectChanges();
             await testFixture.whenStable();
 
-            expect(passwordComponent.overlayVisible).toBe(false);
+            expect(passwordComponent.overlayVisible()).toBe(false);
         });
 
         it('should handle clear button click', async () => {
@@ -579,7 +575,7 @@ describe('Password', () => {
             if (showIcon?.nativeElement) {
                 showIcon.nativeElement.dispatchEvent(new Event('click'));
                 testFixture.detectChanges();
-                expect(passwordComponent.unmasked).toBe(true);
+                expect(passwordComponent.unmasked()).toBe(true);
             } else {
                 expect(true).toBe(true); // Placeholder expectation when button not found
             }
@@ -605,19 +601,19 @@ describe('Password', () => {
             testFixture.detectChanges();
             await testFixture.whenStable();
 
-            expect(passwordComponent.overlayVisible).toBe(true);
+            expect(passwordComponent.overlayVisible()).toBe(true);
         });
 
         it('should hide overlay on blur when feedback is enabled', async () => {
             const passwordComponent = testFixture.debugElement.query(By.css('p-password')).componentInstance;
             const inputEl = testFixture.debugElement.query(By.css('input'));
 
-            passwordComponent.overlayVisible = true;
+            passwordComponent.overlayVisible.set(true);
             inputEl.nativeElement.dispatchEvent(new Event('blur'));
             testFixture.detectChanges();
             await testFixture.whenStable();
 
-            expect(passwordComponent.overlayVisible).toBe(false);
+            expect(passwordComponent.overlayVisible()).toBe(false);
         });
 
         it('should not show overlay when feedback is disabled', async () => {
@@ -633,7 +629,7 @@ describe('Password', () => {
             testFixture.detectChanges();
             await testFixture.whenStable();
 
-            expect(passwordComponent.overlayVisible).toBe(false);
+            expect(passwordComponent.overlayVisible()).toBe(false);
         });
     });
 
@@ -1138,7 +1134,7 @@ describe('Password', () => {
 
         it('should handle invalid regex patterns gracefully', () => {
             expect(() => {
-                component.mediumRegex = '[invalid regex';
+                fixture.componentRef.setInput('mediumRegex', '[invalid regex');
                 component.ngOnInit();
             }).toThrow();
         });
@@ -1160,10 +1156,10 @@ describe('Password', () => {
             vi.spyOn(component, 'updateUI').mockImplementation(() => {});
             const mockSetValue = vi.fn();
 
-            component.feedback = true;
+            fixture.componentRef.setInput('feedback', true);
             component.writeControlValue('testPassword', mockSetValue);
 
-            expect(component.value).toBe('testPassword');
+            expect(component.value()).toBe('testPassword');
             expect(mockSetValue).toHaveBeenCalledWith('testPassword');
             expect(component.updateUI).toHaveBeenCalledWith('testPassword');
             expect(component.cd.markForCheck).toHaveBeenCalled();
@@ -1184,21 +1180,13 @@ describe('Password', () => {
 
     describe('Input Properties', () => {
         it('should handle maxLength property', () => {
-            component.maxLength = 20;
-            expect(component.maxLength).toBe(20);
-        });
-
-        it('should handle transition options', () => {
-            component.showTransitionOptions = '.2s ease-in';
-            component.hideTransitionOptions = '.1s ease-out';
-
-            expect(component.showTransitionOptions).toBe('.2s ease-in');
-            expect(component.hideTransitionOptions).toBe('.1s ease-out');
+            fixture.componentRef.setInput('maxLength', 20);
+            expect(component.maxLength()).toBe(20);
         });
 
         it('should handle autocomplete attribute', () => {
-            component.autocomplete = 'new-password';
-            expect(component.autocomplete).toBe('new-password');
+            fixture.componentRef.setInput('autocomplete', 'new-password');
+            expect(component.autocomplete()).toBe('new-password');
         });
     });
 
@@ -1237,7 +1225,7 @@ describe('Password', () => {
         });
 
         it('should handle rapid UI updates efficiently', async () => {
-            component.feedback = true;
+            fixture.componentRef.setInput('feedback', true);
             const passwords = ['a', 'aB', 'aB1', 'aB1!', 'aB1!cD2@'];
 
             const startTime = performance.now();
@@ -1254,10 +1242,10 @@ describe('Password', () => {
 
     describe('Internationalization Tests', () => {
         it('should handle RTL languages', () => {
-            component.promptLabel = 'أدخل كلمة مرور';
-            component.weakLabel = 'ضعيف';
-            component.mediumLabel = 'متوسط';
-            component.strongLabel = 'قوي';
+            fixture.componentRef.setInput('promptLabel', 'أدخل كلمة مرور');
+            fixture.componentRef.setInput('weakLabel', 'ضعيف');
+            fixture.componentRef.setInput('mediumLabel', 'متوسط');
+            fixture.componentRef.setInput('strongLabel', 'قوي');
 
             expect(component.promptText()).toBe('أدخل كلمة مرور');
             expect(component.weakText()).toBe('ضعيف');
@@ -1289,7 +1277,7 @@ describe('Password', () => {
 
             malformedPatterns.forEach((pattern) => {
                 expect(() => {
-                    component.mediumRegex = pattern;
+                    fixture.componentRef.setInput('mediumRegex', pattern);
                     component.ngOnInit();
                 }).toThrow();
             });
@@ -1361,11 +1349,11 @@ describe('PasswordDirective', () => {
         });
 
         it('should have default values', () => {
-            expect(directive.promptLabel).toBe('Enter a password');
-            expect(directive.weakLabel).toBe('Weak');
-            expect(directive.mediumLabel).toBe('Medium');
-            expect(directive.strongLabel).toBe('Strong');
-            expect(directive.feedback).toBe(true);
+            expect(directive.promptLabel()).toBe('Enter a password');
+            expect(directive.weakLabel()).toBe('Weak');
+            expect(directive.mediumLabel()).toBe('Medium');
+            expect(directive.strongLabel()).toBe('Strong');
+            expect(directive.feedback()).toBe(true);
         });
     });
 
@@ -1392,11 +1380,11 @@ describe('PasswordDirective', () => {
 
             directive.createPanel();
 
-            expect(directive.panel).toBeTruthy();
-            expect(directive.meter).toBeTruthy();
-            expect(directive.info).toBeTruthy();
-            expect(directive.content).toBeTruthy();
-            expect(directive.label).toBeTruthy();
+            expect(directive.panel()).toBeTruthy();
+            expect(directive.meter()).toBeTruthy();
+            expect(directive.info()).toBeTruthy();
+            expect(directive.content()).toBeTruthy();
+            expect(directive.label()).toBeTruthy();
         });
 
         it('should show overlay on focus', async () => {
@@ -1449,7 +1437,7 @@ describe('PasswordDirective', () => {
             directive.onKeyup(keyupEvent);
             await fixture.whenStable();
 
-            expect(directive.info?.textContent).toContain('Weak');
+            expect(directive.info()?.textContent).toContain('Weak');
         });
     });
 
@@ -1459,9 +1447,9 @@ describe('PasswordDirective', () => {
 
             directive.ngOnDestroy();
 
-            expect(directive.panel).toBeNull();
-            expect(directive.meter).toBeNull();
-            expect(directive.info).toBeNull();
+            expect(directive.panel()).toBeNull();
+            expect(directive.meter()).toBeNull();
+            expect(directive.info()).toBeNull();
         });
 
         it('should handle window resize', () => {
@@ -1476,19 +1464,19 @@ describe('PasswordDirective', () => {
     describe('Scroll and Resize Listeners', () => {
         it('should bind and unbind scroll listener', () => {
             directive.bindScrollListener();
-            expect(directive.scrollHandler).toBeTruthy();
+            expect(directive.scrollHandler()).toBeTruthy();
 
             directive.unbindScrollListener();
             // Scroll handler should still exist but listeners should be unbound
-            expect(directive.scrollHandler).toBeTruthy();
+            expect(directive.scrollHandler()).toBeTruthy();
         });
 
         it('should bind and unbind document resize listener', () => {
             directive.bindDocumentResizeListener();
-            expect(directive.documentResizeListener).toBeTruthy();
+            expect(directive.documentResizeListener()).toBeTruthy();
 
             directive.unbindDocumentResizeListener();
-            expect(directive.documentResizeListener).toBeNull();
+            expect(directive.documentResizeListener()).toBeNull();
         });
     });
 
@@ -1912,7 +1900,7 @@ describe('Password Integration Tests', () => {
         testFixture.detectChanges();
         await testFixture.whenStable();
 
-        expect(passwordComponent.overlayVisible).toBe(true);
+        expect(passwordComponent.overlayVisible()).toBe(true);
 
         // Test keyup (should update strength)
         const keyupEvent = new KeyboardEvent('keyup');
@@ -1921,15 +1909,15 @@ describe('Password Integration Tests', () => {
         testFixture.detectChanges();
         await testFixture.whenStable();
 
-        expect(passwordComponent.meter?.strength).toBe('strong');
-        expect(passwordComponent.infoText).toBe(passwordComponent.strongText());
+        expect(passwordComponent.meter()?.strength).toBe('strong');
+        expect(passwordComponent.infoText()).toBe(passwordComponent.strongText());
 
         // Test toggle mask
         const showIcon = testFixture.debugElement.query(By.css('[data-pc-section="showIcon"]'));
         if (showIcon?.nativeElement) {
             showIcon.nativeElement.dispatchEvent(new Event('click'));
             testFixture.detectChanges();
-            expect(passwordComponent.unmasked).toBe(true);
+            expect(passwordComponent.unmasked()).toBe(true);
         }
 
         // Test blur (should hide overlay)
@@ -1937,7 +1925,7 @@ describe('Password Integration Tests', () => {
         testFixture.detectChanges();
         await testFixture.whenStable();
 
-        expect(passwordComponent.overlayVisible).toBe(false);
+        expect(passwordComponent.overlayVisible()).toBe(false);
     });
 });
 
@@ -2133,7 +2121,7 @@ describe('Password PassThrough Tests', () => {
     });
 
     describe('Case 4: Use variables from instance', () => {
-        it('should access instance.value property in PT callback', async () => {
+        it('should access instance.value() property in PT callback', async () => {
             component.value = 'testPassword';
             let instanceAccessed = false;
             component.pt = {
@@ -2151,7 +2139,7 @@ describe('Password PassThrough Tests', () => {
             expect(passwordEl.classList.contains('INSTANCE_ROOT_CLASS')).toBe(true);
         });
 
-        it('should access instance.feedback property in PT callback', async () => {
+        it('should access instance.feedback() property in PT callback', async () => {
             component.feedback = true;
             let feedbackAccessed = false;
             component.pt = {
@@ -2467,7 +2455,6 @@ describe('Password PassThrough Tests', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Password, SharedModule],
     template: ` <p-password> </p-password> `
 })
@@ -2486,5 +2473,129 @@ describe('Password Signal Query API', () => {
         const instance = fixture.debugElement.query(By.directive(Password)).componentInstance;
 
         expect(instance.input()).toBeDefined();
+    });
+});
+
+describe('Password signal inputs', () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+    });
+
+    describe('PasswordDirective showPassword', () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [PasswordDirective],
+            template: `
+                <input class="unbound" type="text" pPassword [feedback]="false" />
+                <input class="bound" type="password" pPassword [feedback]="false" [showPassword]="show" />
+            `
+        })
+        class ShowPasswordHost {
+            show: boolean | undefined = undefined;
+        }
+
+        it('should leave the type alone while showPassword is not set, and follow it once it is', async () => {
+            const fixture = TestBed.createComponent(ShowPasswordHost);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            const unbound: HTMLInputElement = fixture.debugElement.query(By.css('.unbound')).nativeElement;
+            const bound: HTMLInputElement = fixture.debugElement.query(By.css('.bound')).nativeElement;
+            expect(fixture.debugElement.query(By.directive(PasswordDirective)).injector.get(PasswordDirective)).toBeInstanceOf(PasswordDirective);
+
+            expect(unbound.type).toBe('text');
+            expect(bound.type).toBe('password');
+
+            fixture.componentInstance.show = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(bound.type).toBe('text');
+            expect(unbound.type).toBe('text');
+
+            fixture.componentInstance.show = false;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            expect(bound.type).toBe('password');
+        });
+    });
+
+    describe('Password component', () => {
+        @Component({
+            changeDetection: ChangeDetectionStrategy.Eager,
+            imports: [Password, FormsModule],
+            template: `<p-password [(ngModel)]="value" [placeholder]="placeholder" [toggleMask]="toggleMask" [feedback]="feedback" [class]="hostClass" />`
+        })
+        class SignalInputsHost {
+            value: string | null = null;
+            placeholder: string | undefined = 'Password';
+            toggleMask = false;
+            feedback = true;
+            hostClass = 'custom-host';
+        }
+
+        let fixture: ComponentFixture<SignalInputsHost>;
+        let host: SignalInputsHost;
+        let password: Password;
+        let input: HTMLInputElement;
+
+        const update = async (change: () => void) => {
+            change();
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+        };
+
+        beforeEach(async () => {
+            fixture = TestBed.createComponent(SignalInputsHost);
+            host = fixture.componentInstance;
+            fixture.detectChanges();
+            await fixture.whenStable();
+            password = fixture.debugElement.query(By.directive(Password)).componentInstance;
+            input = fixture.debugElement.query(By.css('input')).nativeElement;
+        });
+
+        it('should render the real component with the native class next to the root class', () => {
+            const element: HTMLElement = fixture.debugElement.query(By.directive(Password)).nativeElement;
+
+            expect(password).toBeInstanceOf(Password);
+            expect(element.classList.contains('custom-host')).toBe(true);
+            expect(element.classList.contains('p-password')).toBe(true);
+        });
+
+        it('should update the placeholder of the input', async () => {
+            expect(input.getAttribute('placeholder')).toBe('Password');
+
+            await update(() => (host.placeholder = 'Secret'));
+            expect(input.getAttribute('placeholder')).toBe('Secret');
+        });
+
+        it('should render the mask toggle only when toggleMask is set, and switch the input type from it', async () => {
+            expect(fixture.debugElement.query(By.css('[data-p-icon="eye"]'))).toBeNull();
+
+            await update(() => (host.toggleMask = true));
+            expect(input.getAttribute('type')).toBe('password');
+
+            fixture.debugElement.query(By.css('[data-p-icon="eye"]')).nativeElement.dispatchEvent(new MouseEvent('click'));
+            await fixture.whenStable();
+
+            expect(password.unmasked()).toBe(true);
+            expect(input.getAttribute('type')).toBe('text');
+            expect(fixture.debugElement.query(By.css('[data-p-icon="eyeslash"]'))).toBeTruthy();
+        });
+
+        it('should open the strength overlay on focus only while feedback is enabled', async () => {
+            input.dispatchEvent(new FocusEvent('focus'));
+            await fixture.whenStable();
+            expect(password.focused()).toBe(true);
+            expect(password.overlayVisible()).toBe(true);
+
+            input.dispatchEvent(new FocusEvent('blur'));
+            await fixture.whenStable();
+            expect(password.overlayVisible()).toBe(false);
+
+            await update(() => (host.feedback = false));
+            input.dispatchEvent(new FocusEvent('focus'));
+            await fixture.whenStable();
+            expect(password.overlayVisible()).toBe(false);
+        });
     });
 });

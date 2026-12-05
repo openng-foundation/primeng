@@ -3,6 +3,9 @@ import { style } from '@openng/optimus-ui-styles/dialog';
 import { BaseStyle } from '@openng/optimus-ui/base';
 
 /* Position */
+// Dialog exposes these members as signals, DynamicDialog as plain values taken from its config
+const read = <T>(value: T | (() => T)): T => (typeof value === 'function' ? (value as () => T)() : value);
+
 const inlineStyles = {
     mask: ({ instance }) => ({
         position: 'fixed',
@@ -12,18 +15,18 @@ const inlineStyles = {
         top: 0,
         display: 'flex',
         justifyContent:
-            instance.position === 'left' || instance.position === 'topleft' || instance.position === 'bottomleft'
+            read(instance.position) === 'left' || read(instance.position) === 'topleft' || read(instance.position) === 'bottomleft'
                 ? 'flex-start'
-                : instance.position === 'right' || instance.position === 'topright' || instance.position === 'bottomright'
+                : read(instance.position) === 'right' || read(instance.position) === 'topright' || read(instance.position) === 'bottomright'
                   ? 'flex-end'
                   : 'center',
         alignItems:
-            instance.position === 'top' || instance.position === 'topleft' || instance.position === 'topright'
+            read(instance.position) === 'top' || read(instance.position) === 'topleft' || read(instance.position) === 'topright'
                 ? 'flex-start'
-                : instance.position === 'bottom' || instance.position === 'bottomleft' || instance.position === 'bottomright'
+                : read(instance.position) === 'bottom' || read(instance.position) === 'bottomleft' || read(instance.position) === 'bottomright'
                   ? 'flex-end'
                   : 'center',
-        pointerEvents: instance.modal ? 'auto' : 'none'
+        pointerEvents: read(instance.modal) ? 'auto' : 'none'
     }),
     root: {
         display: 'flex',
@@ -35,14 +38,14 @@ const inlineStyles = {
 const classes = {
     mask: ({ instance }) => {
         const positions = ['left', 'right', 'top', 'topleft', 'topright', 'bottom', 'bottomleft', 'bottomright'];
-        const pos = positions.find((item) => item === instance.position);
+        const pos = positions.find((item) => item === read(instance.position));
 
-        return ['p-dialog-mask', { 'p-overlay-mask': instance.modal }, pos ? `p-dialog-${pos}` : ''];
+        return ['p-dialog-mask', { 'p-overlay-mask': read(instance.modal) }, pos ? `p-dialog-${pos}` : ''];
     },
     root: ({ instance }) => [
         'p-dialog p-component',
         {
-            'p-dialog-maximized': instance.maximizable && instance.maximized
+            'p-dialog-maximized': read(instance.maximizable) && read(instance.maximized)
         }
     ],
     header: 'p-dialog-header',

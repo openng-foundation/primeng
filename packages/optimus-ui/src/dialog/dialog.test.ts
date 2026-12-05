@@ -17,6 +17,7 @@ import { SharedModule } from '@openng/optimus-ui/api';
             [(visible)]="visible"
             [header]="header"
             [modal]="modal"
+            [breakpoints]="breakpoints"
             [draggable]="draggable"
             [resizable]="resizable"
             [closable]="closable"
@@ -301,24 +302,24 @@ describe('Dialog', () => {
         });
 
         it('should have default values', () => {
-            expect(dialogInstance.visible).toBe(false);
-            expect(dialogInstance.modal).toBe(true);
-            expect(dialogInstance.draggable).toBe(true);
-            expect(dialogInstance.resizable).toBe(true);
-            expect(dialogInstance.closable).toBe(true);
-            expect(dialogInstance.showHeader).toBe(true);
-            expect(dialogInstance.maximizable).toBe(false);
-            expect(dialogInstance.closeOnEscape).toBe(true);
-            expect(dialogInstance.dismissableMask).toBe(false);
-            expect(dialogInstance.focusTrap).toBe(true);
-            expect(dialogInstance.focusOnShow).toBe(true);
-            expect(dialogInstance.blockScroll).toBe(false);
-            expect(dialogInstance.autoZIndex).toBe(true);
-            expect(dialogInstance.baseZIndex).toBe(0);
-            expect(dialogInstance.position).toBe('center');
-            expect(dialogInstance.keepInViewport).toBe(true);
-            expect(dialogInstance.rtl).toBe(false);
-            expect(dialogInstance.role).toBe('dialog');
+            expect(dialogInstance.visible()).toBe(false);
+            expect(dialogInstance.modal()).toBe(true);
+            expect(dialogInstance.draggable()).toBe(true);
+            expect(dialogInstance.resizable()).toBe(true);
+            expect(dialogInstance.closable()).toBe(true);
+            expect(dialogInstance.showHeader()).toBe(true);
+            expect(dialogInstance.maximizable()).toBe(false);
+            expect(dialogInstance.closeOnEscape()).toBe(true);
+            expect(dialogInstance.dismissableMask()).toBe(false);
+            expect(dialogInstance.focusTrap()).toBe(true);
+            expect(dialogInstance.focusOnShow()).toBe(true);
+            expect(dialogInstance.blockScroll()).toBe(false);
+            expect(dialogInstance.autoZIndex()).toBe(true);
+            expect(dialogInstance.baseZIndex()).toBe(0);
+            expect(dialogInstance.position()).toBe('center');
+            expect(dialogInstance.keepInViewport()).toBe(true);
+            expect(dialogInstance.rtl()).toBe(false);
+            expect(dialogInstance.role()).toBe('dialog');
         });
 
         it('should accept custom input values', async () => {
@@ -331,10 +332,10 @@ describe('Dialog', () => {
             await fixture.whenStable();
 
             expect(dialogInstance.header()).toBe('Custom Header');
-            expect(dialogInstance.modal).toBe(false);
-            expect(dialogInstance.draggable).toBe(false);
-            expect(dialogInstance.maximizable).toBe(true);
-            expect(dialogInstance.position).toBe('top');
+            expect(dialogInstance.modal()).toBe(false);
+            expect(dialogInstance.draggable()).toBe(false);
+            expect(dialogInstance.maximizable()).toBe(true);
+            expect(dialogInstance.position()).toBe('top');
         });
     });
 
@@ -365,15 +366,15 @@ describe('Dialog', () => {
         });
 
         it('should show dialog programmatically via visible property', async () => {
-            expect(dialogInstance.visible).toBe(false);
+            expect(dialogInstance.visible()).toBe(false);
 
             component.visible = true;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.visible).toBe(true);
-            expect(dialogInstance.maskVisible).toBe(true);
+            expect(dialogInstance.visible()).toBe(true);
+            expect(dialogInstance.maskVisible()).toBe(true);
         });
 
         it('should hide dialog programmatically via visible property', async () => {
@@ -382,14 +383,14 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.visible).toBe(true);
+            expect(dialogInstance.visible()).toBe(true);
 
             component.visible = false;
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.visible).toBe(false);
+            expect(dialogInstance.visible()).toBe(false);
         });
 
         it('should close dialog programmatically', async () => {
@@ -398,7 +399,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.visible).toBe(true);
+            expect(dialogInstance.visible()).toBe(true);
 
             vi.spyOn(component, 'onVisibleChangeEvent').mockImplementation(() => {});
             dialogInstance.close(new MouseEvent('click'));
@@ -416,14 +417,14 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.maximized).toBeFalsy();
+            expect(dialogInstance.maximized()).toBeFalsy();
 
             dialogInstance.maximize();
             await new Promise((resolve) => setTimeout(resolve, 0));
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(dialogInstance.maximized).toBe(true);
+            expect(dialogInstance.maximized()).toBe(true);
         });
 
         it('should restore dialog from maximized state', async () => {
@@ -439,7 +440,7 @@ describe('Dialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(dialogInstance.maximized).toBe(true);
+            expect(dialogInstance.maximized()).toBe(true);
 
             // Then restore
             dialogInstance.maximize();
@@ -447,7 +448,7 @@ describe('Dialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(dialogInstance.maximized).toBe(false);
+            expect(dialogInstance.maximized()).toBe(false);
         });
     });
 
@@ -488,7 +489,8 @@ describe('Dialog', () => {
         });
 
         it('should emit visibleChange event when close method is called', async () => {
-            vi.spyOn(dialogInstance.visibleChange, 'emit').mockImplementation(() => {});
+            const visibleChanges: boolean[] = [];
+            dialogInstance.visible.subscribe((value) => visibleChanges.push(value));
 
             component.visible = true;
             fixture.changeDetectorRef.markForCheck();
@@ -497,7 +499,7 @@ describe('Dialog', () => {
 
             dialogInstance.close(new MouseEvent('click'));
 
-            expect(dialogInstance.visibleChange.emit).toHaveBeenCalledWith(false);
+            expect(visibleChanges).toEqual([false]);
         });
 
         it('should emit onMaximize event when maximize button is clicked', async () => {
@@ -558,7 +560,7 @@ describe('Dialog', () => {
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
 
-                expect(dialogInstance.visible).toBe(false);
+                expect(dialogInstance.visible()).toBe(false);
             }
         });
 
@@ -570,34 +572,35 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.visible).toBe(true);
+            expect(dialogInstance.visible()).toBe(true);
 
             // Wait for wrapper to be created
             await new Promise((resolve) => setTimeout(resolve, 200));
 
             // Test enableModality which should set up mask click listener
-            if (dialogInstance.enableModality && dialogInstance.wrapper) {
+            if (dialogInstance.enableModality && dialogInstance.wrapper()) {
                 dialogInstance.enableModality();
                 await new Promise((resolve) => setTimeout(resolve, 50));
 
-                vi.spyOn(dialogInstance.visibleChange, 'emit').mockImplementation(() => {});
+                const visibleChanges: boolean[] = [];
+                dialogInstance.visible.subscribe((value) => visibleChanges.push(value));
 
                 // Simulate mousedown on wrapper (which is what the mask click listener listens to)
                 const mouseDownEvent = new MouseEvent('mousedown', { bubbles: true });
                 Object.defineProperty(mouseDownEvent, 'target', {
-                    value: dialogInstance.wrapper,
+                    value: dialogInstance.wrapper(),
                     enumerable: true
                 });
 
-                dialogInstance.wrapper.dispatchEvent(mouseDownEvent);
+                dialogInstance.wrapper()!.dispatchEvent(mouseDownEvent);
                 await new Promise((resolve) => setTimeout(resolve, 50));
                 fixture.changeDetectorRef.markForCheck();
                 await fixture.whenStable();
 
-                expect(dialogInstance.visibleChange.emit).toHaveBeenCalledWith(false);
+                expect(visibleChanges).toEqual([false]);
             } else {
                 // If no wrapper, just test that dismissableMask property is set correctly
-                expect(dialogInstance.dismissableMask).toBe(true);
+                expect(dialogInstance.dismissableMask()).toBe(true);
             }
         });
     });
@@ -674,7 +677,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.focusTrap).toBe(false);
+            expect(dialogInstance.focusTrap()).toBe(false);
         });
 
         it('should handle maximizing when not maximizable', async () => {
@@ -729,7 +732,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.closeAriaLabel).toBe('Custom Close Label');
+            expect(dialogInstance.closeAriaLabel()).toBe('Custom Close Label');
         });
 
         it('should manage focus properly on show', async () => {
@@ -742,7 +745,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.focusOnShow).toBe(true);
+            expect(dialogInstance.focusOnShow()).toBe(true);
         });
 
         it('should label the dialog by the generated header id by default', async () => {
@@ -809,7 +812,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.closeTabindex).toBe('1');
+            expect(dialogInstance.closeTabindex()).toBe('1');
         });
     });
 
@@ -827,7 +830,7 @@ describe('Dialog', () => {
             // Wait for animation to complete and escape listener to be bound
             await new Promise((resolve) => setTimeout(resolve, 300));
 
-            expect(dialogInstance.visible).toBe(true);
+            expect(dialogInstance.visible()).toBe(true);
 
             const escapeEvent = new KeyboardEvent('keydown', {
                 key: 'Escape',
@@ -840,7 +843,7 @@ describe('Dialog', () => {
             await new Promise((resolve) => setTimeout(resolve, 100));
 
             // Dialog should be closed after escape key
-            expect(dialogInstance.visible).toBe(false);
+            expect(dialogInstance.visible()).toBe(false);
         });
 
         it('should not close dialog on Escape key when closeOnEscape is false', async () => {
@@ -853,7 +856,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.visible).toBe(true);
+            expect(dialogInstance.visible()).toBe(true);
 
             const escapeEvent = new KeyboardEvent('keydown', {
                 key: 'Escape',
@@ -990,10 +993,10 @@ describe('Dialog', () => {
                 expect(() => pTemplateDialogInstance.ngAfterContentInit()).not.toThrow();
 
                 // Check that templates are assigned
-                expect(pTemplateDialogInstance.headerT).toBeDefined();
-                expect(pTemplateDialogInstance.contentT).toBeDefined();
-                expect(pTemplateDialogInstance.footerT).toBeDefined();
-                expect(pTemplateDialogInstance.closeIconT).toBeDefined();
+                expect(pTemplateDialogInstance.headerT()).toBeDefined();
+                expect(pTemplateDialogInstance.contentT()).toBeDefined();
+                expect(pTemplateDialogInstance.footerT()).toBeDefined();
+                expect(pTemplateDialogInstance.closeIconT()).toBeDefined();
             });
         });
 
@@ -1192,21 +1195,21 @@ describe('Dialog', () => {
             await maximizableFixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(maximizableDialogInstance.maximized).toBeFalsy();
+            expect(maximizableDialogInstance.maximized()).toBeFalsy();
 
             maximizableDialogInstance.maximize();
             maximizableFixture.changeDetectorRef.markForCheck();
             await maximizableFixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(maximizableDialogInstance.maximized).toBe(true);
+            expect(maximizableDialogInstance.maximized()).toBe(true);
 
             maximizableDialogInstance.maximize();
             maximizableFixture.changeDetectorRef.markForCheck();
             await maximizableFixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(maximizableDialogInstance.maximized).toBe(false);
+            expect(maximizableDialogInstance.maximized()).toBe(false);
         });
     });
 
@@ -1221,7 +1224,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.styleClass).toBe('my-custom-dialog');
+            expect(dialogInstance.styleClass()).toBe('my-custom-dialog');
         });
 
         it('should apply custom maskStyleClass', async () => {
@@ -1234,7 +1237,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.maskStyleClass).toBe('my-custom-mask');
+            expect(dialogInstance.maskStyleClass()).toBe('my-custom-mask');
         });
 
         it('should apply inline styles', async () => {
@@ -1247,7 +1250,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.style).toEqual({ backgroundColor: 'red', width: '500px' });
+            expect(dialogInstance.style()).toEqual({ backgroundColor: 'red', width: '500px' });
         });
 
         it('should apply content styles', async () => {
@@ -1261,8 +1264,8 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.contentStyle).toEqual({ padding: '20px' });
-            expect(dialogInstance.contentStyleClass).toBe('custom-content-class');
+            expect(dialogInstance.contentStyle()).toEqual({ padding: '20px' });
+            expect(dialogInstance.contentStyleClass()).toBe('custom-content-class');
         });
 
         it('should apply mask styles', async () => {
@@ -1275,7 +1278,7 @@ describe('Dialog', () => {
             await fixture.whenStable();
             await new Promise((resolve) => setTimeout(resolve, 0));
 
-            expect(dialogInstance.maskStyle).toEqual({ backgroundColor: 'rgba(0,0,0,0.8)' });
+            expect(dialogInstance.maskStyle()).toEqual({ backgroundColor: 'rgba(0,0,0,0.8)' });
         });
     });
 
@@ -1293,8 +1296,9 @@ describe('Dialog', () => {
         });
 
         it('should create breakpoint styles when breakpoints are provided', () => {
-            // Set breakpoints on dialogInstance directly since it's an input property
-            dialogInstance.breakpoints = { '960px': '75vw', '640px': '90vw' };
+            component.breakpoints = { '960px': '75vw', '640px': '90vw' };
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
 
             vi.spyOn(dialogInstance, 'createStyle').mockImplementation(() => {});
             dialogInstance.ngOnInit();
@@ -1349,7 +1353,7 @@ describe('Dialog', () => {
             const mouseEvent = new MouseEvent('mousedown', { clientX: 100, clientY: 100 });
             dialogInstance.initResize(mouseEvent);
 
-            expect(dialogInstance.resizing).toBe(true);
+            expect(dialogInstance.resizing()).toBe(true);
         });
 
         it('should emit onResizeInit event', () => {
@@ -1538,13 +1542,13 @@ describe('Dialog', () => {
                 pt = {
                     mask: ({ instance }: any) => {
                         return {
-                            class: instance?.visible ? 'VISIBLE_MASK' : 'HIDDEN_MASK'
+                            class: instance?.visible() ? 'VISIBLE_MASK' : 'HIDDEN_MASK'
                         };
                     },
                     header: ({ instance }: any) => {
                         return {
                             style: {
-                                'background-color': instance?.maximizable ? 'lightblue' : 'white'
+                                'background-color': instance?.maximizable() ? 'lightblue' : 'white'
                             }
                         };
                     }
@@ -1792,7 +1796,6 @@ describe('Dialog', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [Dialog, SharedModule],
     template: `
         <p-dialog [visible]="true" header="H">
@@ -1816,5 +1819,104 @@ describe('Dialog Signal Query API', () => {
 
         expect(instance.headerViewChild()).toBeDefined();
         expect(instance.templates().some((t: any) => t.getType() === 'content')).toBe(true);
+    });
+});
+
+describe('Dialog signal inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [Dialog],
+        template: `<p-dialog [(visible)]="visible" [style]="style" [showHeader]="showHeader" header="Title" [class]="hostClass">Body</p-dialog>`
+    })
+    class SignalInputsHost {
+        visible = false;
+        style: { [key: string]: any } | undefined = { width: '300px' };
+        showHeader = true;
+        hostClass = 'custom-host';
+    }
+
+    let fixture: ComponentFixture<SignalInputsHost>;
+    let host: SignalInputsHost;
+    let dialog: Dialog;
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    const container = () => document.querySelector('[role="dialog"]') as HTMLElement | null;
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideNoopAnimations()] });
+        fixture = TestBed.createComponent(SignalInputsHost);
+        host = fixture.componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        dialog = fixture.debugElement.query(By.directive(Dialog)).componentInstance;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    it('should render the real component and stay closed until visible is set', () => {
+        expect(dialog).toBeInstanceOf(Dialog);
+        expect(dialog.visible()).toBe(false);
+        expect(dialog.maskVisible()).toBeFalsy();
+        expect(container()).toBeNull();
+    });
+
+    it('should render when visible is bound to true and write false back through the two-way binding on close', async () => {
+        await update(() => (host.visible = true));
+
+        expect(dialog.maskVisible()).toBe(true);
+        expect(dialog.renderDialog()).toBe(true);
+        expect(container()).toBeTruthy();
+
+        dialog.close(new MouseEvent('click'));
+        await fixture.whenStable();
+
+        expect(dialog.visible()).toBe(false);
+        expect(host.visible).toBe(false);
+    });
+
+    it('should work on a copy of the bound style and keep the last one when the binding is cleared', async () => {
+        const bound = host.style;
+
+        expect(dialog._style()).toEqual({ width: '300px' });
+        expect(dialog._style()).not.toBe(bound);
+        expect(dialog.originalStyle()).toBe(bound);
+
+        await update(() => (host.style = undefined));
+        expect(dialog._style()).toEqual({ width: '300px' });
+        expect(dialog.originalStyle()).toBe(bound);
+
+        await update(() => (host.style = { width: '500px' }));
+        expect(dialog._style()).toEqual({ width: '500px' });
+        expect(bound).toEqual({ width: '300px' });
+    });
+
+    it('should label the dialog by its header only while the header is shown', async () => {
+        await update(() => (host.visible = true));
+        expect(container()!.getAttribute('aria-labelledby')).toBe(dialog.headerId());
+
+        await update(() => (host.showHeader = false));
+        expect(container()!.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('should stop reacting to Escape once the document listener is unbound', () => {
+        const closeSpy = vi.spyOn(dialog, 'close').mockImplementation(() => {});
+
+        dialog.bindDocumentEscapeListener();
+        expect(dialog.documentEscapeListener()).toBeTruthy();
+
+        dialog.unbindDocumentEscapeListener();
+        expect(dialog.documentEscapeListener()).toBeNull();
+
+        dialog.container.set(document.createElement('div'));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+        expect(closeSpy).not.toHaveBeenCalled();
     });
 });

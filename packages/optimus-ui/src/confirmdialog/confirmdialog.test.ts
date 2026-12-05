@@ -321,12 +321,12 @@ describe('ConfirmDialog', () => {
         });
 
         it('should have correct default values', () => {
-            expect(confirmDialogInstance.acceptVisible).toBe(true);
-            expect(confirmDialogInstance.rejectVisible).toBe(true);
-            expect(confirmDialogInstance.closeOnEscape).toBe(true);
-            expect(confirmDialogInstance.blockScroll).toBe(true);
-            expect(confirmDialogInstance.draggable).toBe(true);
-            expect(confirmDialogInstance.position).toBe('center');
+            expect(confirmDialogInstance.acceptVisible()).toBe(true);
+            expect(confirmDialogInstance.rejectVisible()).toBe(true);
+            expect(confirmDialogInstance.closeOnEscape()).toBe(true);
+            expect(confirmDialogInstance.blockScroll()).toBe(true);
+            expect(confirmDialogInstance.draggable()).toBe(true);
+            expect(confirmDialogInstance.position()).toBe('center');
         });
 
         it('should render p-dialog component', () => {
@@ -336,7 +336,7 @@ describe('ConfirmDialog', () => {
 
         it('should pass the alertdialog role to the dialog without repeating it on the host', () => {
             const dialogElement = fixture.debugElement.query(By.css('p-dialog'));
-            expect(dialogElement.componentInstance.role).toBe('alertdialog');
+            expect(dialogElement.componentInstance.role()).toBe('alertdialog');
             expect(dialogElement.nativeElement.hasAttribute('role')).toBe(false);
         });
     });
@@ -347,7 +347,7 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.header).toBe('Updated Header');
+            expect(confirmDialogInstance.header()).toBe('Updated Header');
         });
 
         it('should update message property', async () => {
@@ -355,7 +355,7 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.message).toBe('Updated message');
+            expect(confirmDialogInstance.message()).toBe('Updated message');
         });
 
         it('should update icon property', async () => {
@@ -363,7 +363,7 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.icon).toBe('pi pi-info');
+            expect(confirmDialogInstance.icon()).toBe('pi pi-info');
         });
 
         it('should update visible property', async () => {
@@ -371,7 +371,7 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.visible).toBe(true);
+            expect(confirmDialogInstance._visible()).toBe(true);
         });
 
         it('should update position property', async () => {
@@ -379,7 +379,7 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.position).toBe('top');
+            expect(confirmDialogInstance.position()).toBe('top');
         });
 
         it('should update style and styleClass properties', async () => {
@@ -388,8 +388,8 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.style).toEqual({ width: '400px' });
-            expect(confirmDialogInstance.styleClass).toBe('custom-dialog');
+            expect(confirmDialogInstance.style()).toEqual({ width: '400px' });
+            expect(confirmDialogInstance.styleClass()).toBe('custom-dialog');
         });
 
         it('should update button properties', async () => {
@@ -400,10 +400,10 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.acceptLabel).toBe('Accept');
-            expect(confirmDialogInstance.rejectLabel).toBe('Reject');
-            expect(confirmDialogInstance.acceptIcon).toBe('pi pi-check');
-            expect(confirmDialogInstance.rejectIcon).toBe('pi pi-times');
+            expect(confirmDialogInstance.acceptLabel()).toBe('Accept');
+            expect(confirmDialogInstance.rejectLabel()).toBe('Reject');
+            expect(confirmDialogInstance.acceptIcon()).toBe('pi pi-check');
+            expect(confirmDialogInstance.rejectIcon()).toBe('pi pi-times');
         });
 
         it('should update button visibility properties', async () => {
@@ -412,8 +412,8 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.acceptVisible).toBe(false);
-            expect(confirmDialogInstance.rejectVisible).toBe(false);
+            expect(confirmDialogInstance.acceptVisible()).toBe(false);
+            expect(confirmDialogInstance.rejectVisible()).toBe(false);
         });
 
         it('should update button style class properties', async () => {
@@ -422,8 +422,8 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.acceptButtonStyleClass).toBe('custom-accept');
-            expect(confirmDialogInstance.rejectButtonStyleClass).toBe('custom-reject');
+            expect(confirmDialogInstance.acceptButtonStyleClass()).toBe('custom-accept');
+            expect(confirmDialogInstance.rejectButtonStyleClass()).toBe('custom-reject');
         });
 
         it('should update accessibility properties', async () => {
@@ -433,9 +433,9 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.acceptAriaLabel).toBe('Accept action');
-            expect(confirmDialogInstance.rejectAriaLabel).toBe('Reject action');
-            expect(confirmDialogInstance.closeAriaLabel).toBe('Close dialog');
+            expect(confirmDialogInstance.acceptAriaLabel()).toBe('Accept action');
+            expect(confirmDialogInstance.rejectAriaLabel()).toBe('Reject action');
+            expect(confirmDialogInstance.closeAriaLabel()).toBe('Close dialog');
         });
 
         it('should update behavior properties', async () => {
@@ -446,10 +446,10 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.closeOnEscape).toBe(false);
-            expect(confirmDialogInstance.dismissableMask).toBe(true);
-            expect(confirmDialogInstance.blockScroll).toBe(false);
-            expect(confirmDialogInstance.draggable).toBe(false);
+            expect(confirmDialogInstance.closeOnEscape()).toBe(false);
+            expect(confirmDialogInstance.dismissableMask()).toBe(true);
+            expect(confirmDialogInstance.blockScroll()).toBe(false);
+            expect(confirmDialogInstance.draggable()).toBe(false);
         });
     });
 
@@ -861,7 +861,7 @@ describe('ConfirmDialog', () => {
         it('should not copy confirmation keys onto the component instance', async () => {
             await showConfirmation({ message: 'First', closable: false, acceptButtonProps: { severity: 'danger' } });
 
-            expect(confirmDialogInstance.closable).toBe(true);
+            expect(confirmDialogInstance.closable()).toBe(true);
             expect((confirmDialogInstance as any).acceptButtonProps).toBeUndefined();
         });
 
@@ -887,7 +887,7 @@ describe('ConfirmDialog', () => {
             await serviceFixture.whenStable();
 
             const confirmDialogInstance = serviceFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
-            expect(confirmDialogInstance.visible).toBe(true);
+            expect(confirmDialogInstance._visible()).toBe(true);
         });
 
         it('should handle accept callback from ConfirmationService', async () => {
@@ -954,9 +954,9 @@ describe('ConfirmDialog', () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
 
             const confirmDialogInstance = accessibilityFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
-            expect(confirmDialogInstance.acceptAriaLabel).toBe('Accept confirmation');
-            expect(confirmDialogInstance.rejectAriaLabel).toBe('Reject confirmation');
-            expect(confirmDialogInstance.closeAriaLabel).toBe('Close dialog');
+            expect(confirmDialogInstance.acceptAriaLabel()).toBe('Accept confirmation');
+            expect(confirmDialogInstance.rejectAriaLabel()).toBe('Reject confirmation');
+            expect(confirmDialogInstance.closeAriaLabel()).toBe('Close dialog');
         });
 
         it('should handle focus management', async () => {
@@ -998,7 +998,7 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.styleClass).toBe('my-custom-dialog');
+            expect(confirmDialogInstance.styleClass()).toBe('my-custom-dialog');
         });
 
         it('should apply button style classes', async () => {
@@ -1008,8 +1008,8 @@ describe('ConfirmDialog', () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
 
             const confirmDialogInstance = buttonPropsFixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
-            expect(confirmDialogInstance.acceptButtonStyleClass).toBe('custom-accept');
-            expect(confirmDialogInstance.rejectButtonStyleClass).toBe('custom-reject');
+            expect(confirmDialogInstance.acceptButtonStyleClass()).toBe('custom-accept');
+            expect(confirmDialogInstance.rejectButtonStyleClass()).toBe('custom-reject');
         });
     });
 
@@ -1022,9 +1022,9 @@ describe('ConfirmDialog', () => {
             await fixture.whenStable();
 
             const dialog = fixture.debugElement.query(By.directive(Dialog));
-            expect(dialog.componentInstance.visible).toBe(true);
-            expect(dialog.componentInstance.draggable).toBe(false);
-            expect(dialog.componentInstance.blockScroll).toBe(false);
+            expect(dialog.componentInstance.visible()).toBe(true);
+            expect(dialog.componentInstance.draggable()).toBe(false);
+            expect(dialog.componentInstance.blockScroll()).toBe(false);
         });
 
         it('should handle dialog visibility changes', async () => {
@@ -1039,7 +1039,7 @@ describe('ConfirmDialog', () => {
 
     describe('Edge Cases and Error Handling', () => {
         it('should handle missing confirmation gracefully', () => {
-            confirmDialogInstance.confirmation = null as any;
+            confirmDialogInstance.confirmation.set(null);
 
             expect(() => {
                 confirmDialogInstance.option('message');
@@ -1053,9 +1053,9 @@ describe('ConfirmDialog', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(confirmDialogInstance.header).toBe('' as any);
-            expect(confirmDialogInstance.message).toBe('' as any);
-            expect(confirmDialogInstance.icon).toBe('' as any);
+            expect(confirmDialogInstance.header()).toBe('' as any);
+            expect(confirmDialogInstance.message()).toBe('' as any);
+            expect(confirmDialogInstance.icon()).toBe('' as any);
         });
 
         it('should handle undefined properties gracefully', async () => {
@@ -1106,7 +1106,9 @@ describe('ConfirmDialog', () => {
         });
 
         it('should have option method for accessing properties', () => {
-            confirmDialogInstance.message = 'test message';
+            component.message = 'test message';
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
 
             expect(confirmDialogInstance.option('message')).toBe('test message');
         });
@@ -1329,13 +1331,13 @@ describe('ConfirmDialog', () => {
                 pt = {
                     pcDialog: ({ instance }: any) => {
                         return {
-                            class: instance?.visible ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
+                            class: instance?._visible() ? 'VISIBLE_CLASS' : 'HIDDEN_CLASS'
                         };
                     },
                     message: ({ instance }: any) => {
                         return {
                             style: {
-                                color: instance?.visible ? 'black' : 'gray'
+                                color: instance?._visible() ? 'black' : 'gray'
                             }
                         };
                     }
@@ -1648,5 +1650,72 @@ describe('ConfirmDialog', () => {
                 expect(component.onDestroyCalled).toBe(true);
             });
         });
+    });
+});
+
+describe('ConfirmDialog signal inputs', () => {
+    @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
+        imports: [ConfirmDialog],
+        providers: [ConfirmationService],
+        template: `<p-confirmdialog [visible]="visible" [message]="message" header="Confirm" />`
+    })
+    class SignalInputsHost {
+        visible = false;
+        message = 'Proceed?';
+        confirmationService = inject_1(ConfirmationService);
+    }
+
+    let fixture: ComponentFixture<SignalInputsHost>;
+    let host: SignalInputsHost;
+    let confirmDialog: ConfirmDialog;
+
+    const update = async (change: () => void) => {
+        change();
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+    };
+
+    beforeEach(async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        fixture = TestBed.createComponent(SignalInputsHost);
+        host = fixture.componentInstance;
+        fixture.detectChanges();
+        await fixture.whenStable();
+        confirmDialog = fixture.debugElement.query(By.directive(ConfirmDialog)).componentInstance;
+    });
+
+    afterEach(() => {
+        fixture.destroy();
+    });
+
+    it('should follow the visible input and keep its own state after hiding', async () => {
+        expect(confirmDialog).toBeInstanceOf(ConfirmDialog);
+        expect(confirmDialog._visible()).toBe(false);
+
+        await update(() => (host.visible = true));
+        expect(confirmDialog._visible()).toBe(true);
+        expect(confirmDialog.maskVisible()).toBe(true);
+        expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.visible()).toBe(true);
+
+        confirmDialog.hide();
+        await fixture.whenStable();
+
+        expect(confirmDialog._visible()).toBe(false);
+        expect(confirmDialog.visible()).toBe(true);
+        expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.visible()).toBe(false);
+    });
+
+    it('should open for a requested confirmation and read options from it before the inputs', async () => {
+        host.confirmationService.confirm({ message: 'From the service' });
+        await fixture.whenStable();
+
+        expect(confirmDialog._visible()).toBe(true);
+        expect(confirmDialog.confirmation()?.message).toBe('From the service');
+        expect(confirmDialog.option('message')).toBe('From the service');
+        expect(confirmDialog.option('header')).toBe('Confirm');
+
+        confirmDialog.onDialogHide();
+        expect(confirmDialog.option('message')).toBe('Proceed?');
     });
 });

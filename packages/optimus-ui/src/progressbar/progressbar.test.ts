@@ -584,8 +584,26 @@ describe('ProgressBar', () => {
             await fixture.whenStable();
 
             const rootElement = fixture.debugElement.query(By.directive(ProgressBar));
-            const ariaValueNow = rootElement.nativeElement.getAttribute('aria-valuenow');
-            expect(ariaValueNow === 'null' || ariaValueNow === 'NaN').toBe(true);
+            expect(rootElement.nativeElement.hasAttribute('aria-valuenow')).toBe(false);
+        });
+
+        it.each([undefined, null, '', 'abc'])('should resolve a %p value to undefined instead of NaN', async (value) => {
+            component.value = value as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(progressBarInstance.value()).toBeUndefined();
+            expect(progressBarElement.nativeElement.hasAttribute('aria-valuenow')).toBe(false);
+            expect(progressBarElement.nativeElement.textContent).not.toContain('NaN');
+        });
+
+        it('should coerce a numeric string value', async () => {
+            component.value = '42' as any;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+
+            expect(progressBarInstance.value()).toBe(42);
+            expect(progressBarElement.nativeElement.getAttribute('aria-valuenow')).toBe('42');
         });
     });
 
@@ -598,8 +616,7 @@ describe('ProgressBar', () => {
             await fixture.whenStable();
 
             expect(() => fixture.detectChanges()).not.toThrow();
-            const actualValue = progressBarInstance.value();
-            expect(actualValue === undefined || isNaN(actualValue)).toBe(true);
+            expect(progressBarInstance.value()).toBeUndefined();
             expect(progressBarInstance.color()).toBeUndefined();
             expect(progressBarElement.nativeElement.classList).toContain('p-progressbar');
         });

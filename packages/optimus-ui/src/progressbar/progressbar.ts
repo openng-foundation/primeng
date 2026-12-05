@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { afterEveryRender, booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, NgModule, numberAttribute, TemplateRef, ViewEncapsulation, contentChild, contentChildren } from '@angular/core';
+import { afterEveryRender, booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input, NgModule, TemplateRef, ViewEncapsulation, contentChild, contentChildren } from '@angular/core';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { Bind } from '@openng/optimus-ui/bind';
 import { ProgressBarContentTemplateContext, ProgressBarPassThrough } from '@openng/optimus-ui/types/progressbar';
+import { optionalNumberAttribute } from '@openng/optimus-ui/utils';
 import { ProgressBarStyle } from './style/progressbarstyle';
 
 /**
@@ -51,7 +52,7 @@ export class ProgressBar extends BaseComponent<ProgressBarPassThrough> {
      * Current value of the progress.
      * @group Props
      */
-    readonly value = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
+    readonly value = input<number | undefined, unknown>(undefined, { transform: optionalNumberAttribute });
     /**
      * Whether to display the progress bar value.
      * @group Props

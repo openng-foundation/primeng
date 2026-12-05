@@ -868,6 +868,68 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-listbox', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-listbox [options]="cities" [(ngModel)]="city" styleClass="w-full"></p-listbox>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-listbox [options]="cities" [(ngModel)]="city" class="w-full"></p-listbox>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-listBox', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-listBox [options]="cities" [styleClass]="myClass"></p-listBox>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-listBox [options]="cities" [class]="myClass"></p-listBox>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-list-box', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-list-box class="mb-8" styleClass="w-full" [options]="cities"></p-list-box>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-list-box class="mb-8 w-full" [options]="cities"></p-list-box>\n`);
+    });
+
+    it('rewrites a static styleClass to class on p-orderlist', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-orderlist [value]="products" styleClass="w-full"></p-orderlist>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-orderlist [value]="products" class="w-full"></p-orderlist>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-orderList', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-orderList [value]="products" [styleClass]="myClass"></p-orderList>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-orderList [value]="products" [class]="myClass"></p-orderList>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-order-list', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-order-list class="mb-8" styleClass="w-full" [value]="products"></p-order-list>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-order-list class="mb-8 w-full" [value]="products"></p-order-list>\n`);
+    });
+
+    it('leaves styleClass alone on p-picklist, which keeps the input', async () => {
+        const runner = createMigrationRunner();
+        const source = `<p-picklist [(source)]="source" [(target)]="target" styleClass="w-full"></p-picklist>\n`;
+        const tree = createAppTree({ '/src/app/app.html': source });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(source);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

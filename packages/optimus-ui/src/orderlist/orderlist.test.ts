@@ -1,6 +1,6 @@
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -50,7 +50,7 @@ interface Product {
             [ariaLabel]="ariaLabel"
             [ariaLabelledBy]="ariaLabelledBy"
             [ariaFilterLabel]="ariaFilterLabel"
-            [styleClass]="styleClass"
+            [class]="styleClass"
             [buttonProps]="buttonProps"
             [moveUpButtonProps]="moveUpButtonProps"
             [moveTopButtonProps]="moveTopButtonProps"
@@ -412,16 +412,16 @@ describe('OrderList', () => {
         });
 
         it('should have default values', () => {
-            expect(orderList.controlsPosition).toBe('left');
-            expect(orderList.metaKeySelection).toBe(false);
-            expect(orderList.dragdrop).toBe(false);
-            expect(orderList.breakpoint).toBe('960px');
-            expect(orderList.filterMatchMode).toBe('contains');
-            expect(orderList.scrollHeight).toBe('14rem');
-            expect(orderList.autoOptionFocus).toBe(true);
-            expect(orderList.stripedRows).toBeFalsy();
-            expect(orderList.disabled).toBe(false);
-            expect(orderList.responsive).toBeFalsy();
+            expect(orderList.controlsPosition()).toBe('left');
+            expect(orderList.metaKeySelection()).toBe(false);
+            expect(orderList.dragdrop()).toBe(false);
+            expect(orderList.breakpoint()).toBe('960px');
+            expect(orderList.filterMatchMode()).toBe('contains');
+            expect(orderList.scrollHeight()).toBe('14rem');
+            expect(orderList.autoOptionFocus()).toBe(true);
+            expect(orderList.stripedRows()).toBeFalsy();
+            expect(orderList.disabled()).toBe(false);
+            expect(orderList.responsive()).toBeFalsy();
         });
 
         it('should accept custom values', async () => {
@@ -435,23 +435,23 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.header).toBe('Custom Header');
-            expect(orderList.responsive).toBe(true);
-            expect(orderList.stripedRows).toBe(true);
-            expect(orderList.metaKeySelection).toBe(true);
-            expect(orderList.dragdrop).toBe(true);
-            expect(orderList.controlsPosition).toBe('right');
-            expect(orderList.filterBy).toBe('name');
+            expect(orderList.header()).toBe('Custom Header');
+            expect(orderList.responsive()).toBe(true);
+            expect(orderList.stripedRows()).toBe(true);
+            expect(orderList.metaKeySelection()).toBe(true);
+            expect(orderList.dragdrop()).toBe(true);
+            expect(orderList.controlsPosition()).toBe('right');
+            expect(orderList.filterBy()).toBe('name');
         });
 
         it('should initialize with provided value', () => {
-            expect(orderList.value).toEqual(component.products);
-            expect(orderList.value?.length).toBe(5);
+            expect(orderList.value()).toEqual(component.products);
+            expect(orderList.value()?.length).toBe(5);
         });
 
         it('should initialize selection as empty array', () => {
-            expect(orderList.selection).toEqual([]);
-            expect(orderList.d_selection).toEqual([]);
+            expect(orderList.selection()).toEqual([]);
+            expect(orderList.d_selection()).toEqual([]);
         });
 
         it('should generate unique id', () => {
@@ -654,11 +654,11 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            orderList.filterValue = 'test';
+            orderList.filterValue.set('test');
             orderList.resetFilter();
             await fixture.whenStable();
 
-            expect(orderList.filterValue).toBe('');
+            expect(orderList.filterValue()).toBe('');
         });
 
         it('should check if item is visible', async () => {
@@ -670,7 +670,7 @@ describe('OrderList', () => {
             expect(orderList.isItemVisible(component.products[0])).toBe(true);
 
             // With filter
-            orderList.filterValue = 'Product A';
+            orderList.filterValue.set('Product A');
             orderList.filter();
             await fixture.whenStable();
 
@@ -691,7 +691,7 @@ describe('OrderList', () => {
             await fixture.whenStable();
 
             expect(component.onSelectionChange).toHaveBeenCalledWith(newSelection);
-            expect(orderList.d_selection).toEqual(newSelection);
+            expect(orderList.d_selection()).toEqual(newSelection);
         });
 
         it('should emit onSelectionChange event with originalEvent', async () => {
@@ -736,7 +736,7 @@ describe('OrderList', () => {
             await fixture.whenStable();
 
             expect(component.onFilterEvent).toHaveBeenCalled();
-            expect(orderList.filterValue).toBe('product a');
+            expect(orderList.filterValue()).toBe('product a');
         });
 
         it('should emit onFocus event', () => {
@@ -794,7 +794,8 @@ describe('OrderList', () => {
             templateFixture.detectChanges();
 
             // After ngAfterContentInit, some templates should be set
-            const hasIconTemplates = templateOrderList._moveUpIconTemplate || templateOrderList._moveTopIconTemplate || templateOrderList._moveDownIconTemplate || templateOrderList._moveBottomIconTemplate || templateOrderList._filterIconTemplate;
+            const hasIconTemplates =
+                templateOrderList._moveUpIconTemplate() || templateOrderList._moveTopIconTemplate() || templateOrderList._moveDownIconTemplate() || templateOrderList._moveBottomIconTemplate() || templateOrderList._filterIconTemplate();
             expect(hasIconTemplates).toBeTruthy();
         });
 
@@ -928,7 +929,7 @@ describe('OrderList', () => {
             component.dragdrop = true;
             fixture.detectChanges();
 
-            expect(orderList.dragdrop).toBe(true);
+            expect(orderList.dragdrop()).toBe(true);
         });
 
         it('should handle drop event', () => {
@@ -1132,12 +1133,12 @@ describe('OrderList', () => {
         });
 
         it('should filter items based on filter value', () => {
-            orderList.filterValue = 'product a';
+            orderList.filterValue.set('product a');
             orderList.filter();
 
-            expect(orderList.visibleOptions).toBeTruthy();
-            expect(orderList.visibleOptions?.length).toBe(1);
-            expect(orderList.visibleOptions?.[0].name).toBe('Product A');
+            expect(orderList.visibleOptions()).toBeTruthy();
+            expect(orderList.visibleOptions()?.length).toBe(1);
+            expect(orderList.visibleOptions()?.[0].name).toBe('Product A');
         });
 
         it('should filter items on keyup event', async () => {
@@ -1154,24 +1155,24 @@ describe('OrderList', () => {
             filterOrderList.onFilterKeyup(event);
             await filterFixture.whenStable();
 
-            expect(filterOrderList.filterValue).toBe('electronics');
-            expect(filterOrderList.visibleOptions?.length).toBe(2);
+            expect(filterOrderList.filterValue()).toBe('electronics');
+            expect(filterOrderList.visibleOptions()?.length).toBe(2);
         });
 
         it('should reset filter correctly', () => {
-            orderList.filterValue = 'test';
+            orderList.filterValue.set('test');
             orderList.resetFilter();
             fixture.detectChanges();
 
-            expect(orderList.filterValue).toBe('');
+            expect(orderList.filterValue()).toBe('');
         });
 
         it('should handle empty filter results', () => {
-            orderList.filterValue = 'nonexistent';
+            orderList.filterValue.set('nonexistent');
             orderList.filter();
 
-            expect(orderList.visibleOptions).toBeTruthy();
-            expect(orderList.visibleOptions?.length).toBe(0);
+            expect(orderList.visibleOptions()).toBeTruthy();
+            expect(orderList.visibleOptions()?.length).toBe(0);
             expect(orderList.isEmpty()).toBe(true);
         });
 
@@ -1180,10 +1181,10 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            orderList.filterValue = 'product';
+            orderList.filterValue.set('product');
             orderList.filter();
 
-            expect(orderList.visibleOptions?.length).toBe(5); // All products start with "Product"
+            expect(orderList.visibleOptions()?.length).toBe(5); // All products start with "Product"
         });
 
         it('should handle filter with locale', async () => {
@@ -1191,10 +1192,10 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            orderList.filterValue = 'PRODUCT';
+            orderList.filterValue.set('PRODUCT');
             orderList.filter();
 
-            expect(orderList.visibleOptions?.length).toBe(5);
+            expect(orderList.visibleOptions()?.length).toBe(5);
         });
     });
 
@@ -1204,25 +1205,27 @@ describe('OrderList', () => {
             expect(listbox).toBeTruthy();
 
             // Test selection through component
-            orderList.d_selection = [component.products[0]];
+            orderList.d_selection.set([component.products[0]]);
             expect(orderList.isSelected(component.products[0])).toBe(true);
             expect(orderList.isSelected(component.products[1])).toBe(false);
         });
 
         it('should handle multiple selection', () => {
-            orderList.d_selection = [component.products[0], component.products[2]];
+            orderList.d_selection.set([component.products[0], component.products[2]]);
 
             expect(orderList.isSelected(component.products[0])).toBe(true);
             expect(orderList.isSelected(component.products[1])).toBe(false);
             expect(orderList.isSelected(component.products[2])).toBe(true);
         });
 
-        it('should update selection through setter', () => {
+        it('should update selection through the input', async () => {
             const newSelection = [component.products[1], component.products[3]];
-            orderList.selection = newSelection;
+            component.selection = newSelection;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
-            expect(orderList.d_selection).toEqual(newSelection);
-            expect(orderList.selection).toEqual(newSelection);
+            expect(orderList.d_selection()).toEqual(newSelection);
+            expect(orderList.selection()).toEqual(newSelection);
         });
 
         it('should handle meta key selection', async () => {
@@ -1230,7 +1233,7 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.metaKeySelection).toBe(true);
+            expect(orderList.metaKeySelection()).toBe(true);
         });
 
         it('should handle selection change events', async () => {
@@ -1247,7 +1250,7 @@ describe('OrderList', () => {
 
             expect(component.onSelectionChange).toHaveBeenCalledWith(changeEvent.value);
             expect(component.onSelectionChangeEvent).toHaveBeenCalledWith(changeEvent);
-            expect(orderList.d_selection).toEqual(changeEvent.value);
+            expect(orderList.d_selection()).toEqual(changeEvent.value);
         });
     });
 
@@ -1259,9 +1262,9 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.ariaLabel).toBe('Product order list');
-            expect(orderList.ariaLabelledBy).toBe('header-id');
-            expect(orderList.ariaFilterLabel).toBe('Filter products');
+            expect(orderList.ariaLabel()).toBe('Product order list');
+            expect(orderList.ariaLabelledBy()).toBe('header-id');
+            expect(orderList.ariaFilterLabel()).toBe('Filter products');
         });
 
         it('should have move button ARIA labels', () => {
@@ -1276,7 +1279,7 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.tabindex).toBe(5);
+            expect(orderList.tabindex()).toBe(5);
         });
 
         it('should handle autoOptionFocus', async () => {
@@ -1284,7 +1287,7 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.autoOptionFocus).toBe(false);
+            expect(orderList.autoOptionFocus()).toBe(false);
         });
 
         it('should handle focus and blur events', () => {
@@ -1357,7 +1360,7 @@ describe('OrderList', () => {
             const endTime = performance.now();
 
             expect(endTime - startTime).toBeLessThan(1000);
-            expect(orderList.value?.length).toBe(1000);
+            expect(orderList.value()?.length).toBe(1000);
         });
 
         it('should handle malformed data', () => {
@@ -1376,11 +1379,11 @@ describe('OrderList', () => {
 
             // Concurrent move and filter
             orderList.moveUp();
-            orderList.filterValue = 'Product';
+            orderList.filterValue.set('Product');
             orderList.filter();
             await fixture.whenStable();
 
-            expect(orderList.visibleOptions).toBeTruthy();
+            expect(orderList.visibleOptions()).toBeTruthy();
         });
     });
 
@@ -1399,7 +1402,7 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.listStyle).toEqual({ height: '400px', border: '1px solid red' });
+            expect(orderList.listStyle()).toEqual({ height: '400px', border: '1px solid red' });
         });
 
         it('should handle responsive styling', async () => {
@@ -1408,8 +1411,8 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.responsive).toBe(true);
-            expect(orderList.breakpoint).toBe('768px');
+            expect(orderList.responsive()).toBe(true);
+            expect(orderList.breakpoint()).toBe('768px');
         });
 
         it('should apply striped rows', async () => {
@@ -1417,7 +1420,7 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.stripedRows).toBe(true);
+            expect(orderList.stripedRows()).toBe(true);
         });
 
         it('should handle controls position', async () => {
@@ -1425,7 +1428,7 @@ describe('OrderList', () => {
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
 
-            expect(orderList.controlsPosition).toBe('right');
+            expect(orderList.controlsPosition()).toBe('right');
         });
 
         it('should apply button styles', async () => {
@@ -1473,19 +1476,21 @@ describe('OrderList', () => {
     describe('Lifecycle and Cleanup', () => {
         it('should initialize properly', () => {
             expect(orderList.id).toMatch(/^pn_id_/);
-            expect(orderList.d_selection).toEqual([]);
+            expect(orderList.d_selection()).toEqual([]);
             expect(orderList.filterService).toBeTruthy();
         });
 
-        it('should handle ngOnInit correctly', () => {
+        it('should handle ngOnInit correctly', async () => {
             vi.spyOn(orderList, 'createStyle').mockImplementation(() => {});
 
-            orderList.responsive = true;
-            orderList.filterBy = 'name';
+            component.responsive = true;
+            component.filterBy = 'name';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             orderList.ngOnInit();
 
             expect(orderList.createStyle).toHaveBeenCalled();
-            expect(orderList.filterOptions).toBeTruthy();
+            expect(orderList.filterOptions()).toBeTruthy();
         });
 
         it('should handle ngAfterContentInit correctly', () => {
@@ -1498,8 +1503,10 @@ describe('OrderList', () => {
             expect(templateFixture.componentInstance.products.length).toBeGreaterThan(0);
         });
 
-        it('should destroy style on destroy', () => {
-            orderList.responsive = true;
+        it('should destroy style on destroy', async () => {
+            component.responsive = true;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
             orderList.ngOnInit();
             orderList.createStyle();
 
@@ -1509,22 +1516,30 @@ describe('OrderList', () => {
             expect(orderList.destroyStyle).toHaveBeenCalled();
         });
 
-        it('should handle value changes', () => {
+        it('should copy a new value into visibleOptions while drag and drop is on', async () => {
             const newProducts = [{ id: '10', code: 'P010', name: 'New Product', description: 'New Description', price: 1000, quantity: 1, inventoryStatus: 'INSTOCK', category: 'New Category' }];
 
-            orderList.value = newProducts;
+            component.dragdrop = true;
+            component.products = newProducts;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
-            expect(orderList._value).toEqual(newProducts);
+            expect(orderList.visibleOptions()).toEqual(newProducts);
+            expect(orderList.visibleOptions()).not.toBe(newProducts);
         });
 
-        it('should handle value changes with filter', () => {
-            orderList.filterBy = 'name';
-            orderList.filterValue = 'test';
+        it('should handle value changes with filter', async () => {
+            component.filterBy = 'name';
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
+            orderList.filterValue.set('test');
             vi.spyOn(orderList, 'filter').mockImplementation(() => {});
 
             const newProducts = [{ id: '10', code: 'P010', name: 'Test Product', description: 'Test Description', price: 1000, quantity: 1, inventoryStatus: 'INSTOCK', category: 'Test Category' }];
 
-            orderList.value = newProducts;
+            component.products = newProducts;
+            fixture.changeDetectorRef.markForCheck();
+            await fixture.whenStable();
 
             expect(orderList.filter).toHaveBeenCalled();
         });
@@ -1533,7 +1548,7 @@ describe('OrderList', () => {
     describe('TrackBy Function', () => {
         it('should use default trackBy function', () => {
             const item = { id: '1', name: 'Test' };
-            const result = orderList.trackBy(0, item);
+            const result = orderList.trackBy()(0, item);
             expect(result).toBe(item.id);
         });
 
@@ -1543,7 +1558,7 @@ describe('OrderList', () => {
             fixture.detectChanges();
 
             const item = { id: '1', code: 'TEST', name: 'Test' };
-            const result = orderList.trackBy(0, item);
+            const result = orderList.trackBy()(0, item);
             expect(result).toBe('TEST');
         });
     });
@@ -1569,16 +1584,16 @@ describe('OrderList', () => {
             it('should process all pTemplate templates in ngAfterContentInit', async () => {
                 await comprehensiveFixture.whenStable();
 
-                expect(comprehensiveOrderList._itemTemplate).toBeDefined();
-                expect(comprehensiveOrderList._headerTemplate).toBeDefined();
-                expect(comprehensiveOrderList._emptyMessageTemplate).toBeDefined();
-                expect(comprehensiveOrderList._emptyFilterMessageTemplate).toBeDefined();
-                expect(comprehensiveOrderList._filterTemplate).toBeDefined();
-                expect(comprehensiveOrderList._moveUpIconTemplate).toBeDefined();
-                expect(comprehensiveOrderList._moveTopIconTemplate).toBeDefined();
-                expect(comprehensiveOrderList._moveDownIconTemplate).toBeDefined();
-                expect(comprehensiveOrderList._moveBottomIconTemplate).toBeDefined();
-                expect(comprehensiveOrderList._filterIconTemplate).toBeDefined();
+                expect(comprehensiveOrderList._itemTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._headerTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._emptyMessageTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._emptyFilterMessageTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._filterTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._moveUpIconTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._moveTopIconTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._moveDownIconTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._moveBottomIconTemplate()).toBeDefined();
+                expect(comprehensiveOrderList._filterIconTemplate()).toBeDefined();
             });
 
             it('should apply item template with context (product, selected, index)', async () => {
@@ -1595,7 +1610,6 @@ describe('OrderList', () => {
 
             it('should apply item template with selection context', async () => {
                 comprehensiveComponent.selection = [comprehensiveComponent.products[0]];
-                comprehensiveOrderList.selection = [comprehensiveComponent.products[0]];
                 comprehensiveFixture.changeDetectorRef.markForCheck();
                 comprehensiveFixture.detectChanges();
                 await comprehensiveFixture.whenStable();
@@ -1617,7 +1631,7 @@ describe('OrderList', () => {
                     expect(headerElement.nativeElement.textContent).toBe('Custom OrderList Header with pTemplate');
                 } else {
                     // Fallback: verify template is configured
-                    expect(comprehensiveOrderList._headerTemplate).toBeDefined();
+                    expect(comprehensiveOrderList._headerTemplate()).toBeDefined();
                 }
             });
 
@@ -1641,7 +1655,7 @@ describe('OrderList', () => {
                 comprehensiveFixture.changeDetectorRef.markForCheck();
                 comprehensiveFixture.detectChanges();
 
-                comprehensiveOrderList.filterValue = 'nonexistent';
+                comprehensiveOrderList.filterValue.set('nonexistent');
                 comprehensiveOrderList.filter();
                 comprehensiveFixture.changeDetectorRef.markForCheck();
                 comprehensiveFixture.detectChanges();
@@ -1652,7 +1666,7 @@ describe('OrderList', () => {
                     expect(emptyFilterElement.nativeElement.textContent).toBe('No filtered items found - pTemplate');
                 } else {
                     // Fallback: verify empty filter state
-                    expect(comprehensiveOrderList.visibleOptions?.length).toBe(0);
+                    expect(comprehensiveOrderList.visibleOptions()?.length).toBe(0);
                 }
             });
 
@@ -1667,7 +1681,7 @@ describe('OrderList', () => {
                     expect(filterElement.nativeElement.placeholder).toBe('Search products...');
                 } else {
                     // Fallback: verify filter is configured
-                    expect(comprehensiveOrderList._filterTemplate).toBeDefined();
+                    expect(comprehensiveOrderList._filterTemplate()).toBeDefined();
                 }
             });
 
@@ -1685,7 +1699,7 @@ describe('OrderList', () => {
                     }
                 } else {
                     // Fallback: verify template is configured
-                    expect(comprehensiveOrderList._moveUpIconTemplate).toBeDefined();
+                    expect(comprehensiveOrderList._moveUpIconTemplate()).toBeDefined();
                 }
             });
 
@@ -1703,7 +1717,7 @@ describe('OrderList', () => {
                     }
                 } else {
                     // Fallback: verify template is configured
-                    expect(comprehensiveOrderList._moveTopIconTemplate).toBeDefined();
+                    expect(comprehensiveOrderList._moveTopIconTemplate()).toBeDefined();
                 }
             });
 
@@ -1721,7 +1735,7 @@ describe('OrderList', () => {
                     }
                 } else {
                     // Fallback: verify template is configured
-                    expect(comprehensiveOrderList._moveDownIconTemplate).toBeDefined();
+                    expect(comprehensiveOrderList._moveDownIconTemplate()).toBeDefined();
                 }
             });
 
@@ -1739,7 +1753,7 @@ describe('OrderList', () => {
                     }
                 } else {
                     // Fallback: verify template is configured
-                    expect(comprehensiveOrderList._moveBottomIconTemplate).toBeDefined();
+                    expect(comprehensiveOrderList._moveBottomIconTemplate()).toBeDefined();
                 }
             });
         });
@@ -1811,7 +1825,7 @@ describe('OrderList', () => {
                 await contentChildFixture.whenStable();
 
                 // Trigger filtering through OrderList
-                contentChildOrderList.filterValue = 'nonexistent';
+                contentChildOrderList.filterValue.set('nonexistent');
                 contentChildOrderList.filter();
                 contentChildFixture.changeDetectorRef.markForCheck();
                 contentChildFixture.detectChanges();
@@ -1822,7 +1836,7 @@ describe('OrderList', () => {
                     expect(emptyFilterElement.nativeElement.textContent).toBe('ContentChild Empty Filter Template');
                 } else {
                     // Fallback: verify empty filter state
-                    expect(contentChildOrderList.visibleOptions?.length).toBe(0);
+                    expect(contentChildOrderList.visibleOptions()?.length).toBe(0);
                 }
             });
 
@@ -1856,7 +1870,6 @@ describe('OrderList', () => {
 
                 // Add selection - set both component and orderList selection
                 comprehensiveComponent.selection = [comprehensiveComponent.products[0]];
-                comprehensiveOrderList.selection = [comprehensiveComponent.products[0]];
                 comprehensiveFixture.changeDetectorRef.markForCheck();
                 comprehensiveFixture.detectChanges();
                 await comprehensiveFixture.whenStable();
@@ -1872,7 +1885,7 @@ describe('OrderList', () => {
                 comprehensiveFixture.detectChanges();
 
                 // Apply filter
-                comprehensiveOrderList.filterValue = 'Product A';
+                comprehensiveOrderList.filterValue.set('Product A');
                 comprehensiveOrderList.filter();
                 comprehensiveFixture.changeDetectorRef.markForCheck();
                 comprehensiveFixture.detectChanges();
@@ -1912,7 +1925,6 @@ describe('OrderList', () => {
 // ---------------------------------------------------------------------------
 
 @Component({
-    standalone: true,
     imports: [OrderList, SharedModule],
     template: `
         <p-orderlist [value]="items">
@@ -1938,5 +1950,200 @@ describe('OrderList Signal Query API', () => {
 
         expect(instance.listViewChild()).toBeDefined();
         expect(instance.templates().some((t: any) => t.getType() === 'item')).toBe(true);
+    });
+});
+
+@Component({
+    imports: [OrderList, SharedModule],
+    template: `
+        <p-orderlist [class]="hostClass()" [value]="items()" [selection]="selection()" [dragdrop]="dragdrop()" [filterBy]="filterBy()" [controlsPosition]="controlsPosition()" [disabled]="disabled()" dataKey="name">
+            @if (withTemplate()) {
+                <ng-template pTemplate="item" let-item
+                    ><span data-testid="signal-item">{{ item.name }}!</span></ng-template
+                >
+            }
+        </p-orderlist>
+    `
+})
+class OrderListSignalInputsHostComponent {
+    hostClass = signal<string | undefined>(undefined);
+    items = signal<any[] | undefined>([{ name: 'Alpha' }, { name: 'Beta' }, { name: 'Gamma' }]);
+    selection = signal<any[]>(undefined as any);
+    dragdrop = signal(false);
+    filterBy = signal<string | undefined>(undefined);
+    controlsPosition = signal<'left' | 'right'>('left');
+    disabled = signal(false);
+    withTemplate = signal(false);
+}
+
+@Component({
+    imports: [OrderList],
+    template: `<p-orderlist [dragdrop]="true" />`
+})
+class OrderListUnboundValueHostComponent {}
+
+describe('OrderList signal inputs', () => {
+    let fixture: ComponentFixture<OrderListSignalInputsHostComponent>;
+    let host: OrderListSignalInputsHostComponent;
+    let orderList: OrderList;
+    let el: HTMLElement;
+
+    const labels = () => Array.from(el.querySelectorAll('li.p-listbox-option')).map((li) => li.textContent?.trim());
+    const moveButtons = () => Array.from(el.querySelectorAll('.p-orderlist-controls button')) as HTMLButtonElement[];
+
+    beforeEach(async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            imports: [OrderListSignalInputsHostComponent, OrderListUnboundValueHostComponent],
+            providers: [provideZonelessChangeDetection(), provideNoopAnimations()]
+        });
+        fixture = TestBed.createComponent(OrderListSignalInputsHostComponent);
+        host = fixture.componentInstance;
+        await fixture.whenStable();
+        const debugEl = fixture.debugElement.query(By.directive(OrderList));
+        orderList = debugEl.componentInstance;
+        el = debugEl.nativeElement;
+    });
+
+    it('should merge a native class with the root classes and follow controlsPosition', async () => {
+        expect(orderList).toBeInstanceOf(OrderList);
+        expect(el.classList.contains('p-orderlist')).toBe(true);
+        expect(el.classList.contains('p-orderlist-controls-left')).toBe(true);
+
+        host.hostClass.set('my-orderlist');
+        host.controlsPosition.set('right');
+        await fixture.whenStable();
+
+        expect(el.classList.contains('p-orderlist')).toBe(true);
+        expect(el.classList.contains('my-orderlist')).toBe(true);
+        expect(el.classList.contains('p-orderlist-controls-left')).toBe(false);
+        expect(el.classList.contains('p-orderlist-controls-right')).toBe(true);
+    });
+
+    it('should start with an empty selection and disabled move buttons when selection is not set', () => {
+        expect(orderList.d_selection()).toEqual([]);
+        expect(moveButtons().length).toBe(4);
+        expect(moveButtons().every((button) => button.disabled)).toBe(true);
+    });
+
+    it('should take the selection from the input, keep a selection made in the list, and follow the input again', async () => {
+        const items = host.items()!;
+        host.selection.set([items[1]]);
+        await fixture.whenStable();
+
+        expect(orderList.d_selection()).toEqual([items[1]]);
+        expect(moveButtons().every((button) => !button.disabled)).toBe(true);
+        expect(el.querySelector('li.p-listbox-option-selected')?.textContent?.trim()).toBe('Beta');
+
+        orderList.onChangeSelection({ originalEvent: new Event('click'), value: [items[2]] });
+        await fixture.whenStable();
+
+        expect(orderList.d_selection()).toEqual([items[2]]);
+        expect(orderList.selection()).toEqual([items[1]]);
+        expect(el.querySelector('li.p-listbox-option-selected')?.textContent?.trim()).toBe('Gamma');
+
+        host.selection.set([items[0]]);
+        await fixture.whenStable();
+
+        expect(orderList.d_selection()).toEqual([items[0]]);
+        expect(el.querySelector('li.p-listbox-option-selected')?.textContent?.trim()).toBe('Alpha');
+    });
+
+    it('should disable the move buttons through the disabled input', async () => {
+        host.selection.set([host.items()![0]]);
+        await fixture.whenStable();
+        expect(moveButtons().every((button) => !button.disabled)).toBe(true);
+
+        host.disabled.set(true);
+        await fixture.whenStable();
+
+        expect(moveButtons().every((button) => button.disabled)).toBe(true);
+    });
+
+    it('should reorder the bound array in place when a move button is clicked', async () => {
+        const items = host.items()!;
+        host.selection.set([items[2]]);
+        await fixture.whenStable();
+
+        moveButtons()[0].click();
+        await fixture.whenStable();
+
+        expect(items.map((item) => item.name)).toEqual(['Alpha', 'Gamma', 'Beta']);
+        expect(labels()).toEqual(['Alpha', 'Gamma', 'Beta']);
+        expect(orderList.movedUp()).toBe(true);
+
+        moveButtons()[2].click();
+        await fixture.whenStable();
+
+        expect(labels()).toEqual(['Alpha', 'Beta', 'Gamma']);
+        expect(orderList.movedDown()).toBe(true);
+    });
+
+    it('should copy value into visibleOptions only while drag and drop is on', async () => {
+        expect(orderList.visibleOptions()).toBeUndefined();
+
+        host.dragdrop.set(true);
+        const next = [{ name: 'Delta' }, { name: 'Epsilon' }];
+        host.items.set(next);
+        await fixture.whenStable();
+
+        expect(orderList.visibleOptions()).toEqual(next);
+        expect(orderList.visibleOptions()).not.toBe(next);
+
+        host.items.set(undefined);
+        await fixture.whenStable();
+
+        expect(orderList.visibleOptions()).toEqual([]);
+    });
+
+    it('should filter a new value again while a filter value is active', async () => {
+        host.filterBy.set('name');
+        await fixture.whenStable();
+
+        orderList.filterValue.set('ta');
+        orderList.filter();
+        expect(orderList.visibleOptions()?.map((item) => item.name)).toEqual(['Beta']);
+
+        host.items.set([{ name: 'Theta' }, { name: 'Iota' }, { name: 'Kappa' }]);
+        await fixture.whenStable();
+
+        expect(orderList.visibleOptions()?.map((item) => item.name)).toEqual(['Theta', 'Iota']);
+    });
+
+    it('should expose filterOptions only while filterBy is set', async () => {
+        expect(orderList.filterOptions()).toBeUndefined();
+
+        host.filterBy.set('name');
+        await fixture.whenStable();
+
+        const options = orderList.filterOptions();
+        expect(typeof options?.filter).toBe('function');
+        expect(typeof options?.reset).toBe('function');
+        expect(orderList.filterOptions()).toBe(options);
+        expect(el.querySelector('input[role="searchbox"]')).toBeTruthy();
+
+        host.filterBy.set(undefined);
+        await fixture.whenStable();
+
+        expect(orderList.filterOptions()).toBeUndefined();
+        expect(el.querySelector('input[role="searchbox"]')).toBeNull();
+    });
+
+    it('should render an item template added after the first render', async () => {
+        expect(el.querySelector('[data-testid="signal-item"]')).toBeNull();
+
+        host.withTemplate.set(true);
+        await fixture.whenStable();
+
+        expect(Array.from(el.querySelectorAll('[data-testid="signal-item"]')).map((node) => node.textContent)).toEqual(['Alpha!', 'Beta!', 'Gamma!']);
+    });
+
+    it('should leave visibleOptions untouched when value is never bound', async () => {
+        const unboundFixture = TestBed.createComponent(OrderListUnboundValueHostComponent);
+        await unboundFixture.whenStable();
+        const unbound: OrderList = unboundFixture.debugElement.query(By.directive(OrderList)).componentInstance;
+
+        expect(unbound.dragdrop()).toBe(true);
+        expect(unbound.visibleOptions()).toBeUndefined();
     });
 });

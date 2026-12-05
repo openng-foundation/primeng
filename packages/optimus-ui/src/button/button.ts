@@ -1,5 +1,25 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, contentChild, Directive, effect, inject, InjectionToken, input, Input, NgModule, numberAttribute, TemplateRef, ViewEncapsulation, contentChildren, output } from '@angular/core';
+import {
+    booleanAttribute,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    contentChild,
+    Directive,
+    effect,
+    inject,
+    input,
+    NgModule,
+    numberAttribute,
+    TemplateRef,
+    ViewEncapsulation,
+    contentChildren,
+    output,
+    afterEveryRender,
+    linkedSignal,
+    signal,
+    untracked
+} from '@angular/core';
 import { addClass, createElement, findSingle, isEmpty } from '@openng/optimus-ui-utils';
 import { PrimeTemplate, SharedModule } from '@openng/optimus-ui/api';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
@@ -11,14 +31,6 @@ import { SpinnerIcon } from '@openng/optimus-ui/icons';
 import { Ripple } from '@openng/optimus-ui/ripple';
 import type { ButtonIconTemplateContext, ButtonLoadingIconTemplateContext, ButtonPassThrough, ButtonProps, ButtonSeverity } from '@openng/optimus-ui/types/button';
 import { ButtonStyle } from './style/buttonstyle';
-
-const BUTTON_INSTANCE = new InjectionToken<Button>('BUTTON_INSTANCE');
-
-const BUTTON_DIRECTIVE_INSTANCE = new InjectionToken<ButtonDirective>('BUTTON_DIRECTIVE_INSTANCE');
-
-const BUTTON_LABEL_INSTANCE = new InjectionToken<ButtonLabel>('BUTTON_LABEL_INSTANCE');
-
-const BUTTON_ICON_INSTANCE = new InjectionToken<ButtonIcon>('BUTTON_ICON_INSTANCE');
 
 export type ButtonIconPosition = 'left' | 'right' | 'top' | 'bottom';
 
@@ -33,8 +45,7 @@ const INTERNAL_BUTTON_CLASSES = {
 
 @Directive({
     selector: '[pButtonLabel]',
-    providers: [ButtonStyle, { provide: BUTTON_LABEL_INSTANCE, useExisting: ButtonLabel }, { provide: PARENT_INSTANCE, useExisting: ButtonLabel }],
-    standalone: true,
+    providers: [ButtonStyle, { provide: PARENT_INSTANCE, useExisting: ButtonLabel }],
     host: {
         '[class.p-button-label]': '!$unstyled() && true'
     },
@@ -63,8 +74,6 @@ export class ButtonLabel extends BaseComponent {
      */
     pButtonLabelUnstyled = input<boolean | undefined>();
 
-    $pcButtonLabel: ButtonLabel | undefined = inject(BUTTON_LABEL_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
     constructor() {
@@ -77,17 +86,16 @@ export class ButtonLabel extends BaseComponent {
         effect(() => {
             this.pButtonLabelUnstyled() && this.directiveUnstyled.set(this.pButtonLabelUnstyled());
         });
-    }
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
     }
 }
 
 @Directive({
     selector: '[pButtonIcon]',
-    providers: [ButtonStyle, { provide: BUTTON_ICON_INSTANCE, useExisting: ButtonIcon }, { provide: PARENT_INSTANCE, useExisting: ButtonIcon }],
-    standalone: true,
+    providers: [ButtonStyle, { provide: PARENT_INSTANCE, useExisting: ButtonIcon }],
     host: {
         '[class.p-button-icon]': '!$unstyled() && true'
     },
@@ -116,8 +124,6 @@ export class ButtonIcon extends BaseComponent {
      */
     pButtonUnstyled = input<boolean | undefined>();
 
-    $pcButtonIcon: ButtonIcon | undefined = inject(BUTTON_ICON_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
     constructor() {
@@ -130,10 +136,10 @@ export class ButtonIcon extends BaseComponent {
         effect(() => {
             this.pButtonUnstyled() && this.directiveUnstyled.set(this.pButtonUnstyled());
         });
-    }
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
     }
 }
 /**
@@ -142,8 +148,7 @@ export class ButtonIcon extends BaseComponent {
  */
 @Directive({
     selector: '[pButton]',
-    standalone: true,
-    providers: [ButtonStyle, { provide: BUTTON_DIRECTIVE_INSTANCE, useExisting: ButtonDirective }, { provide: PARENT_INSTANCE, useExisting: ButtonDirective }],
+    providers: [ButtonStyle, { provide: PARENT_INSTANCE, useExisting: ButtonDirective }],
     host: {
         '[class.p-button-icon-only]': '!$unstyled() && isIconOnly()',
         '[class.p-button-text]': ' !$unstyled() && isTextButton()'
@@ -152,8 +157,6 @@ export class ButtonIcon extends BaseComponent {
 })
 export class ButtonDirective extends BaseComponent {
     componentName = 'Button';
-
-    $pcButtonDirective: ButtonDirective | undefined = inject(BUTTON_DIRECTIVE_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
@@ -179,11 +182,7 @@ export class ButtonDirective extends BaseComponent {
      */
     pButtonUnstyled = input<boolean | undefined>();
 
-    @Input() hostName: any = '';
-
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('root'));
-    }
+    readonly hostName = input<any>('');
 
     constructor() {
         super();
@@ -199,9 +198,57 @@ export class ButtonDirective extends BaseComponent {
         effect(() => {
             const unstyled = this.$unstyled();
 
-            if (this.initialized && unstyled) {
+            if (untracked(() => this.initialized()) && unstyled) {
                 this.setStyleClass();
             }
+        });
+
+        effect(() => {
+            this.label();
+
+            untracked(() => {
+                if (this.initialized()) {
+                    this.updateLabel();
+                    this.updateIcon();
+                    this.setStyleClass();
+                }
+            });
+        });
+
+        effect(() => {
+            this.icon();
+
+            untracked(() => {
+                if (this.initialized()) {
+                    this.updateIcon();
+                    this.setStyleClass();
+                }
+            });
+        });
+
+        effect(() => {
+            this.loading();
+
+            untracked(() => {
+                if (this.initialized()) {
+                    this.updateIcon();
+                    this.setStyleClass();
+                }
+            });
+        });
+
+        effect(() => {
+            this.severity();
+
+            untracked(() => {
+                if (this.initialized()) {
+                    this.setStyleClass();
+                }
+            });
+        });
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('root'));
         });
     }
 
@@ -209,49 +256,49 @@ export class ButtonDirective extends BaseComponent {
      * Add a textual class to the button without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) text: boolean = false;
+    readonly text = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a plain textual class to the button without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) plain: boolean = false;
+    readonly plain = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a shadow to indicate elevation.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) raised: boolean = false;
+    readonly raised = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Defines the size of the button.
      * @group Props
      */
-    @Input() size: 'small' | 'large' | undefined;
+    readonly size = input<'small' | 'large' | undefined>(undefined);
 
     /**
      * Add a border class without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) outlined: boolean = false;
+    readonly outlined = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a circular border radius to the button.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) rounded: boolean = false;
+    readonly rounded = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Position of the icon.
      * @group Props
      */
-    @Input() iconPos: ButtonIconPosition = 'left';
+    readonly iconPos = input<ButtonIconPosition>('left');
 
     /**
      * Icon to display in loading state.
      * @group Props
      */
-    @Input() loadingIcon: string | undefined;
+    readonly loadingIcon = input<string | undefined>(undefined);
 
     /**
      * Spans 100% width of the container when enabled.
@@ -266,17 +313,15 @@ export class ButtonDirective extends BaseComponent {
 
     isIconOnly = computed(() => !!(!this.labelSignal() && this.iconSignal()));
 
-    public _label: string | undefined;
+    public _label = this.linkedProp<string | undefined>(() => this.label(), 'label');
 
-    public _icon: string | undefined;
+    public _icon = this.linkedProp<string | undefined>(() => this.icon(), 'icon');
 
-    public _loading: boolean = false;
+    public _loading = this.linkedProp<boolean>(() => this.loading(), 'loading');
 
-    private _severity: ButtonSeverity;
+    private _severity = this.linkedProp<ButtonSeverity>(() => this.severity(), 'severity');
 
-    _buttonProps!: ButtonProps;
-
-    public initialized: boolean | undefined;
+    public initialized = signal<boolean | undefined>(undefined);
 
     private get htmlElement(): HTMLElement {
         return this.el.nativeElement as HTMLElement;
@@ -286,95 +331,63 @@ export class ButtonDirective extends BaseComponent {
 
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
-    isTextButton = computed(() => !!(!this.iconSignal() && this.labelSignal() && this.text));
+    isTextButton = computed(() => !!(!this.iconSignal() && this.labelSignal() && this.text()));
 
     /**
      * Text of the button.
      * @deprecated use pButtonLabel directive instead.
      * @group Props
      */
-    @Input() get label(): string | undefined {
-        return this._label as string;
-    }
-
-    set label(val: string) {
-        this._label = val;
-
-        if (this.initialized) {
-            this.updateLabel();
-            this.updateIcon();
-            this.setStyleClass();
-        }
-    }
+    readonly label = input<string | undefined>(undefined);
 
     /**
      * Name of the icon.
      * @deprecated use pButtonIcon directive instead
      * @group Props
      */
-    @Input() get icon(): string {
-        return this._icon as string;
-    }
-
-    set icon(val: string) {
-        this._icon = val;
-
-        if (this.initialized) {
-            this.updateIcon();
-            this.setStyleClass();
-        }
-    }
+    readonly icon = input<string | undefined>(undefined);
 
     /**
      * Whether the button is in loading state.
      * @group Props
      */
-    @Input() get loading(): boolean {
-        return this._loading;
-    }
-
-    set loading(val: boolean) {
-        this._loading = val;
-
-        if (this.initialized) {
-            this.updateIcon();
-            this.setStyleClass();
-        }
-    }
+    readonly loading = input<boolean>(false);
 
     /**
      * Used to pass all properties of the ButtonProps to the Button component.
      * @deprecated assign props directly to the button element.
      * @group Props
      */
-    @Input() get buttonProps(): ButtonProps {
-        return this._buttonProps;
-    }
-
-    set buttonProps(val: ButtonProps) {
-        this._buttonProps = val;
-
-        if (val && typeof val === 'object') {
-            //@ts-ignore
-            Object.entries(val).forEach(([k, v]) => this[`_${k}`] !== v && (this[`_${k}`] = v));
-        }
-    }
+    readonly buttonProps = input<ButtonProps | undefined>(undefined);
 
     /**
      * Defines the style of the button.
      * @group Props
      */
-    @Input()
-    get severity(): ButtonSeverity {
-        return this._severity;
-    }
+    readonly severity = input<ButtonSeverity>(undefined);
 
-    set severity(value: ButtonSeverity) {
-        this._severity = value;
+    private linkedProp<T>(value: () => T, key: string) {
+        return linkedSignal<{ value: T; buttonProps: ButtonProps | undefined }, T>({
+            source: () => ({ value: value(), buttonProps: this.buttonProps() }),
+            computation: (source, previous) => {
+                const buttonProps = source.buttonProps;
+                const fromButtonProps = !!buttonProps && typeof buttonProps === 'object' && key in buttonProps;
 
-        if (this.initialized) {
-            this.setStyleClass();
-        }
+                if (!previous) {
+                    return fromButtonProps ? buttonProps[key] : source.value;
+                }
+
+                if (source.value !== previous.source.value) {
+                    return source.value;
+                }
+
+                if (buttonProps !== previous.source.buttonProps && fromButtonProps) {
+                    return buttonProps[key];
+                }
+
+                return previous.value;
+            }
+        });
     }
 
     spinnerIcon = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" class="p-icon-spin">
@@ -397,75 +410,75 @@ export class ButtonDirective extends BaseComponent {
         if (isPlatformBrowser(this.platformId)) {
             this.createIcon();
             this.createLabel();
-            this.initialized = true;
+            this.initialized.set(true);
         }
     }
 
     getStyleClass(): string[] {
         const styleClass: string[] = [INTERNAL_BUTTON_CLASSES.button, INTERNAL_BUTTON_CLASSES.component];
 
-        if (this.icon && !this.label && isEmpty(this.htmlElement.textContent)) {
+        if (this._icon() && !this._label() && isEmpty(this.htmlElement.textContent)) {
             styleClass.push(INTERNAL_BUTTON_CLASSES.iconOnly);
         }
 
-        if (this.loading) {
+        if (this._loading()) {
             styleClass.push(INTERNAL_BUTTON_CLASSES.disabled, INTERNAL_BUTTON_CLASSES.loading);
 
-            if (!this.icon && this.label) {
+            if (!this._icon() && this._label()) {
                 styleClass.push(INTERNAL_BUTTON_CLASSES.labelOnly);
             }
 
-            if (this.icon && !this.label && !isEmpty(this.htmlElement.textContent)) {
+            if (this._icon() && !this._label() && !isEmpty(this.htmlElement.textContent)) {
                 styleClass.push(INTERNAL_BUTTON_CLASSES.iconOnly);
             }
         }
 
-        if (this.text) {
+        if (this.text()) {
             styleClass.push('p-button-text');
         }
 
-        if (this.severity) {
-            styleClass.push(`p-button-${this.severity}`);
+        if (this._severity()) {
+            styleClass.push(`p-button-${this._severity()}`);
         }
 
-        if (this.plain) {
+        if (this.plain()) {
             styleClass.push('p-button-plain');
         }
 
-        if (this.raised) {
+        if (this.raised()) {
             styleClass.push('p-button-raised');
         }
 
-        if (this.size) {
-            styleClass.push(`p-button-${this.size}`);
+        if (this.size()) {
+            styleClass.push(`p-button-${this.size()}`);
         }
 
-        if (this.outlined) {
+        if (this.outlined()) {
             styleClass.push('p-button-outlined');
         }
 
-        if (this.rounded) {
+        if (this.rounded()) {
             styleClass.push('p-button-rounded');
         }
 
-        if (this.size === 'small') {
+        if (this.size() === 'small') {
             styleClass.push('p-button-sm');
         }
 
-        if (this.size === 'large') {
+        if (this.size() === 'large') {
             styleClass.push('p-button-lg');
         }
 
-        if (this.hasFluid) {
+        if (this.hasFluid()) {
             styleClass.push('p-button-fluid');
         }
 
         return this.$unstyled() ? [] : styleClass;
     }
 
-    get hasFluid() {
+    hasFluid = computed(() => {
         return this.fluid() ?? !!this.pcFluid;
-    }
+    });
 
     setStyleClass() {
         const styleClass = this.getStyleClass();
@@ -486,21 +499,22 @@ export class ButtonDirective extends BaseComponent {
 
     createLabel() {
         const created = findSingle(this.htmlElement, '[data-pc-section="buttonlabel"]');
-        if (!created && this.label) {
-            let labelElement = <HTMLElement>createElement('span', { class: this.cx('label'), 'p-bind': this.ptm('buttonlabel'), 'aria-hidden': this.icon && !this.label ? 'true' : null });
-            labelElement.appendChild(this.document.createTextNode(this.label));
+        const label = this._label();
+        if (!created && label) {
+            let labelElement = <HTMLElement>createElement('span', { class: this.cx('label'), 'p-bind': this.ptm('buttonlabel'), 'aria-hidden': this._icon() && !label ? 'true' : null });
+            labelElement.appendChild(this.document.createTextNode(label));
             this.htmlElement.appendChild(labelElement);
         }
     }
 
     createIcon() {
         const created = findSingle(this.htmlElement, '[data-pc-section="buttonicon"]');
-        if (!created && (this.icon || this.loading)) {
-            let iconPosClass = this.label && !this.$unstyled() ? 'p-button-icon-' + this.iconPos : null;
+        if (!created && (this._icon() || this._loading())) {
+            let iconPosClass = this._label() && !this.$unstyled() ? 'p-button-icon-' + this.iconPos() : null;
             let iconClass = !this.$unstyled() && this.getIconClass();
             let iconElement: HTMLElement = <HTMLElement>createElement('span', { class: this.cn(this.cx('icon'), iconPosClass, iconClass), 'aria-hidden': 'true', 'p-bind': this.ptm('buttonicon') });
 
-            if (!this.loadingIcon && this.loading) {
+            if (!this.loadingIcon() && this._loading()) {
                 iconElement.innerHTML = this.spinnerIcon;
             }
 
@@ -510,28 +524,29 @@ export class ButtonDirective extends BaseComponent {
 
     updateLabel() {
         let labelElement = findSingle(this.htmlElement, '[data-pc-section="buttonlabel"]');
+        const label = this._label();
 
-        if (!this.label) {
+        if (!label) {
             labelElement && this.htmlElement.removeChild(labelElement);
             return;
         }
 
-        labelElement ? (labelElement.textContent = this.label) : this.createLabel();
+        labelElement ? (labelElement.textContent = label) : this.createLabel();
     }
 
     updateIcon() {
         let iconElement = findSingle(this.htmlElement, '[data-pc-section="buttonicon"]');
         let labelElement = findSingle(this.htmlElement, '[data-pc-section="buttonlabel"]');
 
-        if (this.loading && !this.loadingIcon && iconElement) {
+        if (this._loading() && !this.loadingIcon() && iconElement) {
             iconElement.innerHTML = this.spinnerIcon;
         } else if (iconElement?.innerHTML) {
             iconElement.innerHTML = '';
         }
 
         if (iconElement && !this.$unstyled()) {
-            if (this.iconPos) {
-                iconElement.className = 'p-button-icon ' + (labelElement ? 'p-button-icon-' + this.iconPos : '') + ' ' + this.getIconClass();
+            if (this.iconPos()) {
+                iconElement.className = 'p-button-icon ' + (labelElement ? 'p-button-icon-' + this.iconPos() : '') + ' ' + this.getIconClass();
             } else {
                 iconElement.className = 'p-button-icon ' + this.getIconClass();
             }
@@ -541,11 +556,11 @@ export class ButtonDirective extends BaseComponent {
     }
 
     getIconClass() {
-        return this.loading ? 'p-button-loading-icon ' + (this.loadingIcon ? this.loadingIcon : 'p-icon') : this.icon || 'p-hidden';
+        return this._loading() ? 'p-button-loading-icon ' + (this.loadingIcon() ? this.loadingIcon() : 'p-icon') : this._icon() || 'p-hidden';
     }
 
     onDestroy() {
-        this.initialized = false;
+        this.initialized.set(false);
     }
 }
 /**
@@ -554,228 +569,229 @@ export class ButtonDirective extends BaseComponent {
  */
 @Component({
     selector: 'p-button',
-    standalone: true,
     imports: [CommonModule, Ripple, AutoFocus, SpinnerIcon, BadgeModule, SharedModule, Bind],
     template: `
         <button
-            [attr.type]="type || buttonProps?.type"
-            [attr.aria-label]="ariaLabel || buttonProps?.ariaLabel"
-            [ngStyle]="style || buttonProps?.style"
-            [disabled]="disabled || loading || buttonProps?.disabled"
-            [class]="cn(cx('root'), styleClass, buttonProps?.styleClass)"
+            [attr.type]="type() || buttonProps()?.type"
+            [attr.aria-label]="ariaLabel() || buttonProps()?.ariaLabel"
+            [ngStyle]="style() || buttonProps()?.style"
+            [disabled]="disabled() || loading() || buttonProps()?.disabled"
+            [class]="cn(cx('root'), styleClass(), buttonProps()?.styleClass)"
             (click)="onClick.emit($event)"
             (focus)="onFocus.emit($event)"
             (blur)="onBlur.emit($event)"
             pRipple
-            [attr.tabindex]="tabindex || buttonProps?.tabindex"
-            [pAutoFocus]="autofocus || buttonProps?.autofocus"
+            [attr.tabindex]="tabindex() || buttonProps()?.tabindex"
+            [pAutoFocus]="autofocus() || buttonProps()?.autofocus"
             [pBind]="ptm('root')"
-            [attr.data-p]="dataP"
-            [attr.data-p-disabled]="disabled || loading || buttonProps?.disabled"
-            [attr.data-p-severity]="severity || buttonProps?.severity"
+            [attr.data-p]="dataP()"
+            [attr.data-p-disabled]="disabled() || loading() || buttonProps()?.disabled"
+            [attr.data-p-severity]="severity() || buttonProps()?.severity"
         >
             <ng-content></ng-content>
-            <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate"></ng-container>
-            @if (loading || buttonProps?.loading) {
-                @if (!loadingIconTemplate() && !_loadingIconTemplate) {
-                    @if (loadingIcon || buttonProps?.loadingIcon) {
-                        <span [class]="cn(cx('loadingIcon'), 'pi-spin', loadingIcon || buttonProps?.loadingIcon)" [pBind]="ptm('loadingIcon')" [attr.aria-hidden]="true"></span>
+            <ng-container *ngTemplateOutlet="contentTemplate() || _contentTemplate()"></ng-container>
+            @if (loading() || buttonProps()?.loading) {
+                @if (!loadingIconTemplate() && !_loadingIconTemplate()) {
+                    @if (loadingIcon() || buttonProps()?.loadingIcon) {
+                        <span [class]="cn(cx('loadingIcon'), 'pi-spin', loadingIcon() || buttonProps()?.loadingIcon)" [pBind]="ptm('loadingIcon')" [attr.aria-hidden]="true"></span>
                     }
-                    @if (!(loadingIcon || buttonProps?.loadingIcon)) {
+                    @if (!(loadingIcon() || buttonProps()?.loadingIcon)) {
                         <svg data-p-icon="spinner" [class]="cn(cx('loadingIcon'), cx('spinnerIcon'))" [pBind]="ptm('loadingIcon')" [spin]="true" [attr.aria-hidden]="true" />
                     }
                 }
-                @if (loadingIconTemplate() || _loadingIconTemplate) {
-                    <ng-template *ngTemplateOutlet="loadingIconTemplate() || _loadingIconTemplate; context: { class: cx('loadingIcon'), pt: ptm('loadingIcon') }"></ng-template>
+                @if (loadingIconTemplate() || _loadingIconTemplate()) {
+                    <ng-template *ngTemplateOutlet="loadingIconTemplate() || _loadingIconTemplate(); context: { class: cx('loadingIcon'), pt: ptm('loadingIcon') }"></ng-template>
                 }
             }
-            @if (!(loading || buttonProps?.loading)) {
-                @if ((icon || buttonProps?.icon) && !iconTemplate() && !_iconTemplate) {
-                    <span [class]="cn(cx('icon'), icon || buttonProps?.icon)" [pBind]="ptm('icon')" [attr.data-p]="dataIconP"></span>
+            @if (!(loading() || buttonProps()?.loading)) {
+                @if ((icon() || buttonProps()?.icon) && !iconTemplate() && !_iconTemplate()) {
+                    <span [class]="cn(cx('icon'), icon() || buttonProps()?.icon)" [pBind]="ptm('icon')" [attr.data-p]="dataIconP()"></span>
                 }
-                @if (!icon && (iconTemplate() || _iconTemplate)) {
-                    <ng-template *ngTemplateOutlet="iconTemplate() || _iconTemplate; context: { class: cx('icon'), pt: ptm('icon') }"></ng-template>
+                @if (!icon() && (iconTemplate() || _iconTemplate())) {
+                    <ng-template *ngTemplateOutlet="iconTemplate() || _iconTemplate(); context: { class: cx('icon'), pt: ptm('icon') }"></ng-template>
                 }
             }
-            @if (!contentTemplate() && !_contentTemplate && (label || buttonProps?.label)) {
-                <span [class]="cx('label')" [attr.aria-hidden]="(icon || buttonProps?.icon) && !(label || buttonProps?.label)" [pBind]="ptm('label')" [attr.data-p]="dataLabelP">{{ label || buttonProps?.label }}</span>
+            @if (!contentTemplate() && !_contentTemplate() && (label() || buttonProps()?.label)) {
+                <span [class]="cx('label')" [attr.aria-hidden]="(icon() || buttonProps()?.icon) && !(label() || buttonProps()?.label)" [pBind]="ptm('label')" [attr.data-p]="dataLabelP()">{{ label() || buttonProps()?.label }}</span>
             }
-            @if (!contentTemplate() && !_contentTemplate && (badge || buttonProps?.badge)) {
-                <p-badge [value]="badge || buttonProps?.badge" [severity]="badgeSeverity || buttonProps?.badgeSeverity" [pt]="ptm('pcBadge')" [unstyled]="unstyled()"></p-badge>
+            @if (!contentTemplate() && !_contentTemplate() && (badge() || buttonProps()?.badge)) {
+                <p-badge [value]="badge() || buttonProps()?.badge" [severity]="badgeSeverity() || buttonProps()?.badgeSeverity" [pt]="ptm('pcBadge')" [unstyled]="unstyled()"></p-badge>
             }
         </button>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
-    providers: [ButtonStyle, { provide: BUTTON_INSTANCE, useExisting: Button }, { provide: PARENT_INSTANCE, useExisting: Button }],
+    providers: [ButtonStyle, { provide: PARENT_INSTANCE, useExisting: Button }],
     hostDirectives: [Bind]
 })
 export class Button extends BaseComponent<ButtonPassThrough> {
     componentName = 'Button';
 
-    @Input() hostName: any = '';
-
-    $pcButton: Button | undefined = inject(BUTTON_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
+    readonly hostName = input<any>('');
 
     bindDirectiveInstance = inject(Bind, { self: true });
 
     _componentStyle = inject(ButtonStyle);
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptm('host'));
+        });
     }
 
     /**
      * Type of the button.
      * @group Props
      */
-    @Input() type: string = 'button';
+    readonly type = input<string>('button');
 
     /**
      * Value of the badge.
      * @group Props
      */
-    @Input() badge: string | undefined;
+    readonly badge = input<string | undefined>(undefined);
 
     /**
      * When present, it specifies that the component should be disabled.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) disabled: boolean | undefined;
+    readonly disabled = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     /**
      * Add a shadow to indicate elevation.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) raised: boolean = false;
+    readonly raised = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a circular border radius to the button.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) rounded: boolean = false;
+    readonly rounded = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a textual class to the button without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) text: boolean = false;
+    readonly text = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a plain textual class to the button without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) plain: boolean = false;
+    readonly plain = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a border class without a background initially.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) outlined: boolean = false;
+    readonly outlined = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a link style to the button.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) link: boolean = false;
+    readonly link = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Add a tabindex to the button.
      * @group Props
      */
-    @Input({ transform: numberAttribute }) tabindex: number | undefined;
+    readonly tabindex = input<number | undefined, unknown>(undefined, { transform: numberAttribute });
 
     /**
      * Defines the size of the button.
      * @group Props
      */
-    @Input() size: 'small' | 'large' | undefined;
+    readonly size = input<'small' | 'large' | undefined>(undefined);
 
     /**
      * Specifies the variant of the component.
      * @group Props
      */
-    @Input() variant: 'outlined' | 'text' | undefined;
+    readonly variant = input<'outlined' | 'text' | undefined>(undefined);
 
     /**
      * Inline style of the element.
      * @group Props
      */
-    @Input() style: { [klass: string]: any } | null | undefined;
+    readonly style = input<{ [klass: string]: any } | null | undefined>(undefined);
 
     /**
      * Class of the element.
      * @group Props
      */
-    @Input() styleClass: string | undefined;
+    readonly styleClass = input<string | undefined>(undefined);
 
     /**
      * Style class of the badge.
      * @group Props
      * @deprecated use badgeSeverity instead.
      */
-    @Input() badgeClass: string | undefined;
+    readonly badgeClass = input<string | undefined>(undefined);
 
     /**
      * Severity type of the badge.
      * @group Props
      * @defaultValue secondary
      */
-    @Input() badgeSeverity: 'success' | 'info' | 'warn' | 'danger' | 'help' | 'primary' | 'secondary' | 'contrast' | null | undefined = 'secondary';
+    readonly badgeSeverity = input<'success' | 'info' | 'warn' | 'danger' | 'help' | 'primary' | 'secondary' | 'contrast' | null | undefined>('secondary');
 
     /**
      * Used to define a string that autocomplete attribute the current element.
      * @group Props
      */
-    @Input() ariaLabel: string | undefined;
+    readonly ariaLabel = input<string | undefined>(undefined);
 
     /**
      * When present, it specifies that the component should automatically get focus on load.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) autofocus: boolean | undefined;
+    readonly autofocus = input<boolean | undefined, unknown>(undefined, { transform: booleanAttribute });
 
     /**
      * Position of the icon.
      * @group Props
      */
-    @Input() iconPos: ButtonIconPosition = 'left';
+    readonly iconPos = input<ButtonIconPosition>('left');
 
     /**
      * Name of the icon.
      * @group Props
      */
-    @Input() icon: string | undefined;
+    readonly icon = input<string | undefined>(undefined);
 
     /**
      * Text of the button.
      * @group Props
      */
-    @Input() label: string | undefined;
+    readonly label = input<string | undefined>(undefined);
 
     /**
      * Whether the button is in loading state.
      * @group Props
      */
-    @Input({ transform: booleanAttribute }) loading: boolean = false;
+    readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
 
     /**
      * Icon to display in loading state.
      * @group Props
      */
-    @Input() loadingIcon: string | undefined;
+    readonly loadingIcon = input<string | undefined>(undefined);
 
     /**
      * Defines the style of the button.
      * @group Props
      */
-    @Input() severity: ButtonSeverity;
+    readonly severity = input<ButtonSeverity>(undefined);
 
     /**
      * Used to pass all properties of the ButtonProps to the Button component.
      * @group Props
      */
-    @Input() buttonProps: ButtonProps;
+    readonly buttonProps = input<ButtonProps | undefined>(undefined);
 
     /**
      * Spans 100% width of the container when enabled.
@@ -830,70 +846,63 @@ export class Button extends BaseComponent<ButtonPassThrough> {
 
     pcFluid: Fluid | null = inject(Fluid, { optional: true, host: true, skipSelf: true });
 
-    get hasFluid() {
+    hasFluid = computed(() => {
         return this.fluid() ?? !!this.pcFluid;
-    }
+    });
 
-    get hasIcon() {
-        return this.icon || this.buttonProps?.icon || this.iconTemplate() || this._iconTemplate || this.loadingIcon || this.loadingIconTemplate() || this._loadingIconTemplate;
-    }
+    hasIcon = computed(() => {
+        return this.icon() || this.buttonProps()?.icon || this.iconTemplate() || this._iconTemplate() || this.loadingIcon() || this.loadingIconTemplate() || this._loadingIconTemplate();
+    });
 
-    _contentTemplate: TemplateRef<void> | undefined;
+    _contentTemplate = computed<TemplateRef<void> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => !['icon', 'loadingicon'].includes(item.getType()))
+                .at(-1)?.template
+    );
 
-    _iconTemplate: TemplateRef<ButtonIconTemplateContext> | undefined;
+    _iconTemplate = computed<TemplateRef<ButtonIconTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => item.getType() === 'icon')
+                .at(-1)?.template
+    );
 
-    _loadingIconTemplate: TemplateRef<ButtonLoadingIconTemplateContext> | undefined;
+    _loadingIconTemplate = computed<TemplateRef<ButtonLoadingIconTemplateContext> | undefined>(
+        () =>
+            this.templates()
+                ?.filter((item) => item.getType() === 'loadingicon')
+                .at(-1)?.template
+    );
 
-    onAfterContentInit() {
-        this.templates()?.forEach((item) => {
-            switch (item.getType()) {
-                case 'content':
-                    this._contentTemplate = item.template;
-                    break;
-
-                case 'icon':
-                    this._iconTemplate = item.template;
-                    break;
-
-                case 'loadingicon':
-                    this._loadingIconTemplate = item.template;
-                    break;
-
-                default:
-                    this._contentTemplate = item.template;
-                    break;
-            }
-        });
-    }
-
-    get dataP() {
+    dataP = computed(() => {
         return this.cn({
-            [this.size as string]: this.size,
-            'icon-only': this.hasIcon && !this.label && !this.badge,
-            loading: this.loading,
-            fluid: this.hasFluid,
-            rounded: this.rounded,
-            raised: this.raised,
-            outlined: this.outlined || this.variant === 'outlined',
-            text: this.text || this.variant === 'text',
-            link: this.link,
-            vertical: (this.iconPos === 'top' || this.iconPos === 'bottom') && this.label
+            [this.size() as string]: this.size(),
+            'icon-only': this.hasIcon() && !this.label() && !this.badge(),
+            loading: this.loading(),
+            fluid: this.hasFluid(),
+            rounded: this.rounded(),
+            raised: this.raised(),
+            outlined: this.outlined() || this.variant() === 'outlined',
+            text: this.text() || this.variant() === 'text',
+            link: this.link(),
+            vertical: (this.iconPos() === 'top' || this.iconPos() === 'bottom') && this.label()
         });
-    }
+    });
 
-    get dataIconP() {
+    dataIconP = computed(() => {
         return this.cn({
-            [this.iconPos]: this.iconPos,
-            [this.size as string]: this.size
+            [this.iconPos()]: this.iconPos(),
+            [this.size() as string]: this.size()
         });
-    }
+    });
 
-    get dataLabelP() {
+    dataLabelP = computed(() => {
         return this.cn({
-            [this.size as string]: this.size,
-            'icon-only': this.hasIcon && !this.label && !this.badge
+            [this.size() as string]: this.size(),
+            'icon-only': this.hasIcon() && !this.label() && !this.badge()
         });
-    }
+    });
 }
 
 @NgModule({

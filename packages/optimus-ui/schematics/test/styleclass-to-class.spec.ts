@@ -922,6 +922,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-image class="mb-8 shadow-md" [src]="src"></p-image>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-inplace', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inplace styleClass="my-inplace"></p-inplace>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inplace class="my-inplace"></p-inplace>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-inplace', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inplace [styleClass]="myClass" [closable]="true"></p-inplace>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inplace [class]="myClass" [closable]="true"></p-inplace>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-inplace', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-inplace class="mb-4" styleClass="my-inplace"></p-inplace>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-inplace class="mb-4 my-inplace"></p-inplace>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

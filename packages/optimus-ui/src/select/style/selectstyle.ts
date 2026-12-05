@@ -40,7 +40,7 @@ const classes = {
         'p-select-label',
         {
             'p-placeholder': instance._placeholder() && instance.label() === instance._placeholder(),
-            'p-select-label-empty': !instance.editable() && !instance.selectedItemTemplate && (instance.label() === undefined || instance.label() === null || instance.label() === 'p-emptylabel' || instance.label().length === 0)
+            'p-select-label-empty': !instance.editable() && !instance.selectedItemTemplate() && (instance.label() === undefined || instance.label() === null || instance.label() === 'p-emptylabel' || instance.label().length === 0)
         }
     ],
     clearIcon: 'p-select-clear-icon',

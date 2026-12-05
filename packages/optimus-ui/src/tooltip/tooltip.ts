@@ -1,5 +1,5 @@
 import { afterNextRender, booleanAttribute, computed, Directive, effect, ElementRef, inject, input, NgModule, NgZone, numberAttribute, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core';
-import { appendChild, createElement, fadeIn, findSingle, getOuterHeight, getOuterWidth, getViewport, getWindowScrollLeft, getWindowScrollTop, hasClass, removeChild, uuid } from '@openng/optimus-ui-utils';
+import { appendChild, createElement, fadeIn, findSingle, getOuterHeight, getOuterWidth, getViewport, getWindowScrollLeft, getWindowScrollTop, hasClass, uuid } from '@openng/optimus-ui-utils';
 import { TooltipOptions } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
 import { BindModule } from '@openng/optimus-ui/bind';
@@ -842,11 +842,8 @@ export class Tooltip extends BaseComponent<TooltipPassThroughOptions> {
     }
 
     remove() {
-        if (this.container() && this.container().parentElement) {
-            if (this.getOption('appendTo') === 'body') document.body.removeChild(this.container());
-            else if (this.getOption('appendTo') === 'target') this.el.nativeElement.removeChild(this.container());
-            else removeChild(this.getOption('appendTo'), this.container());
-        }
+        // Detach from the actual parent: appendTo may already point at a new target for the next container.
+        this.container()?.parentElement?.removeChild(this.container());
 
         this.unbindDocumentResizeListener();
         this.unbindScrollListener();

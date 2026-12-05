@@ -29,6 +29,7 @@ import { Tooltip } from './tooltip';
             [hideOnEscape]="hideOnEscape"
             [tooltipDisabled]="tooltipDisabled"
             [tooltipOptions]="tooltipOptions"
+            [appendTo]="appendTo"
             type="text"
             placeholder="Hover me"
         />
@@ -53,6 +54,7 @@ class TestBasicTooltipComponent {
     hideOnEscape = true;
     tooltipDisabled = false;
     tooltipOptions: TooltipOptions | undefined;
+    appendTo: any;
 }
 
 @Component({
@@ -789,6 +791,30 @@ describe('Tooltip', () => {
             expect(deactivateSpy).toHaveBeenCalled();
             expect(tooltipDirective.container()).toBeFalsy();
             expect(tooltipDirective.getOption('disabled')).toBe(true);
+        });
+
+        it('should remove a body-appended tooltip when appendTo and tooltipDisabled change together', async () => {
+            const fixture = TestBed.createComponent(TestBasicTooltipComponent);
+            fixture.componentInstance.hideDelay = 0;
+            fixture.detectChanges();
+            const tooltipDirective = fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip);
+            const localTarget = document.createElement('div');
+            document.body.appendChild(localTarget);
+
+            tooltipDirective.activate();
+            const container = tooltipDirective.container();
+            expect(container.parentElement).toBe(document.body);
+
+            fixture.componentInstance.appendTo = localTarget;
+            fixture.componentInstance.tooltipDisabled = true;
+            await render(fixture);
+
+            expect(container.isConnected).toBe(false);
+            expect(tooltipDirective.container()).toBeFalsy();
+            expect(tooltipDirective.getOption('disabled')).toBe(true);
+            expect(tooltipDirective.getOption('appendTo')).toBe(localTarget);
+
+            localTarget.remove();
         });
 
         it('should bind listeners for the tooltipEvent set before the first render', () => {

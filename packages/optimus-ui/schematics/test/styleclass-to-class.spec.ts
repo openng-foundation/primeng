@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-datepicker', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-datepicker [(ngModel)]="date" styleClass="w-full"></p-datepicker>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-datepicker [(ngModel)]="date" class="w-full"></p-datepicker>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-datePicker', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-datePicker [(ngModel)]="date" [styleClass]="myClass"></p-datePicker>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-datePicker [(ngModel)]="date" [class]="myClass"></p-datePicker>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-date-picker', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-date-picker class="mb-8" styleClass="w-full" [(ngModel)]="date"></p-date-picker>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-date-picker class="mb-8 w-full" [(ngModel)]="date"></p-date-picker>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

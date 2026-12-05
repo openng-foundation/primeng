@@ -14,7 +14,21 @@
   <p-treetable [value]="files" [class]="myClass"></p-treetable>
   ```
 
-  This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-treeTable`, `p-treetable` and `p-tree-table`. A tag that already has its own `[class]` binding next to `[styleClass]` is reported for manual review instead of being rewritten. `tableStyleClass` and `paginatorStyleClass` are different inputs and are not touched.
+  This is a 1:1 attribute rename and is automated by the `styleclass-to-class` migration (`ng update`), which now covers `p-treeTable`, `p-treetable` and `p-tree-table`. `tableStyleClass` and `paginatorStyleClass` are different inputs and are not touched. A static `class` next to a static `styleClass` is merged into one `class` attribute. A tag that mixes a binding with the other attribute — `[styleClass]` next to `class` or `[class]`, or `styleClass` next to `[class]` — is reported for manual review instead of being rewritten, because two class expressions cannot be merged safely. Remove the old input by hand and keep both values; a static `class` and a `[class]` binding can sit on the same tag:
+
+  **Before**
+  ```html
+  <p-treetable [value]="files" class="base" [styleClass]="extra"></p-treetable>
+  <p-treetable [value]="files" [class]="extra" styleClass="base"></p-treetable>
+  ```
+
+  **After**
+  ```html
+  <p-treetable [value]="files" class="base" [class]="extra"></p-treetable>
+  <p-treetable [value]="files" class="base" [class]="extra"></p-treetable>
+  ```
+
+  When both were bindings (`[class]="a" [styleClass]="b"`), combine them in one expression, for example `[class]="[a, b]"`.
 
 - **Changed**: every input of `TreeTable` and of its companion directives and components (`TTSortableColumn`, `TTSortIcon`, `TTResizableColumn`, `TTReorderableColumn`, `TTSelectableRow`, `TTSelectableRowDblClick`, `TTContextMenuRow`, `TTCheckbox`, `TTEditableColumn`, `TTRow`, `TreeTableToggler`, and the internal `TTBody` and `TTScrollableView`) is now a signal input. Input bindings in templates do not change. Code that reads a member through a component reference has to call it, and an input can no longer be assigned.
 

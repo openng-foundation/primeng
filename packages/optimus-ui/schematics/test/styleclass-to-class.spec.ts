@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-select', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-select [(ngModel)]="value" [options]="cities" styleClass="w-full md:w-56"></p-select>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-select [(ngModel)]="value" [options]="cities" class="w-full md:w-56"></p-select>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-select, but not on p-selectbutton or panelStyleClass', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-select [options]="cities" [styleClass]="myClass" panelStyleClass="my-panel"></p-select>\n<p-selectbutton [options]="cities" styleClass="keep"></p-selectbutton>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-select [options]="cities" [class]="myClass" panelStyleClass="my-panel"></p-select>\n<p-selectbutton [options]="cities" styleClass="keep"></p-selectbutton>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-select', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-select class="mb-8" styleClass="w-full" [options]="cities"></p-select>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-select class="mb-8 w-full" [options]="cities"></p-select>\n`);
+    });
+
     it('reports nothing on a workspace with no usage of styleClass on the migrated selectors', async () => {
         const runner = createMigrationRunner();
         const infos: string[] = [];

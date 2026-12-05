@@ -117,6 +117,15 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-accordion value="0"></p-accordion>\n<p-accordion [multiple]="true"><p-accordion-panel value="0"></p-accordion-panel></p-accordion>\n<p-dialog transitionOptions="150ms"></p-dialog>\n`);
     });
 
+    it('removes showTransitionOptions/hideTransitionOptions from p-password, but not from an input with pPassword or p-dialog', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-password [(ngModel)]="value" showTransitionOptions=".3s" [hideTransitionOptions]="hide" [feedback]="false"></p-password>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-password [(ngModel)]="value" [feedback]="false"></p-password>\n<p-dialog showTransitionOptions=".3s"></p-dialog>\n`);
+    });
+
     it('removes showTransitionOptions/hideTransitionOptions from p-galleria', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

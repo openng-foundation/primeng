@@ -25,6 +25,8 @@ import { removeDeadInputsInHtml, removeDeadInputsInTypeScript, SelectorInputRemo
  * show/hide animation is driven by `motionOptions` as well.
  * `transitionOptions` on Accordion was deprecated and never read: its toggle animation is driven by
  * `motionOptions` too. Like on Fieldset, its programmatic usages are not reported as leftovers.
+ * `showTransitionOptions`/`hideTransitionOptions` on Popover were deprecated and never read: its
+ * show/hide animation is driven by `motionOptions` as well.
  * `showTransitionOptions`/`hideTransitionOptions` on Image were deprecated and never read: its
  * preview animation is driven by `motionOptions` and `maskMotionOptions`.
  */
@@ -44,6 +46,7 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
     { selector: 'p-metergrouplabel', names: ['labelPosition', 'min', 'max'], reportLeftovers: false },
     { selector: 'p-galleria', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-accordion', names: ['transitionOptions'], reportLeftovers: false },
+    { selector: 'p-popover', names: ['showTransitionOptions', 'hideTransitionOptions'] },
     { selector: 'p-image', names: ['showTransitionOptions', 'hideTransitionOptions'] }
 ];
 
@@ -58,10 +61,11 @@ const REMOVED_INPUT_GROUPS: readonly SelectorInputRemoval[] = [
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; MeterGroupLabel's
  * labelPosition, min and max, bound but never read; Galleria's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read; Accordion's
- * transitionOptions, deprecated and never read; and Image's
+ * transitionOptions, deprecated and never read; Popover's
+ * showTransitionOptions/hideTransitionOptions, deprecated and never read; and Image's
  * showTransitionOptions/hideTransitionOptions, deprecated and never read.
  *
- * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-image` are removed
+ * `name="..."`/`[name]="..."` template bindings on `p-toast`/`p-toastItem`/`p-message`/`p-overlay`/`p-togglebutton`/`p-fieldset`/`p-scrolltop`/`p-meterGroupLabel`/`p-galleria`/`p-accordion`/`p-popover`/`p-image` are removed
  * automatically — safe to delete outright, since the values they passed were already unused.
  * Programmatic reads/writes of the same property name elsewhere (e.g. on a `@ViewChild`-queried
  * instance) are reported for manual review instead of being rewritten automatically.

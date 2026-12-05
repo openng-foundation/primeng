@@ -868,6 +868,33 @@ describe('styleclass-to-class', () => {
         expect(result.readContent('/src/app/app.html')).toBe(`<p-input-number class="mb-8 w-full" [(ngModel)]="value"></p-input-number>\n`);
     });
 
+    it('rewrites a static styleClass to class on p-slider', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-slider [(ngModel)]="value" styleClass="w-56"></p-slider>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-slider [(ngModel)]="value" class="w-56"></p-slider>\n`);
+    });
+
+    it('rewrites a bound [styleClass] to [class] on p-slider', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-slider [(ngModel)]="value" [styleClass]="myClass" [range]="true"></p-slider>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-slider [(ngModel)]="value" [class]="myClass" [range]="true"></p-slider>\n`);
+    });
+
+    it('merges styleClass into an existing static class on p-slider', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-slider class="mb-8" styleClass="w-56" [(ngModel)]="value"></p-slider>\n`
+        });
+        const result = await runner.runSchematic('styleclass-to-class', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-slider class="mb-8 w-56" [(ngModel)]="value"></p-slider>\n`);
+    });
+
     it('rewrites a static styleClass to class on p-image', async () => {
         const runner = createMigrationRunner();
         const tree = createAppTree({

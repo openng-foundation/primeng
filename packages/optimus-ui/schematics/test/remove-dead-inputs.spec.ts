@@ -196,6 +196,32 @@ export class XComponent {
         expect(result.readContent('/src/app/app.html')).toBe(content);
     });
 
+    it('removes the canonical bind- form of a dead input binding', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.html': `<p-toast bind-showTransformOptions="transform" bind-hideTransitionOptions="'250ms'" position="top-right"></p-toast>\n<p-galleria [value]="images" bind-showTransitionOptions="duration"></p-galleria>\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(`<p-toast position="top-right"></p-toast>\n<p-galleria [value]="images"></p-galleria>\n`);
+    });
+
+    it('removes the canonical bind- form inside an inline component template', async () => {
+        const runner = createMigrationRunner();
+        const tree = createAppTree({
+            '/src/app/app.ts': `import { Component } from '@angular/core';\n@Component({ template: \`<p-message bind-showTransitionOptions="duration" severity="info"></p-message>\` })\nexport class App {\n    duration = '300ms';\n}\n`
+        });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.ts')).toContain('<p-message severity="info"></p-message>');
+    });
+
+    it('does not remove an attribute that only ends with the bind- form (data-bind-showTransformOptions)', async () => {
+        const runner = createMigrationRunner();
+        const original = `<p-toast data-bind-showTransformOptions="x" bind-showTransformOptionsExtra="y"></p-toast>\n`;
+        const tree = createAppTree({ '/src/app/app.html': original });
+        const result = await runner.runSchematic('remove-dead-inputs', {}, tree);
+        expect(result.readContent('/src/app/app.html')).toBe(original);
+    });
+
     it('removes an unquoted bare-value attribute (showTransformOptions=translateY)', async () => {
         const runner = createMigrationRunner();
         const content = `<p-toast showTransformOptions=translateY [life]="3000"></p-toast>\n`;

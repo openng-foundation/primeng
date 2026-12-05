@@ -182,10 +182,10 @@ describe('DynamicDialog', () => {
         });
 
         it('should have default values', () => {
-            expect(component.visible).toBe(true);
-            expect(component.maximized).toBeUndefined();
-            expect(component.dragging).toBeUndefined();
-            expect(component.resizing).toBeUndefined();
+            expect(component.visible()).toBe(true);
+            expect(component.maximized()).toBeUndefined();
+            expect(component.dragging()).toBeUndefined();
+            expect(component.resizing()).toBeUndefined();
         });
 
         it('should initialize with config values', () => {
@@ -201,55 +201,55 @@ describe('DynamicDialog', () => {
 
         it('should create aria-labelledby when header is present', async () => {
             mockConfig.showHeader = true;
-            component.visible = true;
+            component.visible.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.ngAfterViewInit();
 
-            expect(component.ariaLabelledBy).toBeTruthy();
-            expect(component.ariaLabelledBy).toContain('_header');
+            expect(component.ariaLabelledBy()).toBeTruthy();
+            expect(component.ariaLabelledBy()).toContain('_header');
         });
 
         it('should not create aria-labelledby when header is null', async () => {
             mockConfig.header = null as any;
             mockConfig.showHeader = false;
-            component.visible = true;
+            component.visible.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.ngAfterViewInit();
-            expect(component.ariaLabelledBy).toBeNull();
+            expect(component.ariaLabelledBy()).toBeNull();
         });
 
         it('should not create aria-labelledby when showHeader is false', async () => {
             mockConfig.showHeader = false;
-            component.visible = true;
+            component.visible.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.ngAfterViewInit();
-            expect(component.ariaLabelledBy).toBeNull();
+            expect(component.ariaLabelledBy()).toBeNull();
         });
 
         it('should use ariaLabelledBy from config when provided', async () => {
             mockConfig.showHeader = true;
             mockConfig.ariaLabelledBy = 'custom-label-id';
-            component.visible = true;
+            component.visible.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.ngAfterViewInit();
 
-            expect(component.ariaLabelledBy).toBe('custom-label-id');
+            expect(component.ariaLabelledBy()).toBe('custom-label-id');
         });
 
         it('should prioritize ariaLabelledBy from config over header when showHeader is false', async () => {
             mockConfig.header = null as any;
             mockConfig.showHeader = false;
             mockConfig.ariaLabelledBy = 'custom-label-id';
-            component.visible = true;
+            component.visible.set(true);
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
             component.ngAfterViewInit();
 
-            expect(component.ariaLabelledBy).toBe('custom-label-id');
+            expect(component.ariaLabelledBy()).toBe('custom-label-id');
         });
     });
 
@@ -265,13 +265,13 @@ describe('DynamicDialog', () => {
             fixture = TestBed.createComponent(DynamicDialog);
             component = fixture.componentInstance;
             component.childComponentType = TestDialogContentComponent;
-            component.visible = true; // Make dialog visible so template renders
+            component.visible.set(true); // Make dialog visible so template renders
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
         });
 
         it('should be visible by default', () => {
-            expect(component.visible).toBe(true);
+            expect(component.visible()).toBe(true);
         });
 
         it('should hide dialog when close is called', () => {
@@ -281,7 +281,7 @@ describe('DynamicDialog', () => {
 
         it('should close dialog when close method is called', () => {
             component.close();
-            expect(component.visible).toBe(false);
+            expect(component.visible()).toBe(false);
         });
 
         it('should handle close button click', async () => {
@@ -296,17 +296,17 @@ describe('DynamicDialog', () => {
         });
 
         it('should call close on dialogRef on close icon click', async () => {
-            component.visible = true;
+            component.visible.set(true);
             const closeButton = fixture.debugElement.query(By.css('.p-dialog-close-button'));
             closeButton.nativeElement.click();
             expect(mockDialogRef.close).toHaveBeenCalled();
-            expect(component.visible).toBe(false);
+            expect(component.visible()).toBe(false);
         });
 
         it('should call close on dialogRef on Escape key press', async () => {
             mockConfig.closeOnEscape = true;
-            component.container = document.createElement('div');
-            component.visible = true;
+            component.container.set(document.createElement('div'));
+            component.visible.set(true);
 
             const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27 });
             component.bindDocumentEscapeListener();
@@ -335,8 +335,8 @@ describe('DynamicDialog', () => {
             const containerElement = document.createElement('div');
             parentElement.appendChild(containerElement);
             document.body.appendChild(parentElement); // Add to DOM so parentElement is accessible
-            component.container = containerElement;
-            component.visible = true;
+            component.container.set(containerElement);
+            component.visible.set(true);
 
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
@@ -359,9 +359,9 @@ describe('DynamicDialog', () => {
 
             component.initDrag(mouseEvent);
 
-            expect(component.dragging).toBe(true);
-            expect(component.lastPageX).toBe(100);
-            expect(component.lastPageY).toBe(100);
+            expect(component.dragging()).toBe(true);
+            expect(component.lastPageX()).toBe(100);
+            expect(component.lastPageY()).toBe(100);
             expect(mockDialogRef.dragStart).toHaveBeenCalledWith(mouseEvent);
         });
 
@@ -375,18 +375,18 @@ describe('DynamicDialog', () => {
 
             component.initDrag(mouseEvent);
 
-            expect(component.dragging).toBeUndefined();
+            expect(component.dragging()).toBeUndefined();
         });
 
         it('should handle drag movement', () => {
-            component.dragging = true;
-            component.lastPageX = 100;
-            component.lastPageY = 100;
-            component.container = document.createElement('div');
-            component.container.style.position = 'absolute';
+            component.dragging.set(true);
+            component.lastPageX.set(100);
+            component.lastPageY.set(100);
+            component.container.set(document.createElement('div'));
+            component.container().style.position = 'absolute';
 
             // Mock getBoundingClientRect
-            vi.spyOn(component.container, 'getBoundingClientRect').mockReturnValue({
+            vi.spyOn(component.container(), 'getBoundingClientRect').mockReturnValue({
                 left: 50,
                 top: 50,
                 width: 200,
@@ -400,18 +400,18 @@ describe('DynamicDialog', () => {
             Object.defineProperty(mouseEvent, 'pageY', { value: 120 });
             component.onDrag(mouseEvent);
 
-            expect(component.lastPageX).toBe(150);
-            expect(component.lastPageY).toBe(120);
+            expect(component.lastPageX()).toBe(150);
+            expect(component.lastPageY()).toBe(120);
         });
 
         it('should handle drag with keepInViewport constraint', () => {
             mockConfig.keepInViewport = true;
-            component.dragging = true;
-            component.lastPageX = 100;
-            component.lastPageY = 100;
-            component.container = document.createElement('div');
+            component.dragging.set(true);
+            component.lastPageX.set(100);
+            component.lastPageY.set(100);
+            component.container.set(document.createElement('div'));
 
-            vi.spyOn(component.container, 'getBoundingClientRect').mockReturnValue({
+            vi.spyOn(component.container(), 'getBoundingClientRect').mockReturnValue({
                 left: 50,
                 top: 50,
                 width: 200,
@@ -425,35 +425,35 @@ describe('DynamicDialog', () => {
             Object.defineProperty(mouseEvent, 'pageY', { value: 120 });
             component.onDrag(mouseEvent);
 
-            expect(component.container.style.position).toBe('fixed');
+            expect(component.container().style.position).toBe('fixed');
         });
 
         it('should end drag properly', () => {
-            component.dragging = true;
+            component.dragging.set(true);
             const mouseEvent = new MouseEvent('mouseup');
 
             vi.spyOn(component.cd, 'detectChanges').mockImplementation(() => {});
 
             component.endDrag(mouseEvent);
 
-            expect(component.dragging).toBe(false);
+            expect(component.dragging()).toBe(false);
             expect(mockDialogRef.dragEnd).toHaveBeenCalledWith(mouseEvent);
             expect(component.cd.detectChanges).toHaveBeenCalled();
         });
 
         it('should reset position correctly', () => {
-            component.container = document.createElement('div');
-            component.container.style.position = 'absolute';
-            component.container.style.left = '100px';
-            component.container.style.top = '50px';
-            component.container.style.margin = '10px';
+            component.container.set(document.createElement('div'));
+            component.container().style.position = 'absolute';
+            component.container().style.left = '100px';
+            component.container().style.top = '50px';
+            component.container().style.margin = '10px';
 
             component.resetPosition();
 
-            expect(component.container.style.position).toBe('' as any);
-            expect(component.container.style.left).toBe('' as any);
-            expect(component.container.style.top).toBe('' as any);
-            expect(component.container.style.margin).toBe('' as any);
+            expect(component.container().style.position).toBe('' as any);
+            expect(component.container().style.left).toBe('' as any);
+            expect(component.container().style.top).toBe('' as any);
+            expect(component.container().style.margin).toBe('' as any);
         });
 
         afterEach(() => {
@@ -491,21 +491,20 @@ describe('DynamicDialog', () => {
 
             component.initResize(mouseEvent);
 
-            expect(component.resizing).toBe(true);
-            expect(component.lastPageX).toBe(100);
-            expect(component.lastPageY).toBe(100);
+            expect(component.resizing()).toBe(true);
+            expect(component.lastPageX()).toBe(100);
+            expect(component.lastPageY()).toBe(100);
             expect(mockDialogRef.resizeInit).toHaveBeenCalledWith(mouseEvent);
         });
 
         it('should handle resize movement', () => {
-            component.resizing = true;
-            component.lastPageX = 100;
-            component.lastPageY = 100;
-            component.container = document.createElement('div');
-            component.contentViewChild = { nativeElement: document.createElement('div') } as any;
+            component.resizing.set(true);
+            component.lastPageX.set(100);
+            component.lastPageY.set(100);
+            component.container.set(document.createElement('div'));
 
             // Mock element dimensions
-            vi.spyOn(component.container, 'getBoundingClientRect').mockReturnValue({
+            vi.spyOn(component.container(), 'getBoundingClientRect').mockReturnValue({
                 left: 50,
                 top: 50,
                 width: 200,
@@ -519,20 +518,19 @@ describe('DynamicDialog', () => {
             Object.defineProperty(mouseEvent, 'pageY', { value: 130 });
             component.onResize(mouseEvent);
 
-            expect(component.lastPageX).toBe(150);
-            expect(component.lastPageY).toBe(130);
+            expect(component.lastPageX()).toBe(150);
+            expect(component.lastPageY()).toBe(130);
         });
 
         it('should respect minimum dimensions during resize', () => {
-            component.resizing = true;
-            component.lastPageX = 100;
-            component.lastPageY = 100;
-            component.container = document.createElement('div');
-            component.container.style.minWidth = '300px';
-            component.container.style.minHeight = '200px';
-            component.contentViewChild = { nativeElement: document.createElement('div') } as any;
+            component.resizing.set(true);
+            component.lastPageX.set(100);
+            component.lastPageY.set(100);
+            component.container.set(document.createElement('div'));
+            component.container().style.minWidth = '300px';
+            component.container().style.minHeight = '200px';
 
-            vi.spyOn(component.container, 'getBoundingClientRect').mockReturnValue({
+            vi.spyOn(component.container(), 'getBoundingClientRect').mockReturnValue({
                 left: 50,
                 top: 50,
                 width: 280,
@@ -547,16 +545,16 @@ describe('DynamicDialog', () => {
             component.onResize(mouseEvent);
 
             // Should not resize below minimum dimensions
-            expect(component._style.width).toBeUndefined();
+            expect(component.container().style.width).toBe('');
         });
 
         it('should end resize properly', () => {
-            component.resizing = true;
+            component.resizing.set(true);
             const mouseEvent = new MouseEvent('mouseup');
 
             component.resizeEnd(mouseEvent);
 
-            expect(component.resizing).toBe(false);
+            expect(component.resizing()).toBe(false);
             expect(mockDialogRef.resizeEnd).toHaveBeenCalledWith(mouseEvent);
         });
     });
@@ -573,22 +571,22 @@ describe('DynamicDialog', () => {
             fixture = TestBed.createComponent(DynamicDialog);
             component = fixture.componentInstance;
             component.childComponentType = MaximizableDialogComponent;
-            component.visible = true; // Make dialog visible so template renders
+            component.visible.set(true); // Make dialog visible so template renders
             fixture.changeDetectorRef.markForCheck();
             await fixture.whenStable();
         });
 
         it('should toggle maximize state', () => {
-            expect(component.maximized).toBeUndefined();
+            expect(component.maximized()).toBeUndefined();
 
             component.maximize();
 
-            expect(component.maximized).toBe(true);
+            expect(component.maximized()).toBe(true);
             expect(mockDialogRef.maximize).toHaveBeenCalledWith({ maximized: true });
 
             component.maximize();
 
-            expect(component.maximized).toBe(false);
+            expect(component.maximized()).toBe(false);
             expect(mockDialogRef.maximize).toHaveBeenCalledWith({ maximized: false });
         });
 
@@ -599,7 +597,7 @@ describe('DynamicDialog', () => {
             maximizeButton.nativeElement.click();
             await new Promise((resolve) => setTimeout(resolve, 100));
 
-            expect(component.maximized).toBe(true);
+            expect(component.maximized()).toBe(true);
         });
 
         it('should apply maximized class when maximized', async () => {
@@ -617,7 +615,7 @@ describe('DynamicDialog', () => {
             await fixture.whenStable();
 
             // Check that maximized state is set
-            expect(component.maximized).toBe(true);
+            expect(component.maximized()).toBe(true);
         });
     });
 
@@ -662,8 +660,8 @@ describe('DynamicDialog', () => {
 
         it('should handle escape key press', () => {
             mockConfig.closeOnEscape = true;
-            component.container = document.createElement('div');
-            component.container.style.zIndex = '1000';
+            component.container.set(document.createElement('div'));
+            component.container().style.zIndex = '1000';
 
             vi.spyOn(component, 'hide').mockImplementation(() => {});
             vi.spyOn(ZIndexUtils, 'getCurrent').mockReturnValue(1000);
@@ -774,7 +772,7 @@ describe('DynamicDialog', () => {
             fixture = TestBed.createComponent(DynamicDialog);
             component = fixture.componentInstance;
             component.childComponentType = TestDialogContentComponent;
-            component.visible = true; // Make dialog visible
+            component.visible.set(true); // Make dialog visible
         });
 
         it('should load child component correctly', () => {
@@ -910,14 +908,14 @@ describe('DynamicDialog', () => {
             vi.spyOn(component, 'destroyStyle').mockImplementation(() => {});
 
             // Simulate component ref
-            component.componentRef = {
+            component.componentRef.set({
                 destroy: vi.fn()
-            } as any;
+            } as any);
 
             component.ngOnDestroy();
 
             expect(component.onContainerDestroy).toHaveBeenCalled();
-            expect(component.componentRef!.destroy).toHaveBeenCalled();
+            expect(component.componentRef()!.destroy).toHaveBeenCalled();
             expect(component.destroyStyle).toHaveBeenCalled();
         });
 
@@ -936,7 +934,7 @@ describe('DynamicDialog', () => {
         });
 
         it('should clear z-index utilities on container destroy', () => {
-            component.container = document.createElement('div');
+            component.container.set(document.createElement('div'));
             mockConfig.autoZIndex = true;
             mockConfig.modal = true; // Enable modal so disableModality gets called
 
@@ -947,45 +945,45 @@ describe('DynamicDialog', () => {
 
             expect(component.unbindGlobalListeners).toHaveBeenCalled();
             expect(component.disableModality).toHaveBeenCalled();
-            expect(component.container).toBeNull();
+            expect(component.container()).toBeNull();
         });
 
         it('should destroy style element on destroy', () => {
-            component.styleElement = document.createElement('style');
-            document.head.appendChild(component.styleElement);
+            component.styleElement.set(document.createElement('style'));
+            document.head.appendChild(component.styleElement());
 
             vi.spyOn(component.renderer, 'removeChild').mockImplementation(() => {});
-            const styleElement = component.styleElement;
+            const styleElement = component.styleElement();
 
             component.destroyStyle();
 
             expect(component.renderer.removeChild).toHaveBeenCalledWith(document.head, styleElement);
-            expect(component.styleElement).toBeNull();
+            expect(component.styleElement()).toBeNull();
         });
 
         it('should unbind mask click listener', () => {
             const mockListener = vi.fn();
-            component.maskClickListener = mockListener;
+            component.maskClickListener.set(mockListener);
 
             component.unbindMaskClickListener();
 
             expect(mockListener).toHaveBeenCalled();
-            expect(component.maskClickListener).toBeNull();
+            expect(component.maskClickListener()).toBeNull();
         });
 
         it('should unbind document listeners correctly', () => {
             const mockResizeListener = vi.fn();
             const mockResizeEndListener = vi.fn();
 
-            component.documentResizeListener = mockResizeListener;
-            component.documentResizeEndListener = mockResizeEndListener;
+            component.documentResizeListener.set(mockResizeListener);
+            component.documentResizeEndListener.set(mockResizeEndListener);
 
             component.unbindDocumentResizeListeners();
 
             expect(mockResizeListener).toHaveBeenCalled();
             expect(mockResizeEndListener).toHaveBeenCalled();
-            expect(component.documentResizeListener).toBeNull();
-            expect(component.documentResizeEndListener).toBeNull();
+            expect(component.documentResizeListener()).toBeNull();
+            expect(component.documentResizeEndListener()).toBeNull();
         });
 
         it('should unbind drag listeners correctly', () => {
@@ -993,11 +991,11 @@ describe('DynamicDialog', () => {
             const mockDragListener = vi.fn();
             const mockDragEndListener = vi.fn();
 
-            component.documentDragListener = mockDragListener;
-            component.documentDragEndListener = mockDragEndListener;
+            component.documentDragListener.set(mockDragListener);
+            component.documentDragEndListener.set(mockDragEndListener);
 
-            expect(component.documentDragListener).not.toBeNull();
-            expect(component.documentDragEndListener).not.toBeNull();
+            expect(component.documentDragListener()).not.toBeNull();
+            expect(component.documentDragEndListener()).not.toBeNull();
 
             component.unbindDocumentDragListener();
             component.unbindDocumentDragEndListener();
@@ -1007,8 +1005,8 @@ describe('DynamicDialog', () => {
             expect(mockDragEndListener).toHaveBeenCalled();
 
             // Check that references were nullified
-            expect(component.documentDragListener).toBeNull();
-            expect(component.documentDragEndListener).toBeNull();
+            expect(component.documentDragListener()).toBeNull();
+            expect(component.documentDragEndListener()).toBeNull();
         });
     });
 
@@ -1035,7 +1033,7 @@ describe('DynamicDialog', () => {
 
         it('should create style element for breakpoints', () => {
             // Reset styleElement so createStyle can run again
-            component.styleElement = null as any;
+            component.styleElement.set(null as any);
 
             vi.spyOn(component.renderer, 'createElement').mockReturnValue(document.createElement('style'));
             vi.spyOn(component.renderer, 'appendChild').mockImplementation(() => {});
@@ -1051,13 +1049,13 @@ describe('DynamicDialog', () => {
 
         it('should generate correct CSS for breakpoints', () => {
             // Reset styleElement so createStyle can run again
-            component.styleElement = null as any;
+            component.styleElement.set(null as any);
 
             // Call createStyle directly
             component.createStyle();
 
-            expect(component.styleElement).toBeTruthy();
-            expect(component.styleElement.type).toBe('text/css');
+            expect(component.styleElement()).toBeTruthy();
+            expect(component.styleElement().type).toBe('text/css');
         });
     });
 });

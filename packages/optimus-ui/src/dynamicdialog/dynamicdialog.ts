@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ComponentRef, inject, InjectionToken, NgModule, Type, ViewEncapsulation, viewChild } from '@angular/core';
+import { afterEveryRender, ChangeDetectionStrategy, Component, ComponentRef, inject, NgModule, signal, Type, ViewEncapsulation, viewChild } from '@angular/core';
 import { uuid } from '@openng/optimus-ui-utils';
 import { SharedModule, TranslationKeys } from '@openng/optimus-ui/api';
 import { BaseComponent, PARENT_INSTANCE } from '@openng/optimus-ui/basecomponent';
@@ -11,11 +11,8 @@ import { DynamicDialogRef } from './dynamicdialog-ref';
 import { DynamicDialogContent } from './dynamicdialogcontent';
 import { DynamicDialogStyle } from './style/dynamicdialogstyle';
 
-const DYNAMIC_DIALOG_INSTANCE = new InjectionToken<DynamicDialog>('DYNAMIC_DIALOG_INSTANCE');
-
 @Component({
     selector: 'p-dynamicDialog, p-dynamicdialog, p-dynamic-dialog',
-    standalone: true,
     imports: [CommonModule, SharedModule, DynamicDialogContent, Dialog, BindModule],
     template: `
         <p-dialog
@@ -102,7 +99,7 @@ const DYNAMIC_DIALOG_INSTANCE = new InjectionToken<DynamicDialog>('DYNAMIC_DIALO
     `,
     changeDetection: ChangeDetectionStrategy.Eager,
     encapsulation: ViewEncapsulation.None,
-    providers: [DynamicDialogStyle, { provide: DYNAMIC_DIALOG_INSTANCE, useExisting: DynamicDialog }, { provide: PARENT_INSTANCE, useExisting: DynamicDialog }],
+    providers: [DynamicDialogStyle, { provide: PARENT_INSTANCE, useExisting: DynamicDialog }],
     hostDirectives: [Bind]
 })
 export class DynamicDialog extends BaseComponent<DialogPassThrough> {
@@ -113,17 +110,19 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
 
     _componentStyle = inject(DynamicDialogStyle);
 
-    $pcDynamicDialog: DynamicDialog | undefined = inject(DYNAMIC_DIALOG_INSTANCE, { optional: true, skipSelf: true }) ?? undefined;
-
     bindDirectiveInstance = inject(Bind, { self: true });
 
-    onAfterViewChecked(): void {
-        this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+    constructor() {
+        super();
+
+        afterEveryRender(() => {
+            this.bindDirectiveInstance.setAttrs(this.ptms(['host', 'root']));
+        });
     }
 
-    visible: boolean = true;
+    visible = signal<boolean>(true);
 
-    componentRef: Nullable<ComponentRef<any>>;
+    componentRef = signal<Nullable<ComponentRef<any>> | undefined>(undefined);
 
     id: string = uuid('pn_id_');
 
@@ -221,41 +220,31 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
         return this.ddconfig.unstyled || this.$unstyled();
     }
 
-    maximized: boolean | undefined;
+    maximized = signal<boolean | undefined>(undefined);
 
-    dragging: boolean | undefined;
+    dragging = signal<boolean | undefined>(undefined);
 
-    resizing: boolean | undefined;
+    resizing = signal<boolean | undefined>(undefined);
 
-    ariaLabelledBy: string | undefined | null;
+    ariaLabelledBy = signal<string | undefined | null>(undefined);
 
-    _style: any = {};
+    styleElement = signal<any>(undefined);
 
-    styleElement: any;
+    lastPageX = signal<number | undefined>(undefined);
 
-    lastPageX: number | undefined;
+    lastPageY = signal<number | undefined>(undefined);
 
-    lastPageY: number | undefined;
+    maskClickListener = signal<any>(undefined);
 
-    contentViewChild: any;
+    documentDragListener = signal<any>(undefined);
 
-    footerViewChild: any;
+    documentDragEndListener = signal<any>(undefined);
 
-    headerViewChild: any;
+    documentResizeListener = signal<any>(undefined);
 
-    maskViewChild: any;
+    documentResizeEndListener = signal<any>(undefined);
 
-    maskClickListener: any;
-
-    documentDragListener: any;
-
-    documentDragEndListener: any;
-
-    documentResizeListener: any;
-
-    documentResizeEndListener: any;
-
-    documentEscapeListener: any;
+    documentEscapeListener = signal<any>(undefined);
 
     onVisibleChange(visible: boolean) {
         if (!visible) {
@@ -265,7 +254,7 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
 
     onAfterViewInit() {
         this.loadChildComponent(this.childComponentType!);
-        this.ariaLabelledBy = this.getAriaLabelledBy();
+        this.ariaLabelledBy.set(this.getAriaLabelledBy());
         this.cd.detectChanges();
     }
 
@@ -287,15 +276,15 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
         viewContainerRef?.clear();
 
         const environmentInjector = this.ddconfig.environmentInjector;
-        this.componentRef = environmentInjector ? viewContainerRef?.createComponent(componentType, { environmentInjector }) : viewContainerRef?.createComponent(componentType);
+        this.componentRef.set(environmentInjector ? viewContainerRef?.createComponent(componentType, { environmentInjector }) : viewContainerRef?.createComponent(componentType));
 
-        if (this.inputValues && this.componentRef) {
+        if (this.inputValues && this.componentRef()) {
             Object.entries(this.inputValues).forEach(([key, value]) => {
-                this.componentRef!.setInput(key, value);
+                this.componentRef()!.setInput(key, value);
             });
         }
 
-        this.dialogRef.onChildComponentLoaded.next(this.componentRef!.instance);
+        this.dialogRef.onChildComponentLoaded.next(this.componentRef()!.instance);
     }
 
     onDialogHide(event: any) {
@@ -303,27 +292,27 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
     }
 
     onDialogMaximize(event: any) {
-        this.maximized = event.maximized;
+        this.maximized.set(event.maximized);
         this.dialogRef.maximize(event);
     }
 
     onDialogResizeInit(event: MouseEvent) {
-        this.resizing = true;
+        this.resizing.set(true);
         this.dialogRef.resizeInit(event);
     }
 
     onDialogResizeEnd(event: MouseEvent) {
-        this.resizing = false;
+        this.resizing.set(false);
         this.dialogRef.resizeEnd(event);
     }
 
     onDialogDragEnd(event: DragEvent) {
-        this.dragging = false;
+        this.dragging.set(false);
         this.dialogRef.dragEnd(event);
     }
 
     close() {
-        this.visible = false;
+        this.visible.set(false);
         this.cd.markForCheck();
     }
 
@@ -348,7 +337,7 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
         }
     }
 
-    container: any;
+    container = signal<any>(undefined);
 
     wrapper: any;
 
@@ -383,36 +372,40 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
         if (this.ddconfig.modal) {
             this.disableModality();
         }
-        this.container = null;
+        this.container.set(null);
     }
 
     bindDocumentDragListener() {
-        if (!this.documentDragListener) {
-            this.documentDragListener = this.renderer.listen(this.document.defaultView, 'mousemove', (event) => {
-                this.onDrag(event);
-            });
+        if (!this.documentDragListener()) {
+            this.documentDragListener.set(
+                this.renderer.listen(this.document.defaultView, 'mousemove', (event) => {
+                    this.onDrag(event);
+                })
+            );
         }
     }
 
     bindDocumentDragEndListener() {
-        if (!this.documentDragEndListener) {
-            this.documentDragEndListener = this.renderer.listen(this.document.defaultView, 'mouseup', (event) => {
-                this.endDrag(event);
-            });
+        if (!this.documentDragEndListener()) {
+            this.documentDragEndListener.set(
+                this.renderer.listen(this.document.defaultView, 'mouseup', (event) => {
+                    this.endDrag(event);
+                })
+            );
         }
     }
 
     unbindDocumentDragEndListener() {
-        if (this.documentDragEndListener) {
-            this.documentDragEndListener();
-            this.documentDragEndListener = null;
+        if (this.documentDragEndListener()) {
+            this.documentDragEndListener()?.();
+            this.documentDragEndListener.set(null);
         }
     }
 
     unbindDocumentDragListener() {
-        if (this.documentDragListener) {
-            this.documentDragListener();
-            this.documentDragListener = null;
+        if (this.documentDragListener()) {
+            this.documentDragListener()?.();
+            this.documentDragListener.set(null);
         }
     }
 
@@ -425,9 +418,9 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
             }
         }
 
-        this.dragging = true;
-        this.lastPageX = event.pageX;
-        this.lastPageY = event.pageY;
+        this.dragging.set(true);
+        this.lastPageX.set(event.pageX);
+        this.lastPageY.set(event.pageY);
         this.dialogRef.dragStart(event);
         this.bindDocumentDragListener();
         this.bindDocumentDragEndListener();
@@ -435,90 +428,96 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
     }
 
     onDrag(event: MouseEvent) {
-        if (this.dragging) {
-            this.lastPageX = event.pageX;
-            this.lastPageY = event.pageY;
+        if (this.dragging()) {
+            this.lastPageX.set(event.pageX);
+            this.lastPageY.set(event.pageY);
 
-            if (this.ddconfig.keepInViewport && this.container) {
-                this.container.style.position = 'fixed';
+            if (this.ddconfig.keepInViewport && this.container()) {
+                this.container().style.position = 'fixed';
             }
         }
     }
 
     endDrag(event: MouseEvent) {
-        if (this.dragging) {
-            this.dragging = false;
+        if (this.dragging()) {
+            this.dragging.set(false);
             this.dialogRef.dragEnd(event as any);
             this.cd.detectChanges();
         }
     }
 
     resetPosition() {
-        if (this.container) {
-            this.container.style.position = '';
-            this.container.style.left = '';
-            this.container.style.top = '';
-            this.container.style.margin = '';
+        if (this.container()) {
+            this.container().style.position = '';
+            this.container().style.left = '';
+            this.container().style.top = '';
+            this.container().style.margin = '';
         }
     }
 
     bindDocumentResizeListeners() {
-        if (!this.documentResizeListener) {
-            this.documentResizeListener = this.renderer.listen(this.document.defaultView, 'mousemove', (event) => {
-                this.onResize(event);
-            });
+        if (!this.documentResizeListener()) {
+            this.documentResizeListener.set(
+                this.renderer.listen(this.document.defaultView, 'mousemove', (event) => {
+                    this.onResize(event);
+                })
+            );
         }
-        if (!this.documentResizeEndListener) {
-            this.documentResizeEndListener = this.renderer.listen(this.document.defaultView, 'mouseup', (event) => {
-                this.resizeEnd(event);
-            });
+        if (!this.documentResizeEndListener()) {
+            this.documentResizeEndListener.set(
+                this.renderer.listen(this.document.defaultView, 'mouseup', (event) => {
+                    this.resizeEnd(event);
+                })
+            );
         }
     }
 
     unbindDocumentResizeListeners() {
-        if (this.documentResizeListener) {
-            this.documentResizeListener();
-            this.documentResizeListener = null;
+        if (this.documentResizeListener()) {
+            this.documentResizeListener()?.();
+            this.documentResizeListener.set(null);
         }
-        if (this.documentResizeEndListener) {
-            this.documentResizeEndListener();
-            this.documentResizeEndListener = null;
+        if (this.documentResizeEndListener()) {
+            this.documentResizeEndListener()?.();
+            this.documentResizeEndListener.set(null);
         }
     }
 
     initResize(event: MouseEvent) {
-        this.resizing = true;
-        this.lastPageX = event.pageX;
-        this.lastPageY = event.pageY;
+        this.resizing.set(true);
+        this.lastPageX.set(event.pageX);
+        this.lastPageY.set(event.pageY);
         this.dialogRef.resizeInit(event);
     }
 
     onResize(event: MouseEvent) {
-        if (this.resizing) {
-            this.lastPageX = event.pageX;
-            this.lastPageY = event.pageY;
+        if (this.resizing()) {
+            this.lastPageX.set(event.pageX);
+            this.lastPageY.set(event.pageY);
         }
     }
 
     resizeEnd(event: MouseEvent) {
-        if (this.resizing) {
-            this.resizing = false;
+        if (this.resizing()) {
+            this.resizing.set(false);
             this.dialogRef.resizeEnd(event);
         }
     }
 
     maximize() {
-        this.maximized = !this.maximized;
-        this.dialogRef.maximize({ maximized: this.maximized });
+        this.maximized.set(!this.maximized());
+        this.dialogRef.maximize({ maximized: this.maximized() });
     }
 
     enableModality() {
         if (this.ddconfig.dismissableMask && this.wrapper) {
-            this.maskClickListener = this.renderer.listen(this.wrapper, 'mousedown', (event: any) => {
-                if (this.wrapper && this.wrapper.isSameNode(event.target)) {
-                    this.hide();
-                }
-            });
+            this.maskClickListener.set(
+                this.renderer.listen(this.wrapper, 'mousedown', (event: any) => {
+                    if (this.wrapper && this.wrapper.isSameNode(event.target)) {
+                        this.hide();
+                    }
+                })
+            );
         }
     }
 
@@ -528,34 +527,36 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
     }
 
     unbindMaskClickListener() {
-        if (this.maskClickListener) {
-            this.maskClickListener();
-            this.maskClickListener = null;
+        if (this.maskClickListener()) {
+            this.maskClickListener()?.();
+            this.maskClickListener.set(null);
         }
     }
 
     bindDocumentEscapeListener() {
         if (this.ddconfig.closeOnEscape) {
-            this.documentEscapeListener = this.renderer.listen(this.document, 'keydown', (event: KeyboardEvent) => {
-                if (event.key === 'Escape' && this.container) {
-                    this.hide();
-                }
-            });
+            this.documentEscapeListener.set(
+                this.renderer.listen(this.document, 'keydown', (event: KeyboardEvent) => {
+                    if (event.key === 'Escape' && this.container()) {
+                        this.hide();
+                    }
+                })
+            );
         }
     }
 
     unbindDocumentEscapeListener() {
-        if (this.documentEscapeListener) {
-            this.documentEscapeListener();
-            this.documentEscapeListener = null;
+        if (this.documentEscapeListener()) {
+            this.documentEscapeListener()?.();
+            this.documentEscapeListener.set(null);
         }
     }
 
     createStyle() {
-        if (!this.styleElement && this.breakpoints) {
-            this.styleElement = this.renderer.createElement('style');
-            this.styleElement.type = 'text/css';
-            this.renderer.appendChild(this.document.head, this.styleElement);
+        if (!this.styleElement() && this.breakpoints) {
+            this.styleElement.set(this.renderer.createElement('style'));
+            this.styleElement().type = 'text/css';
+            this.renderer.appendChild(this.document.head, this.styleElement());
 
             let innerHTML = '';
             for (let breakpoint in this.breakpoints) {
@@ -567,21 +568,23 @@ export class DynamicDialog extends BaseComponent<DialogPassThrough> {
                     }
                 `;
             }
-            this.renderer.setProperty(this.styleElement, 'innerHTML', innerHTML);
+            this.renderer.setProperty(this.styleElement(), 'innerHTML', innerHTML);
         }
     }
 
     destroyStyle() {
-        if (this.styleElement) {
-            this.renderer.removeChild(this.document.head, this.styleElement);
-            this.styleElement = null;
+        if (this.styleElement()) {
+            this.renderer.removeChild(this.document.head, this.styleElement());
+            this.styleElement.set(null);
         }
     }
 
     onDestroy() {
         this.onContainerDestroy();
-        if (this.componentRef && typeof this.componentRef.destroy === 'function') {
-            this.componentRef.destroy();
+        const componentRef = this.componentRef();
+
+        if (componentRef && typeof componentRef.destroy === 'function') {
+            componentRef.destroy();
         }
         this.destroyStyle();
     }

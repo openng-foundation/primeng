@@ -57,7 +57,7 @@ describe('DialogService issue #631 reproduction', () => {
             expect(() => appRef.tick()).not.toThrow();
 
             const dialogInstance = dialogRef && dialogService.getInstance(dialogRef);
-            expect(dialogInstance?.componentRef?.instance.scopedService.value).toBe('provided by the feature module');
+            expect(dialogInstance?.componentRef()?.instance.scopedService.value).toBe('provided by the feature module');
         } finally {
             dialogRef?.destroy();
             hostRef.destroy();
